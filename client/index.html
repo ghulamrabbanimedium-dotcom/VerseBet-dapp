@@ -19,7 +19,42 @@
         input { width: 100%; box-sizing: border-box; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: var(--bg); color: white; font-size: 16px; margin-bottom: 12px; outline: none; }
         .main-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; background: var(--primary); color: var(--bg); font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; }
         .main-btn:hover { opacity: 0.9; transform: translateY(-2px); }
-        .secondary-btn { background: transparent; color: var(--primary); border: 1px solid var(--primary); margin-top: 10px; }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: var(--card);
+            padding: 24px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 340px;
+            text-align: left;
+            border: 1px solid #334155;
+        }
+        .wallet-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 1px solid #334155;
+        }
+        .wallet-option:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--primary); }
+        .wallet-icon { width: 32px; height: 32px; margin-right: 12px; border-radius: 8px; }
     </style>
 </head>
 <body>
@@ -33,15 +68,45 @@
 
     <div class="input-group">
         <input type="number" id="newNum" placeholder="Enter new value...">
-        <button id="actionBtn" class="main-btn" onclick="handleConnect()">Connect Wallet</button>
+        <button id="actionBtn" class="main-btn" onclick="openModal()">Connect Wallet</button>
         <button id="updateBtn" class="main-btn" style="display:none;" onclick="updateValue()">Update Blockchain</button>
     </div>
     
     <p id="msg" style="font-size: 12px; margin-top: 15px; color: #ef4444;"></p>
 </div>
 
+<!-- Wallet Selection Modal -->
+<div id="walletModal" class="modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0;">Select a Wallet</h3>
+            <span style="cursor: pointer; font-size: 24px;" onclick="closeModal()">&times;</span>
+        </div>
+        
+        <div class="wallet-option" onclick="connectWallet('bitcoincom')">
+            <img src="https://wallet.bitcoin.com/favicon.png" class="wallet-icon" alt="Bitcoin.com">
+            <span>Bitcoin.com Wallet</span>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('metamask')">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Logo.svg" class="wallet-icon" alt="MetaMask">
+            <span>MetaMask</span>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('okx')">
+            <img src="https://static.okx.com/cdn/assets/imgs/221/9E9A6A3298C5.png" class="wallet-icon" alt="OKX">
+            <span>OKX Wallet</span>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('bitget')">
+            <img src="https://img.bitgetimg.com/multi-lang/1687254580170.png" class="wallet-icon" alt="Bitget">
+            <span>Bitget Wallet</span>
+        </div>
+        <div class="wallet-option" onclick="connectWallet('walletconnect')">
+            <img src="https://raw.githubusercontent.com/WalletConnect/walletconnect-assets/master/Logo/Blue%20(Default)/Logo.svg" class="wallet-icon" alt="WalletConnect">
+            <span>WalletConnect (Any Wallet)</span>
+        </div>
+    </div>
+</div>
+
 <script>
-    // VERSE CONTRACT DETAILS
     const contractAddress = "0xDeF1ae8822772b226760cBAF0d51B3d90b50202B";
     const abi = [
         "function getNumber() public view returns (uint256)",
@@ -50,31 +115,40 @@
 
     let provider, signer, contract;
 
-    // PROFESSIONAL ONE-TAP LOGIC
-    async function handleConnect() {
-        // 1. Check for Mobile dApp Browser (Bitcoin.com/MetaMask App)
-        if (window.ethereum) {
-            try {
-                const targetProvider = window.ethereum.providers ? 
-                                      (window.ethereum.providers.find(p => p.isBitcoinCom) || window.ethereum) : 
-                                      window.ethereum;
-                
-                provider = new ethers.providers.Web3Provider(targetProvider);
-                await provider.send("eth_requestAccounts", []);
-                initApp();
-            } catch (e) { alert("Connection Failed"); }
-        } 
-        // 2. If no extension, open WalletConnect (Standard for Desktop Users)
-        else {
-            try {
+    function openModal() { document.getElementById('walletModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('walletModal').style.display = 'none'; }
+
+    async function connectWallet(type) {
+        closeModal();
+        let targetProvider;
+
+        try {
+            if (type === 'bitcoincom') {
+                targetProvider = (window.ethereum?.providers?.find(p => p.isBitcoinCom)) || window.bitcoincom || window.ethereum;
+                if (!targetProvider) throw new Error("Bitcoin.com Wallet not found");
+            } else if (type === 'metamask') {
+                targetProvider = (window.ethereum?.providers?.find(p => p.isMetaMask)) || window.ethereum;
+                if (!targetProvider) throw new Error("MetaMask not found");
+            } else if (type === 'okx') {
+                targetProvider = window.okxwallet;
+                if (!targetProvider) throw new Error("OKX Wallet not found");
+            } else if (type === 'bitget') {
+                targetProvider = window.bitkeep?.ethereum;
+                if (!targetProvider) throw new Error("Bitget Wallet not found");
+            } else if (type === 'walletconnect') {
                 const wcProvider = new WalletConnectProvider.default({
                     rpc: { 137: "https://polygon-rpc.com" },
                     bridge: "https://bridge.walletconnect.org"
                 });
                 await wcProvider.enable();
-                provider = new ethers.providers.Web3Provider(wcProvider);
-                initApp();
-            } catch (e) { console.log("WC Cancelled"); }
+                targetProvider = wcProvider;
+            }
+
+            provider = new ethers.providers.Web3Provider(targetProvider);
+            await provider.send("eth_requestAccounts", []);
+            initApp();
+        } catch (e) {
+            alert(e.message || "Connection Failed");
         }
     }
 
@@ -117,6 +191,10 @@
             document.getElementById("updateBtn").innerText = "Update Blockchain";
             document.getElementById("updateBtn").disabled = false;
         }
+    }
+
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('walletModal')) closeModal();
     }
 </script>
 
