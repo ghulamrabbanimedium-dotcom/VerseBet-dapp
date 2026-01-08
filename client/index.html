@@ -3,273 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verse DApp | Professional Wallet Connect</title>
-    <!-- Ethers.js -->
+    <title>Verse DApp - Professional</title>
+    
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-    <!-- Web3Modal (for WalletConnect support) -->
-    <script src="https://cdn.jsdelivr.net/npm/@web3modal/standalone@2.4.3/dist/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
+
     <style>
-        :root {
-            --primary: #38bdf8;
-            --bg: #0f172a;
-            --card-bg: #1e293b;
-            --text: #f8fafc;
-        }
-        body { 
-            font-family: 'Inter', -apple-system, sans-serif; 
-            background: var(--bg); 
-            color: var(--text); 
-            text-align: center; 
-            padding: 20px;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-        }
-        .card { 
-            background: var(--card-bg); 
-            padding: 40px; 
-            border-radius: 24px; 
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            width: 100%;
-            max-width: 400px;
-        }
-        h2 { margin-bottom: 24px; font-weight: 700; letter-spacing: -0.025em; }
-        .status-pill {
-            background: rgba(56, 189, 248, 0.1);
-            color: var(--primary);
-            padding: 8px 16px;
-            border-radius: 9999px;
-            font-size: 14px;
-            font-weight: 500;
-            display: inline-block;
-            margin-bottom: 24px;
-        }
-        .value-display {
-            font-size: 48px;
-            font-weight: 800;
-            margin: 20px 0;
-            color: var(--primary);
-        }
-        input { 
-            background: #0f172a;
-            border: 1px solid #334155;
-            color: white;
-            padding: 12px 16px; 
-            border-radius: 12px; 
-            margin: 16px 0; 
-            width: 100%; 
-            box-sizing: border-box;
-            font-size: 16px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        input:focus { border-color: var(--primary); }
-        button { 
-            background: var(--primary); 
-            color: #0f172a; 
-            border: none; 
-            padding: 14px 24px; 
-            border-radius: 12px; 
-            cursor: pointer; 
-            font-weight: 700; 
-            width: 100%;
-            font-size: 16px;
-            transition: transform 0.1s, opacity 0.2s;
-        }
-        button:hover { opacity: 0.9; }
-        button:active { transform: scale(0.98); }
-        .secondary-btn {
-            background: transparent;
-            border: 1px solid var(--primary);
-            color: var(--primary);
-            margin-top: 12px;
-        }
-        hr { border: 0; border-top: 1px solid #334155; margin: 24px 0; }
-        
-        /* Modal Styles */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.8);
-            backdrop-filter: blur(4px);
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-content {
-            background-color: var(--card-bg);
-            padding: 24px;
-            border-radius: 20px;
-            width: 90%;
-            max-width: 340px;
-            text-align: left;
-        }
-        .wallet-option {
-            display: flex;
-            align-items: center;
-            padding: 12px;
-            margin: 8px 0;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: background 0.2s;
-            border: 1px solid #334155;
-        }
-        .wallet-option:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--primary); }
-        .wallet-icon { width: 32px; height: 32px; margin-right: 12px; border-radius: 8px; }
+        :root { --primary: #38bdf8; --bg: #0f172a; --card: #1e293b; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .dapp-card { background: var(--card); width: 100%; max-width: 380px; padding: 30px; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); text-align: center; border: 1px solid #334155; }
+        .logo { font-size: 24px; font-weight: 800; color: var(--primary); margin-bottom: 5px; }
+        .status-pill { font-size: 12px; background: #334155; padding: 4px 12px; border-radius: 20px; display: inline-block; margin-bottom: 20px; color: #94a3b8; }
+        .value-display { font-size: 48px; font-weight: 700; margin: 20px 0; color: var(--primary); }
+        .input-group { margin-top: 20px; }
+        input { width: 100%; box-sizing: border-box; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: var(--bg); color: white; font-size: 16px; margin-bottom: 12px; outline: none; }
+        .main-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; background: var(--primary); color: var(--bg); font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        .main-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .secondary-btn { background: transparent; color: var(--primary); border: 1px solid var(--primary); margin-top: 10px; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h2>Verse Storage</h2>
-        <div id="status" class="status-pill">Status: Not Connected</div>
-        
-        <div id="connectSection">
-            <button id="mainConnectBtn" onclick="openWalletModal()">Connect Wallet</button>
-        </div>
 
-        <div id="dappSection" style="display: none;">
-            <div class="value-display" id="value">0</div>
-            <p style="color: #94a3b8; font-size: 14px;">Current Stored Value</p>
-            <input type="number" id="inputVal" placeholder="Enter new number">
-            <button onclick="update()">Update Blockchain</button>
-            <button class="secondary-btn" onclick="disconnect()">Disconnect</button>
-        </div>
+<div class="dapp-card">
+    <div class="logo">VERSE STORAGE</div>
+    <div id="status" class="status-pill">Network: Polygon Mainnet</div>
+
+    <div class="value-display" id="value">0</div>
+    <p style="color: #94a3b8; margin-top: -15px;">Current Stored Number</p>
+
+    <div class="input-group">
+        <input type="number" id="newNum" placeholder="Enter new value...">
+        <button id="actionBtn" class="main-btn" onclick="handleConnect()">Connect Wallet</button>
+        <button id="updateBtn" class="main-btn" style="display:none;" onclick="updateValue()">Update Blockchain</button>
     </div>
+    
+    <p id="msg" style="font-size: 12px; margin-top: 15px; color: #ef4444;"></p>
+</div>
 
-    <!-- Wallet Selection Modal -->
-    <div id="walletModal" class="modal">
-        <div class="modal-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin: 0;">Select a Wallet</h3>
-                <span style="cursor: pointer; font-size: 24px;" onclick="closeWalletModal()">&times;</span>
-            </div>
-            
-            <div class="wallet-option" onclick="connectWallet('bitcoincom')">
-                <img src="https://wallet.bitcoin.com/favicon.png" class="wallet-icon" alt="Bitcoin.com">
-                <span>Bitcoin.com Wallet</span>
-            </div>
-            <div class="wallet-option" onclick="connectWallet('metamask')">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Logo.svg" class="wallet-icon" alt="MetaMask">
-                <span>MetaMask</span>
-            </div>
-            <div class="wallet-option" onclick="connectWallet('okx')">
-                <img src="https://static.okx.com/cdn/assets/imgs/221/9E9A6A3298C5.png" class="wallet-icon" alt="OKX">
-                <span>OKX Wallet</span>
-            </div>
-            <div class="wallet-option" onclick="connectWallet('bitget')">
-                <img src="https://img.bitgetimg.com/multi-lang/1687254580170.png" class="wallet-icon" alt="Bitget">
-                <span>Bitget Wallet</span>
-            </div>
-        </div>
-    </div>
+<script>
+    // VERSE CONTRACT DETAILS
+    const contractAddress = "0xDeF1ae8822772b226760cBAF0d51B3d90b50202B";
+    const abi = [
+        "function getNumber() public view returns (uint256)",
+        "function setNumber(uint256 _num) public"
+    ];
 
-    <script>
-        const contractAddress = "0xDeF1ae8822772b226760cBAF0d51B3d90b50202B";
-        const abi = [
-            "function getNumber() public view returns (uint256)",
-            "function setNumber(uint256 _num) public"
-        ];
-        let contract;
-        let signer;
+    let provider, signer, contract;
 
-        function openWalletModal() {
-            document.getElementById('walletModal').style.display = 'flex';
-        }
-
-        function closeWalletModal() {
-            document.getElementById('walletModal').style.display = 'none';
-        }
-
-        async function connectWallet(type) {
-            closeWalletModal();
-            let provider;
-            
+    // PROFESSIONAL ONE-TAP LOGIC
+    async function handleConnect() {
+        // 1. Check for Mobile dApp Browser (Bitcoin.com/MetaMask App)
+        if (window.ethereum) {
             try {
-                if (type === 'bitcoincom') {
-                    const selectedProvider = (window.ethereum?.providers?.find(p => p.isBitcoinCom)) || window.bitcoincom || window.ethereum;
-                    if (!selectedProvider) throw new Error("Bitcoin.com Wallet not found");
-                    provider = new ethers.providers.Web3Provider(selectedProvider);
-                } else if (type === 'metamask') {
-                    if (!window.ethereum) throw new Error("MetaMask not found");
-                    provider = new ethers.providers.Web3Provider(window.ethereum);
-                } else if (type === 'okx') {
-                    if (!window.okxwallet) throw new Error("OKX Wallet not found");
-                    provider = new ethers.providers.Web3Provider(window.okxwallet);
-                } else if (type === 'bitget') {
-                    if (!window.bitkeep) throw new Error("Bitget Wallet not found");
-                    provider = new ethers.providers.Web3Provider(window.bitkeep.ethereum);
-                }
-
+                const targetProvider = window.ethereum.providers ? 
+                                      (window.ethereum.providers.find(p => p.isBitcoinCom) || window.ethereum) : 
+                                      window.ethereum;
+                
+                provider = new ethers.providers.Web3Provider(targetProvider);
                 await provider.send("eth_requestAccounts", []);
-                signer = provider.getSigner();
-                contract = new ethers.Contract(contractAddress, abi, signer);
-                
-                const addr = await signer.getAddress();
-                document.getElementById("status").innerText = "Connected: " + addr.substring(0,6) + "..." + addr.substring(38);
-                
-                document.getElementById('connectSection').style.display = 'none';
-                document.getElementById('dappSection').style.display = 'block';
-                
-                refresh();
-            } catch (err) {
-                console.error(err);
-                alert(err.message || "Connection failed");
-            }
-        }
-
-        function disconnect() {
-            document.getElementById('connectSection').style.display = 'block';
-            document.getElementById('dappSection').style.display = 'none';
-            document.getElementById("status").innerText = "Status: Not Connected";
-            contract = null;
-            signer = null;
-        }
-
-        async function refresh() {
-            if (!contract) return;
+                initApp();
+            } catch (e) { alert("Connection Failed"); }
+        } 
+        // 2. If no extension, open WalletConnect (Standard for Desktop Users)
+        else {
             try {
-                const val = await contract.getNumber();
-                document.getElementById("value").innerText = val.toString();
-            } catch (e) {
-                console.error("Refresh failed", e);
-            }
+                const wcProvider = new WalletConnectProvider.default({
+                    rpc: { 137: "https://polygon-rpc.com" },
+                    bridge: "https://bridge.walletconnect.org"
+                });
+                await wcProvider.enable();
+                provider = new ethers.providers.Web3Provider(wcProvider);
+                initApp();
+            } catch (e) { console.log("WC Cancelled"); }
         }
+    }
 
-        async function update() {
-            if (!contract) return;
-            const n = document.getElementById("inputVal").value;
-            if (!n) return alert("Please enter a number");
+    async function initApp() {
+        signer = provider.getSigner();
+        contract = new ethers.Contract(contractAddress, abi, signer);
+        
+        const addr = await signer.getAddress();
+        document.getElementById("status").innerText = "Wallet: " + addr.substring(0,6) + "..." + addr.substring(38);
+        document.getElementById("actionBtn").style.display = "none";
+        document.getElementById("updateBtn").style.display = "block";
+        
+        refreshValue();
+    }
+
+    async function refreshValue() {
+        try {
+            const val = await contract.getNumber();
+            document.getElementById("value").innerText = val.toString();
+        } catch (e) { console.error(e); }
+    }
+
+    async function updateValue() {
+        const val = document.getElementById("newNum").value;
+        if (!val) return alert("Please enter a value");
+
+        try {
+            document.getElementById("updateBtn").innerText = "Confirming...";
+            document.getElementById("updateBtn").disabled = true;
             
-            try {
-                const tx = await contract.setNumber(n);
-                document.getElementById("status").innerText = "Transaction Pending...";
-                await tx.wait();
-                document.getElementById("status").innerText = "Success!";
-                refresh();
-                
-                setTimeout(() => {
-                    signer.getAddress().then(addr => {
-                        document.getElementById("status").innerText = "Connected: " + addr.substring(0,6) + "..." + addr.substring(38);
-                    });
-                }, 3000);
-            } catch (err) {
-                console.error(err);
-                alert("Update failed: " + (err.data?.message || err.message));
-            }
+            const tx = await contract.setNumber(val);
+            await tx.wait();
+            
+            document.getElementById("updateBtn").innerText = "Update Blockchain";
+            document.getElementById("updateBtn").disabled = false;
+            document.getElementById("newNum").value = "";
+            refreshValue();
+        } catch (err) {
+            document.getElementById("msg").innerText = "Error: Check VERSE balance & Gas fees.";
+            document.getElementById("updateBtn").innerText = "Update Blockchain";
+            document.getElementById("updateBtn").disabled = false;
         }
+    }
+</script>
 
-        // Close modal when clicking outside
-        window.onclick = function(event) {
-            if (event.target == document.getElementById('walletModal')) {
-                closeWalletModal();
-            }
-        }
-    </script>
 </body>
 </html>
