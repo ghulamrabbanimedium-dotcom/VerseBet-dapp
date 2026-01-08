@@ -31,15 +31,37 @@
         let contract;
 
         async function connect() {
-            if (window.ethereum) {
-                const provider = new ethers.providers.Web3Provider(window.ethereum);
-                await provider.send("eth_requestAccounts", []);
-                const signer = provider.getSigner();
-                contract = new ethers.Contract(contractAddress, abi, signer);
-                const addr = await signer.getAddress();
-                document.getElementById("status").innerText = "Connected: " + addr.substring(0,6) + "...";
-                refresh();
-            } else { alert("Open in Bitcoin.com Wallet!"); }
+            let selectedProvider;
+
+            // 1. Check if multiple providers exist (EIP-6963 support)
+            if (window.ethereum && window.ethereum.providers) {
+                selectedProvider = window.ethereum.providers.find(p => p.isBitcoinCom) || window.ethereum;
+            } 
+            // 2. Direct check for Bitcoin.com
+            else if (window.bitcoincom) {
+                selectedProvider = window.bitcoincom;
+            }
+            // 3. Fallback to MetaMask or whatever is available
+            else if (window.ethereum) {
+                selectedProvider = window.ethereum;
+            }
+
+            if (selectedProvider) {
+                try {
+                    const provider = new ethers.providers.Web3Provider(selectedProvider);
+                    await provider.send("eth_requestAccounts", []);
+                    const signer = provider.getSigner();
+                    contract = new ethers.Contract(contractAddress, abi, signer);
+                    const addr = await signer.getAddress();
+                    document.getElementById("status").innerText = "Connected: " + addr.substring(0,6) + "...";
+                    refresh();
+                } catch (err) {
+                    console.error(err);
+                    alert("Connection failed: " + err.message);
+                }
+            } else {
+                alert("No Wallet Found! Please open inside Bitcoin.com Wallet Browser.");
+            }
         }
 
         async function refresh() {
