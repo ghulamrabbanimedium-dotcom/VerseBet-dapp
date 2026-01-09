@@ -16,6 +16,7 @@
             --bg: #05070a;
             --glass: rgba(30, 35, 41, 0.6);
             --glass-border: rgba(255, 255, 255, 0.1);
+            --danger: #ff3366;
         }
 
         body {
@@ -198,6 +199,109 @@
             letter-spacing: 2px;
         }
 
+        /* Crash Game Specific */
+        .crash-container {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .crash-graph-area {
+            position: relative;
+            height: 300px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--glass-border);
+        }
+
+        #crashCanvas {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .multiplier-text {
+            position: relative;
+            z-index: 10;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        .multiplier-text.crashed {
+            color: var(--danger);
+            text-shadow: 0 0 20px rgba(255, 51, 102, 0.5);
+        }
+
+        .crash-controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .crash-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            width: 200px;
+            outline: none;
+        }
+
+        .btn-cashout {
+            background: linear-gradient(90deg, var(--secondary), #7e22ce);
+            color: white;
+            box-shadow: 0 0 15px rgba(188, 19, 254, 0.4);
+            border: none;
+            border-radius: 12px;
+            padding: 15px 40px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-family: 'Orbitron', sans-serif;
+            transition: 0.3s;
+        }
+
+        .btn-cashout:hover {
+            box-shadow: 0 0 25px rgba(188, 19, 254, 0.6);
+            transform: scale(1.05);
+        }
+
+        .crash-history {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .history-badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary);
+            text-shadow: 0 0 5px var(--primary);
+        }
+
+        .history-badge.low { color: var(--danger); text-shadow: 0 0 5px var(--danger); }
+        .history-badge.high { color: #00ff88; text-shadow: 0 0 5px #00ff88; }
+
         .value-display {
             font-family: 'Orbitron', sans-serif;
             font-size: 3rem;
@@ -248,6 +352,30 @@
     </div>
 
     <div class="container">
+        <!-- Crash Game Dedicated Component -->
+        <div class="card crash-container">
+            <h3>🚀 Crash Pro</h3>
+            <div class="crash-graph-area">
+                <canvas id="crashCanvas"></canvas>
+                <div id="multiplier" class="multiplier-text">1.00x</div>
+            </div>
+            
+            <div class="crash-controls">
+                <input type="number" id="crashBetAmount" class="crash-input" placeholder="Bet Amount ($VERSE)" value="10000">
+                <button class="btn-bet" style="width: auto; margin-top: 0;" onclick="startCrashGame()">Place Bet</button>
+                <button id="cashOutBtn" class="btn-cashout" style="display: none;" onclick="cashOut()">Cash Out</button>
+            </div>
+
+            <div class="crash-history" id="crashHistory">
+                <!-- History Badges -->
+                <div class="history-badge">2.5x</div>
+                <div class="history-badge low">1.2x</div>
+                <div class="history-badge high">15.0x</div>
+                <div class="history-badge">4.2x</div>
+                <div class="history-badge low">1.05x</div>
+            </div>
+        </div>
+
         <div class="game-grid">
             <!-- Pot Draw -->
             <div class="card pot-card">
@@ -376,6 +504,101 @@
             alert("Transaction failed. Please check if you have at least 10k Verse tokens.");
         }
     }
+
+    // Crash Game Visual Logic
+    let crashInterval;
+    let crashMultiplier = 1.0;
+    let isCrashed = false;
+    let crashPoints = [];
+
+    function startCrashGameVisuals() {
+        const canvas = document.getElementById('crashCanvas');
+        const ctx = canvas.getContext('2d');
+        const multDisplay = document.getElementById('multiplier');
+        const cashOutBtn = document.getElementById('cashOutBtn');
+        
+        // Reset state
+        isCrashed = false;
+        crashMultiplier = 1.0;
+        crashPoints = [{x: 0, y: canvas.height}];
+        multDisplay.classList.remove('crashed');
+        multDisplay.innerText = "1.00x";
+        cashOutBtn.style.display = 'block';
+
+        const crashTarget = 1.5 + Math.random() * 5; // Simulating a crash target
+
+        crashInterval = setInterval(() => {
+            if (isCrashed) return;
+
+            crashMultiplier += 0.01 + (crashMultiplier * 0.005);
+            multDisplay.innerText = crashMultiplier.toFixed(2) + "x";
+
+            // Update graph
+            const x = (crashMultiplier - 1) * (canvas.width / 5);
+            const y = canvas.height - ((crashMultiplier - 1) * (canvas.height / 5));
+            crashPoints.push({x, y});
+
+            drawCrashGraph(ctx, canvas);
+
+            if (crashMultiplier >= crashTarget) {
+                crashGameVisuals();
+            }
+        }, 50);
+    }
+
+    function drawCrashGraph(ctx, canvas) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.beginPath();
+        ctx.strokeStyle = isCrashed ? '#ff3366' : '#00f2ff';
+        ctx.lineWidth = 4;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = ctx.strokeStyle;
+
+        ctx.moveTo(0, canvas.height);
+        crashPoints.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+    }
+
+    function crashGameVisuals() {
+        isCrashed = true;
+        clearInterval(crashInterval);
+        const multDisplay = document.getElementById('multiplier');
+        multDisplay.classList.add('crashed');
+        multDisplay.innerText = "CRASHED! (" + crashMultiplier.toFixed(2) + "x)";
+        document.getElementById('cashOutBtn').style.display = 'none';
+        
+        // Add to history
+        const history = document.getElementById('crashHistory');
+        const badge = document.createElement('div');
+        badge.className = 'history-badge ' + (crashMultiplier < 2 ? 'low' : 'high');
+        badge.innerText = crashMultiplier.toFixed(1) + "x";
+        history.prepend(badge);
+        if (history.children.length > 5) history.lastChild.remove();
+    }
+
+    function startCrashGame() {
+        // Trigger blockchain transaction first
+        const amount = document.getElementById('crashBetAmount').value;
+        // Using existing play logic with crash game type
+        play('crash').then(() => {
+            startCrashGameVisuals();
+        });
+    }
+
+    function cashOut() {
+        if (isCrashed) return;
+        alert("Cashed out at " + crashMultiplier.toFixed(2) + "x!");
+        isCrashed = true; // Stop local visuals
+        clearInterval(crashInterval);
+        document.getElementById('cashOutBtn').style.display = 'none';
+    }
+
+    // Initialize Canvas Size
+    window.addEventListener('load', () => {
+        const canvas = document.getElementById('crashCanvas');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    });
 </script>
 </body>
 </html>
