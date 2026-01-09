@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VerseBet Casino Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3modal@1.9.12/dist/index.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
     <style>
         :root { --primary: #00f2ff; --bg: #0b0e11; --card: #1e2329; }
@@ -18,7 +19,7 @@
 </head>
 <body>
 
-    <button class="btn btn-connect" id="connectBtn" onclick="connect()">Connect Bitcoin.com Wallet</button>
+    <button class="btn btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
 
     <div class="game-grid">
         <div class="card">
@@ -50,26 +51,54 @@
     };
 
     let signer;
+    let web3Modal;
+
+    const providerOptions = {
+        walletconnect: {
+            package: WalletConnectProvider.default,
+            options: {
+                rpc: {
+                    137: "https://polygon-rpc.com"
+                }
+            }
+        }
+    };
+
+    function init() {
+        web3Modal = new Web3Modal.default({
+            cacheProvider: false,
+            providerOptions,
+            disableInjectedProvider: false,
+        });
+    }
+
     async function connect() {
-        const provider = new WalletConnectProvider.default({ rpc: { 137: "https://polygon-rpc.com" } });
-        await provider.enable();
-        const web3Provider = new ethers.providers.Web3Provider(provider);
-        signer = web3Provider.getSigner();
-        document.getElementById('connectBtn').innerText = "Connected";
+        if (!web3Modal) init();
+        try {
+            const instance = await web3Modal.connect();
+            const provider = new ethers.providers.Web3Provider(instance);
+            signer = provider.getSigner();
+            const address = await signer.getAddress();
+            document.getElementById('connectBtn').innerText = "Connected: " + address.substring(0, 6) + "...";
+        } catch (e) {
+            console.error("Could not get a wallet connection", e);
+        }
     }
 
     async function playGame(game, param) {
         if(!signer) return alert("Connect Wallet First");
         const verseContract = new ethers.Contract(addresses.verse, ["function approve(address,uint256) public returns (bool)"], signer);
         
-        // Step 1: Approve
-        const amount = ethers.utils.parseUnits("10000", 18);
-        const targetContract = addresses[game];
-        await (await verseContract.approve(targetContract, amount)).wait();
-        
-        // Step 2: Bet (Logic for each game)
-        alert("Approved! Sending Bet...");
-        // Yahan har game ke specific function call honge
+        try {
+            const amount = ethers.utils.parseUnits("10000", 18);
+            const targetContract = addresses[game];
+            const tx = await verseContract.approve(targetContract, amount);
+            await tx.wait();
+            alert("Approved! Sending Bet...");
+        } catch (e) {
+            console.error(e);
+            alert("Transaction failed");
+        }
     }
 </script>
 </body>
