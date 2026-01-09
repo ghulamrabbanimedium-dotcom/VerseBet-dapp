@@ -24,25 +24,26 @@
     <div class="game-grid">
         <div class="card">
             <h3>Pot Draw</h3>
-            <button class="btn btn-bet" onclick="playGame('pot')">Enter (10k VERSE)</button>
+            <button class="btn btn-bet" onclick="play('pot')">Enter (10k VERSE)</button>
         </div>
         <div class="card">
             <h3>Price Bet</h3>
-            <button class="btn btn-bet" onclick="playGame('price', true)">BTC UP</button>
-            <button class="btn btn-bet" onclick="playGame('price', false)">BTC DOWN</button>
+            <button class="btn btn-bet" onclick="play('price', true)">BTC UP</button>
+            <button class="btn btn-bet" onclick="play('price', false)">BTC DOWN</button>
         </div>
         <div class="card">
             <h3>Dice</h3>
-            <button class="btn btn-bet" onclick="playGame('dice', true)">Under 50</button>
+            <button class="btn btn-bet" onclick="play('dice', true)">Under 50</button>
         </div>
         <div class="card">
             <h3>Crash</h3>
-            <button class="btn btn-bet" onclick="playGame('crash')">Start Multiplier</button>
+            <button class="btn btn-bet" onclick="play('crash')">Start Multiplier</button>
         </div>
     </div>
 
 <script>
-    const addresses = {
+    // Aapke provide kiye gaye sahi addresses
+    const config = {
         verse: "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc",
         pot: "0xa237891630BeD360Df3E6837a11A0898a15de984",
         price: "0xA1eB33b2B955EB028131d862E377a3EF6285375b",
@@ -50,6 +51,7 @@
         crash: "0xc844Bd1045bF624eF23E9ABbB61A149b126c842b"
     };
 
+    const betAmount = "10000"; // 10k Verse
     let signer;
     let web3Modal;
 
@@ -79,25 +81,50 @@
             const provider = new ethers.providers.Web3Provider(instance);
             signer = provider.getSigner();
             const address = await signer.getAddress();
-            document.getElementById('connectBtn').innerText = "Connected: " + address.substring(0, 6) + "...";
+            document.getElementById('connectBtn').innerText = "Connected: " + address.substring(0, 6) + "... ✅";
         } catch (e) {
             console.error("Could not get a wallet connection", e);
         }
     }
 
-    async function playGame(game, param) {
-        if(!signer) return alert("Connect Wallet First");
-        const verseContract = new ethers.Contract(addresses.verse, ["function approve(address,uint256) public returns (bool)"], signer);
+    async function play(gameType, param) {
+        if(!signer) return alert("Pehle Wallet Connect karein!");
         
         try {
-            const amount = ethers.utils.parseUnits("10000", 18);
-            const targetContract = addresses[game];
-            const tx = await verseContract.approve(targetContract, amount);
-            await tx.wait();
-            alert("Approved! Sending Bet...");
-        } catch (e) {
-            console.error(e);
-            alert("Transaction failed");
+            const verseContract = new ethers.Contract(config.verse, [
+                "function approve(address spender, uint256 amount) public returns (bool)"
+            ], signer);
+
+            const targetAddress = config[gameType];
+            const amountWei = ethers.utils.parseUnits(betAmount, 18);
+
+            // STEP 1: VERSE TOKEN APPROVAL (Yahan se Verse ka use shuru hoga)
+            alert("Step 1: Verse Token Use karne ki Permission (Approve) dein.");
+            const approveTx = await verseContract.approve(targetAddress, amountWei);
+            await approveTx.wait();
+
+            // STEP 2: ASLI BET TRANSACTION
+            alert("Step 2: Ab Bet confirm karein!");
+            let gameContract;
+            
+            if(gameType === 'pot') {
+                gameContract = new ethers.Contract(targetAddress, ["function enterDraw() external"], signer);
+                await (await gameContract.enterDraw()).wait();
+            } else if(gameType === 'dice') {
+                gameContract = new ethers.Contract(targetAddress, ["function rollDice(bool) external"], signer);
+                await (await gameContract.rollDice(param !== undefined ? param : true)).wait(); 
+            } else if(gameType === 'price') {
+                gameContract = new ethers.Contract(targetAddress, ["function placeBet(bool) external"], signer);
+                await (await gameContract.placeBet(param)).wait();
+            } else if(gameType === 'crash') {
+                gameContract = new ethers.Contract(targetAddress, ["function startMultiplier() external"], signer);
+                await (await gameContract.startMultiplier()).wait();
+            }
+
+            alert("Bet Successful! 10,000 VERSE has been placed.");
+        } catch (err) {
+            console.error(err);
+            alert("Transaction fail ho gayi. Check karein ke aapke paas 10k Verse hain ya nahi.");
         }
     }
 </script>
