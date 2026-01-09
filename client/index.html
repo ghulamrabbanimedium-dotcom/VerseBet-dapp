@@ -3,105 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Professional Verse DApp</title>
-    
+    <title>VerseBet Casino Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
-
     <style>
-        :root { --primary: #38bdf8; --bg: #0f172a; --card: #1e293b; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-        .dapp-card { background: var(--card); width: 100%; max-width: 380px; padding: 30px; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); text-align: center; border: 1px solid #334155; }
-        .logo { font-size: 24px; font-weight: 800; color: var(--primary); margin-bottom: 20px; }
-        .value-display { font-size: 48px; font-weight: 700; margin: 20px 0; color: var(--primary); }
-        .main-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; background: var(--primary); color: var(--bg); font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; margin-bottom: 10px; }
-        .main-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(56, 189, 248, 0.4); }
-        .outline-btn { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
-        input { width: 100%; box-sizing: border-box; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: var(--bg); color: white; font-size: 16px; margin-bottom: 15px; outline: none; }
-        .status { font-size: 12px; color: #94a3b8; margin-top: 10px; }
+        :root { --primary: #00f2ff; --bg: #0b0e11; --card: #1e2329; }
+        body { font-family: sans-serif; background: var(--bg); color: white; margin: 0; padding: 20px; }
+        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .card { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #333; }
+        .btn { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
+        .btn-connect { background: var(--primary); color: black; margin-bottom: 20px; }
+        .btn-bet { background: #2b3139; color: white; border: 1px solid var(--primary); }
     </style>
 </head>
 <body>
 
-<div class="dapp-card">
-    <div class="logo">VERSE STORAGE</div>
-    <div class="status" id="status">Network: Polygon Mainnet</div>
+    <button class="btn btn-connect" id="connectBtn" onclick="connect()">Connect Bitcoin.com Wallet</button>
 
-    <div class="value-display" id="value">0</div>
-    <p style="color: #94a3b8; margin-top: -15px;">Current Value</p>
-
-    <div id="connectSection">
-        <button class="main-btn" onclick="connectExtension()">Connect Browser Extension</button>
-        <button class="main-btn outline-btn" onclick="connectMobile()">Connect Mobile Wallet (QR)</button>
+    <div class="game-grid">
+        <div class="card">
+            <h3>Pot Draw</h3>
+            <button class="btn btn-bet" onclick="playGame('pot')">Enter (10k VERSE)</button>
+        </div>
+        <div class="card">
+            <h3>Price Bet</h3>
+            <button class="btn btn-bet" onclick="playGame('price', true)">BTC UP</button>
+            <button class="btn btn-bet" onclick="playGame('price', false)">BTC DOWN</button>
+        </div>
+        <div class="card">
+            <h3>Dice</h3>
+            <button class="btn btn-bet" onclick="playGame('dice', true)">Under 50</button>
+        </div>
+        <div class="card">
+            <h3>Crash</h3>
+            <button class="btn btn-bet" onclick="playGame('crash')">Start Multiplier</button>
+        </div>
     </div>
-
-    <div id="updateSection" style="display:none;">
-        <input type="number" id="newNum" placeholder="Enter new value...">
-        <button class="main-btn" id="updateBtn" onclick="updateValue()">Update Blockchain</button>
-    </div>
-</div>
 
 <script>
-    const contractAddress = "0xDeF1ae8822772b226760cBAF0d51B3d90b50202B";
-    const abi = ["function getNumber() public view returns (uint256)", "function setNumber(uint256 _num) public"];
-    let provider, signer, contract;
+    const addresses = {
+        verse: "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc",
+        pot: "0xa237891630BeD360Df3E6837a11A0898a15de984",
+        price: "0xA1eB33b2B955EB028131d862E377a3EF6285375b",
+        dice: "0x43cae9957B9a726A0035780BeCfA68B2672B952e",
+        crash: "0xc844Bd1045bF624eF23E9ABbB61A149b126c842b"
+    };
 
-    // 1. EXTENSION CONNECT (MetaMask / Bitcoin.com Extension)
-    async function connectExtension() {
-        if (window.ethereum) {
-            try {
-                // Handle multiple extensions correctly
-                const targetProvider = window.ethereum.providers ? 
-                                      (window.ethereum.providers.find(p => p.isBitcoinCom) || window.ethereum) : 
-                                      window.ethereum;
-                
-                provider = new ethers.providers.Web3Provider(targetProvider);
-                await provider.send("eth_requestAccounts", []);
-                initApp();
-            } catch (e) { alert("Connection Failed"); }
-        } else { alert("No extension found! Try Mobile Wallet option."); }
+    let signer;
+    async function connect() {
+        const provider = new WalletConnectProvider.default({ rpc: { 137: "https://polygon-rpc.com" } });
+        await provider.enable();
+        const web3Provider = new ethers.providers.Web3Provider(provider);
+        signer = web3Provider.getSigner();
+        document.getElementById('connectBtn').innerText = "Connected";
     }
 
-    // 2. MOBILE WALLET CONNECT (Professional QR Popup)
-    async function connectMobile() {
-        try {
-            const wcProvider = new WalletConnectProvider.default({
-                rpc: { 137: "https://polygon-rpc.com" },
-                bridge: "https://bridge.walletconnect.org"
-            });
-            await wcProvider.enable();
-            provider = new ethers.providers.Web3Provider(wcProvider);
-            initApp();
-        } catch (e) { console.log("User cancelled"); }
-    }
-
-    async function initApp() {
-        signer = provider.getSigner();
-        contract = new ethers.Contract(contractAddress, abi, signer);
-        const addr = await signer.getAddress();
-        document.getElementById("status").innerText = "Wallet: " + addr.substring(0,6) + "...";
-        document.getElementById("connectSection").style.display = "none";
-        document.getElementById("updateSection").style.display = "block";
-        refreshValue();
-    }
-
-    async function refreshValue() {
-        const val = await contract.getNumber();
-        document.getElementById("value").innerText = val.toString();
-    }
-
-    async function updateValue() {
-        const val = document.getElementById("newNum").value;
-        if (!val) return alert("Enter a value");
-        try {
-            document.getElementById("updateBtn").innerText = "Confirming...";
-            const tx = await contract.setNumber(val);
-            await tx.wait();
-            document.getElementById("updateBtn").innerText = "Update Blockchain";
-            refreshValue();
-        } catch (err) { alert("Transaction failed! Make sure you have VERSE tokens."); }
+    async function playGame(game, param) {
+        if(!signer) return alert("Connect Wallet First");
+        const verseContract = new ethers.Contract(addresses.verse, ["function approve(address,uint256) public returns (bool)"], signer);
+        
+        // Step 1: Approve
+        const amount = ethers.utils.parseUnits("10000", 18);
+        const targetContract = addresses[game];
+        await (await verseContract.approve(targetContract, amount)).wait();
+        
+        // Step 2: Bet (Logic for each game)
+        alert("Approved! Sending Bet...");
+        // Yahan har game ke specific function call honge
     }
 </script>
-
 </body>
 </html>
