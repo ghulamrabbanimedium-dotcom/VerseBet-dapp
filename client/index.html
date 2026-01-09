@@ -88,7 +88,7 @@
     }
 
     async function play(gameType, param) {
-        if(!signer) return alert("Pehle Wallet Connect karein!");
+        if(!signer) return alert("Please connect your wallet first!");
         
         try {
             const verseContract = new ethers.Contract(config.verse, [
@@ -98,13 +98,13 @@
             const targetAddress = config[gameType];
             const amountWei = ethers.utils.parseUnits(betAmount, 18);
 
-            // STEP 1: VERSE TOKEN APPROVAL (Yahan se Verse ka use shuru hoga)
-            alert("Step 1: Verse Token Use karne ki Permission (Approve) dein.");
+            // STEP 1: VERSE TOKEN APPROVAL
+            alert("Step 1: Please provide permission (Approve) to use Verse Tokens.");
             const approveTx = await verseContract.approve(targetAddress, amountWei);
             await approveTx.wait();
 
-            // STEP 2: ASLI BET TRANSACTION
-            alert("Step 2: Ab Bet confirm karein!");
+            // STEP 2: ACTUAL BET TRANSACTION
+            alert("Step 2: Now confirm your bet!");
             let gameContract;
             
             if(gameType === 'pot') {
@@ -124,7 +124,7 @@
             alert("Bet Successful! 10,000 VERSE has been placed.");
         } catch (err) {
             console.error(err);
-            alert("Transaction fail ho gayi. Check karein ke aapke paas 10k Verse hain ya nahi.");
+            alert("Transaction failed. Please check if you have at least 10k Verse tokens.");
         }
     }
 </script>
