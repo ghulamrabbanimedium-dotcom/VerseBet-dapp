@@ -3,23 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VerseBet Casino Dashboard</title>
+    <title>VerseBet | Premium Decentralized Casino</title>
+    <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon. Play Pot Draw, Dice, and Crash with lightning-fast transactions and total transparency.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/web3modal@1.9.12/dist/index.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
     <style>
         :root { --primary: #00f2ff; --bg: #0b0e11; --card: #1e2329; }
-        body { font-family: sans-serif; background: var(--bg); color: white; margin: 0; padding: 20px; }
-        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
-        .card { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #333; }
-        .btn { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
-        .btn-connect { background: var(--primary); color: black; margin-bottom: 20px; }
+        body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: white; margin: 0; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .logo-img { width: 200px; height: auto; margin-bottom: 10px; border-radius: 12px; }
+        .description { color: #94a3b8; max-width: 500px; margin: 0 auto 20px; font-size: 14px; line-height: 1.6; }
+        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; max-width: 600px; }
+        .card { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #333; transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .btn { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-connect { background: var(--primary); color: black; margin-bottom: 20px; max-width: 300px; box-shadow: 0 0 20px rgba(0, 242, 255, 0.2); }
+        .btn-connect:hover { box-shadow: 0 0 30px rgba(0, 242, 255, 0.4); }
         .btn-bet { background: #2b3139; color: white; border: 1px solid var(--primary); }
+        .btn-bet:hover { background: var(--primary); color: black; }
     </style>
 </head>
 <body>
 
-    <button class="btn btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+    <div class="header">
+        <img src="/src/assets/logo.jpg" alt="VerseBet Logo" class="logo-img">
+        <p class="description">Experience the next generation of decentralized gaming. Safe, transparent, and powered by Verse on Polygon.</p>
+        <button class="btn btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+    </div>
 
     <div class="game-grid">
         <div class="card">
@@ -42,7 +53,6 @@
     </div>
 
 <script>
-    // Aapke provide kiye gaye sahi addresses
     const config = {
         verse: "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc",
         pot: "0xa237891630BeD360Df3E6837a11A0898a15de984",
@@ -51,18 +61,14 @@
         crash: "0xc844Bd1045bF624eF23E9ABbB61A149b126c842b"
     };
 
-    const betAmount = "10000"; // 10k Verse
+    const betAmount = "10000";
     let signer;
     let web3Modal;
 
     const providerOptions = {
         walletconnect: {
             package: WalletConnectProvider.default,
-            options: {
-                rpc: {
-                    137: "https://polygon-rpc.com"
-                }
-            }
+            options: { rpc: { 137: "https://polygon-rpc.com" } }
         }
     };
 
@@ -98,12 +104,10 @@
             const targetAddress = config[gameType];
             const amountWei = ethers.utils.parseUnits(betAmount, 18);
 
-            // STEP 1: VERSE TOKEN APPROVAL
             alert("Step 1: Please provide permission (Approve) to use Verse Tokens.");
             const approveTx = await verseContract.approve(targetAddress, amountWei);
             await approveTx.wait();
 
-            // STEP 2: ACTUAL BET TRANSACTION
             alert("Step 2: Now confirm your bet!");
             let gameContract;
             
