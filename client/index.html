@@ -3,54 +3,297 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VerseBet | Premium Decentralized Casino</title>
+    <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon. Play Pot Draw, Dice, and Crash with lightning-fast transactions and total transparency.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/web3modal@1.9.12/dist/index.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #00f2ff; --bg: #0b0e11; --card: #1e2329; }
-        body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: white; margin: 0; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
-        .header { text-align: center; margin-bottom: 30px; }
-        .logo-img { width: 200px; height: auto; margin-bottom: 10px; border-radius: 12px; }
-        .description { color: #94a3b8; max-width: 500px; margin: 0 auto 20px; font-size: 14px; line-height: 1.6; }
-        .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; max-width: 600px; }
-        .card { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #333; transition: transform 0.2s; }
-        .card:hover { transform: translateY(-5px); border-color: var(--primary); }
-        .btn { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
-        .btn-connect { background: var(--primary); color: black; margin-bottom: 20px; max-width: 300px; box-shadow: 0 0 20px rgba(0, 242, 255, 0.2); }
-        .btn-connect:hover { box-shadow: 0 0 30px rgba(0, 242, 255, 0.4); }
-        .btn-bet { background: #2b3139; color: white; border: 1px solid var(--primary); }
-        .btn-bet:hover { background: var(--primary); color: black; }
+        :root {
+            --primary: #00f2ff;
+            --secondary: #bc13fe;
+            --bg: #05070a;
+            --glass: rgba(30, 35, 41, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 242, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(188, 19, 254, 0.05) 0%, transparent 40%);
+            color: white;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 40px;
+            margin-bottom: 60px;
+        }
+
+        .main-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 15px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(0, 242, 255, 0.5));
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px rgba(0, 242, 255, 0.3)); }
+            to { filter: drop-shadow(0 0 25px rgba(188, 19, 254, 0.6)); }
+        }
+
+        .btn-connect {
+            font-family: 'Orbitron', sans-serif;
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s all;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-connect.connected {
+            color: #00ff88;
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-connect:hover {
+            background: var(--primary);
+            color: black;
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 80px;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px 30px;
+            text-align: center;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 40px rgba(0, 242, 255, 0.15);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            margin: 20px 0;
+            letter-spacing: 2px;
+        }
+
+        .card-icon {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* Animations */
+        .dice-icon {
+            display: inline-block;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        .pot-card {
+            animation: pulse 3s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 242, 255, 0.4); }
+            70% { box-shadow: 0 0 30px 10px rgba(188, 19, 254, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 242, 255, 0); }
+        }
+
+        .btn-bet {
+            font-family: 'Orbitron', sans-serif;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: black;
+            border: none;
+            border-radius: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn-bet:hover {
+            filter: brightness(1.2);
+            letter-spacing: 2px;
+        }
+
+        .value-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+            margin: 20px 0;
+        }
+
+        .footer-info {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 60px 20px;
+            text-align: center;
+            border-top: 1px solid var(--glass-border);
+            margin-top: 100px;
+        }
+
+        .footer-info p {
+            max-width: 800px;
+            margin: 0 auto;
+            color: #94a3b8;
+            line-height: 1.8;
+            font-size: 1.1rem;
+        }
+
+        .footer-info b {
+            color: var(--primary);
+        }
+
+        .price-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-up { background: #00ff88; color: black; }
+        .btn-down { background: #ff3366; color: white; }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <img src="/src/assets/logo.jpg" alt="VerseBet Logo" class="logo-img">
-        <p class="description">Experience the next generation of decentralized gaming. Safe, transparent, and powered by Verse on Polygon.</p>
-        <button class="btn btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+    <nav class="navbar">
+        <div style="font-family: 'Orbitron'; font-weight: bold; color: var(--primary)">VB v1.0</div>
+        <button class="btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+    </nav>
+
+    <div class="logo-container">
+        <h1 class="main-logo">VerseBet</h1>
+        <p style="color: #94a3b8; letter-spacing: 4px; text-transform: uppercase; font-size: 0.8rem">Decentralized Elite Gaming</p>
     </div>
 
-    <div class="game-grid">
-        <div class="card">
-            <h3>Pot Draw</h3>
-            <button class="btn btn-bet" onclick="play('pot')">Enter (10k VERSE)</button>
-        </div>
-        <div class="card">
-            <h3>Price Bet</h3>
-            <button class="btn btn-bet" onclick="play('price', true)">BTC UP</button>
-            <button class="btn btn-bet" onclick="play('price', false)">BTC DOWN</button>
-        </div>
-        <div class="card">
-            <h3>Dice</h3>
-            <button class="btn btn-bet" onclick="play('dice', true)">Under 50</button>
-        </div>
-        <div class="card">
-            <h3>Crash</h3>
-            <button class="btn btn-bet" onclick="play('crash')">Start Multiplier</button>
+    <div class="container">
+        <div class="game-grid">
+            <!-- Pot Draw -->
+            <div class="card pot-card">
+                <span class="card-icon">💎</span>
+                <h3>Lucky Pot</h3>
+                <p style="color: #94a3b8">The grand Verse jackpot</p>
+                <button class="btn-bet" onclick="play('pot')">Play Now</button>
+                <p style="font-size: 0.8rem; margin-top: 15px; color: var(--primary)">Entry: 10,000 VERSE</p>
+            </div>
+
+            <!-- Price Bet -->
+            <div class="card">
+                <span class="card-icon">📈</span>
+                <h3>Price Bet</h3>
+                <p style="color: #94a3b8">Predict BTC Movement</p>
+                <div class="price-controls">
+                    <button class="btn-bet btn-up" onclick="play('price', true)">BTC UP</button>
+                    <button class="btn-bet btn-down" onclick="play('price', false)">BTC DOWN</button>
+                </div>
+            </div>
+
+            <!-- Dice -->
+            <div class="card">
+                <span class="card-icon dice-icon">🎲</span>
+                <h3>Dice Roll</h3>
+                <p style="color: #94a3b8">Roll Under 50 to Win</p>
+                <button class="btn-bet" onclick="play('dice', true)">Play Now</button>
+            </div>
+
+            <!-- Crash -->
+            <div class="card">
+                <span class="card-icon">🚀</span>
+                <h3>Crash</h3>
+                <p style="color: #94a3b8">Escape before the crash</p>
+                <button class="btn-bet" onclick="play('crash')">Play Now</button>
+            </div>
         </div>
     </div>
+
+    <section class="footer-info">
+        <p>
+            <b>VerseBet</b> is a premium decentralized casino platform built on the <b>Polygon Network</b>. 
+            All games are fully transparent and powered by smart contracts. 
+            Use <b>$VERSE</b> tokens to play, bet, and win in a secure, decentralized environment.
+        </p>
+    </section>
 
 <script>
     const config = {
@@ -87,7 +330,9 @@
             const provider = new ethers.providers.Web3Provider(instance);
             signer = provider.getSigner();
             const address = await signer.getAddress();
-            document.getElementById('connectBtn').innerText = "Connected: " + address.substring(0, 6) + "... ✅";
+            const btn = document.getElementById('connectBtn');
+            btn.innerText = address.substring(0, 6) + "..." + address.substring(38);
+            btn.classList.add('connected');
         } catch (e) {
             console.error("Could not get a wallet connection", e);
         }
