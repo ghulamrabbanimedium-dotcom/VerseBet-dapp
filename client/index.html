@@ -364,7 +364,76 @@
         };
 
         const betAmount = "10000";
-        let signer, web3Modal;
+        let signer, provider, web3Modal;
+
+        const providerOptions = {
+            walletconnect: {
+                package: WalletConnectProvider.default,
+                options: {
+                    rpc: {
+                        137: "https://polygon-rpc.com"
+                    },
+                    network: "polygon"
+                }
+            }
+            // Add other providers like OKX or Bitget if they follow Web3Modal's standard injection
+        };
+
+        function initWeb3Modal() {
+            web3Modal = new Web3Modal.default({
+                cacheProvider: true,
+                providerOptions,
+                theme: "dark"
+            });
+        }
+
+        async function connect() {
+            if (!web3Modal) initWeb3Modal();
+            
+            try {
+                const instance = await web3Modal.connect();
+                provider = new ethers.providers.Web3Provider(instance);
+                signer = provider.getSigner();
+                const addr = await signer.getAddress();
+                
+                const btn = document.getElementById('connectBtn');
+                btn.innerText = addr.substring(0, 6) + "..." + addr.substring(38);
+                btn.classList.add('connected');
+
+                // Handle account changes
+                instance.on("accountsChanged", (accounts) => {
+                    if (accounts.length === 0) disconnect();
+                    else window.location.reload();
+                });
+
+                // Handle chain changes
+                instance.on("chainChanged", (chainId) => {
+                    window.location.reload();
+                });
+
+            } catch (e) {
+                console.error("Connection failed", e);
+            }
+        }
+
+        async function disconnect() {
+            if (web3Modal) {
+                await web3Modal.clearCachedProvider();
+                signer = null;
+                provider = null;
+                const btn = document.getElementById('connectBtn');
+                btn.innerText = "Connect Wallet";
+                btn.classList.remove('connected');
+            }
+        }
+
+        // Initialize on load if previously connected
+        window.addEventListener('load', () => {
+            initWeb3Modal();
+            if (web3Modal.cachedProvider) {
+                connect();
+            }
+        });
 
         function showPage(pageId) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -378,19 +447,6 @@
                 // Initialize canvas on entering crash room
                 setTimeout(initCanvas, 100);
             }
-        }
-
-        async function connect() {
-            if (!web3Modal) web3Modal = new Web3Modal.default({ cacheProvider: false, providerOptions: { walletconnect: { package: WalletConnectProvider.default, options: { rpc: { 137: "https://polygon-rpc.com" } } } } });
-            try {
-                const instance = await web3Modal.connect();
-                const provider = new ethers.providers.Web3Provider(instance);
-                signer = provider.getSigner();
-                const addr = await signer.getAddress();
-                const btn = document.getElementById('connectBtn');
-                btn.innerText = addr.substring(0, 6) + "..." + addr.substring(38);
-                btn.classList.add('connected');
-            } catch (e) { console.error(e); }
         }
 
         async function play(gameType, param) {
