@@ -110,14 +110,20 @@
         }
         .main-logo {
             font-family: 'Orbitron', sans-serif;
-            font-size: 4rem;
+            font-size: 5rem;
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 15px;
             background: linear-gradient(90deg, var(--primary), var(--secondary));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 15px rgba(0, 242, 255, 0.4));
+            filter: drop-shadow(0 0 20px rgba(0, 242, 255, 0.5));
+            animation: logo-glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes logo-glow {
+            from { filter: drop-shadow(0 0 10px rgba(0, 242, 255, 0.3)); }
+            to { filter: drop-shadow(0 0 25px rgba(188, 19, 254, 0.6)); }
         }
 
         .game-grid {
