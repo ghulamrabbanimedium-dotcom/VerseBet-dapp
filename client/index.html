@@ -343,11 +343,12 @@
             <div class="game-room-content">
                 <div class="room-header">
                     <h2>Lucky Pot</h2>
-                    <p style="color: #94a3b8">Enter the grand jackpot draw with 10,000 VERSE.</p>
+                    <p style="color: #94a3b8">Enter the grand jackpot draw. Min: 100 | Max: 1,000,000 VERSE</p>
                 </div>
-                <div style="text-align: center;">
+                <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;">
                     <span style="font-size: 5rem;">💎</span>
-                    <button class="btn-bet" onclick="play('pot')">Enter Draw</button>
+                    <input type="number" id="potBetAmount" class="crash-input" value="10000" min="100" max="1000000">
+                    <button class="btn-bet" style="width: auto;" onclick="play('pot')">Enter Draw</button>
                 </div>
             </div>
         </div>
@@ -358,11 +359,14 @@
             <div class="game-room-content">
                 <div class="room-header">
                     <h2>Price Bet</h2>
-                    <p style="color: #94a3b8">Will BTC go Up or Down?</p>
+                    <p style="color: #94a3b8">Will BTC go Up or Down? Min: 100 | Max: 1,000,000 VERSE</p>
                 </div>
-                <div style="display: flex; gap: 20px;">
-                    <button class="btn-bet" style="background: #00ff88" onclick="play('price', true)">BTC UP</button>
-                    <button class="btn-bet" style="background: #ff3366; color: white" onclick="play('price', false)">BTC DOWN</button>
+                <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;">
+                    <input type="number" id="priceBetAmount" class="crash-input" value="10000" min="100" max="1000000">
+                    <div style="display: flex; gap: 20px;">
+                        <button class="btn-bet" style="background: #00ff88; width: auto;" onclick="play('price', true)">BTC UP</button>
+                        <button class="btn-bet" style="background: #ff3366; color: white; width: auto;" onclick="play('price', false)">BTC DOWN</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -373,11 +377,12 @@
             <div class="game-room-content">
                 <div class="room-header">
                     <h2>Dice Roll</h2>
-                    <p style="color: #94a3b8">Roll under 50 to double your bet.</p>
+                    <p style="color: #94a3b8">Roll under 50 to double your bet. Min: 100 | Max: 1,000,000 VERSE</p>
                 </div>
-                <div style="text-align: center;">
+                <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;">
                     <span style="font-size: 5rem;">🎲</span>
-                    <button class="btn-bet" onclick="play('dice', true)">Roll Dice</button>
+                    <input type="number" id="diceBetAmount" class="crash-input" value="10000" min="100" max="1000000">
+                    <button class="btn-bet" style="width: auto;" onclick="play('dice', true)">Roll Dice</button>
                 </div>
             </div>
         </div>
@@ -480,9 +485,26 @@
 
         async function play(gameType, param) {
             if(!signer) return alert("Please connect wallet first!");
+            
+            let amountInput;
+            if(gameType === 'crash') {
+                amountInput = document.getElementById('crashBetAmount').value;
+            } else if (gameType === 'dice') {
+                amountInput = document.getElementById('diceBetAmount').value;
+            } else if (gameType === 'price') {
+                amountInput = document.getElementById('priceBetAmount').value;
+            } else if (gameType === 'pot') {
+                amountInput = document.getElementById('potBetAmount').value;
+            }
+
+            const amount = parseFloat(amountInput);
+            if (isNaN(amount) || amount < 100 || amount > 1000000) {
+                return alert("Bet amount must be between 100 and 1,000,000 VERSE");
+            }
+
             try {
                 const verse = new ethers.Contract(config.verse, ["function approve(address,uint256) public returns (bool)"], signer);
-                const amt = ethers.utils.parseUnits(betAmount, 18);
+                const amt = ethers.utils.parseUnits(amount.toString(), 18);
                 alert("Approve Verse tokens first...");
                 await (await verse.approve(config[gameType], amt)).wait();
                 
