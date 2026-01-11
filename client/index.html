@@ -350,7 +350,7 @@
                     <div id="countdown" style="position: absolute; font-family: 'Orbitron'; font-size: 2rem; color: var(--primary); display: none;">Next Round in: 5</div>
                 </div>
                 <div class="crash-controls">
-                    <input type="number" id="crashBetAmount" class="crash-input" value="10000" min="100" max="1000000">
+                    <input type="number" id="crashBetAmount" class="crash-input" value="1" min="1" max="1000000">
                     <button id="crashActionBtn" class="btn-bet" style="width: auto; margin-top: 0;" onclick="handleCrashAction()">Place Bet</button>
                 </div>
                 <div style="text-align: center;" id="crashHistory"></div>
@@ -566,8 +566,8 @@
             }
 
             const amount = parseFloat(amountInput);
-            if (isNaN(amount) || amount < 100 || amount > 1000000) {
-                return alert("Bet amount must be between 100 and 1,000,000 VERSE");
+            if (isNaN(amount) || amount < 1 || amount > 1000000) {
+                return alert("Bet amount must be between 1 and 1,000,000 VERSE");
             }
 
             try {
