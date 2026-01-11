@@ -698,7 +698,8 @@
             crashInterval = setInterval(() => {
                 if(isCrashed) return;
                 
-                crashMultiplier += 0.01 + (crashMultiplier * 0.005);
+                // Multiplier logic: slowed down the growth rate significantly
+                crashMultiplier += 0.003 + (crashMultiplier * 0.001);
                 if (multiplierEl) multiplierEl.innerText = crashMultiplier.toFixed(2) + "x";
                 
                 const c = document.getElementById('crashCanvas');
