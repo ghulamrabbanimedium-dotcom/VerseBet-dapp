@@ -36,7 +36,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 20px 40px;
+            padding: 15px 20px;
             background: rgba(0, 0, 0, 0.3);
             backdrop-filter: blur(10px);
             position: sticky;
@@ -45,18 +45,41 @@
             border-bottom: 1px solid var(--glass-border);
         }
 
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 10px 15px;
+            }
+            .main-logo {
+                font-size: 2.5rem;
+                letter-spacing: 5px;
+            }
+            .logo-container {
+                margin-bottom: 30px;
+            }
+            .multiplier-text {
+                font-size: 3rem;
+            }
+            .game-room-content {
+                padding: 20px;
+            }
+            .room-header h2 {
+                font-size: 1.8rem;
+            }
+        }
+
         .btn-connect {
             font-family: 'Orbitron', sans-serif;
             background: transparent;
             color: var(--primary);
             border: 2px solid var(--primary);
-            padding: 10px 20px;
+            padding: 8px 16px;
             border-radius: 30px;
             font-weight: bold;
             cursor: pointer;
             transition: 0.3s all;
             text-transform: uppercase;
-            font-size: 0.8rem;
+            font-size: 0.7rem;
+            white-space: nowrap;
         }
 
         .btn-connect.connected {
@@ -478,8 +501,14 @@
         let crashInterval, crashMultiplier = 1.0, isCrashed = false, crashPoints = [];
         function initCanvas() {
             const c = document.getElementById('crashCanvas');
-            if(c) { c.width = c.offsetWidth; c.height = c.offsetHeight; }
+            if(c) { 
+                const container = c.parentElement;
+                c.width = container.offsetWidth; 
+                c.height = container.offsetHeight; 
+            }
         }
+
+        window.addEventListener('resize', initCanvas);
 
         function startCrashGame() {
             play('crash').then(() => {
