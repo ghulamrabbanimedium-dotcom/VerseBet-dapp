@@ -571,39 +571,71 @@
             }
 
             try {
-                const verse = new ethers.Contract(config.verse, ["function approve(address,uint256) public returns (bool)"], signer);
-                const amt = ethers.utils.parseUnits(amount.toString(), 18);
-                alert("Approve Verse tokens first...");
-                const tx = await verse.approve(config[gameType], amt);
-                await tx.wait();
+                // VERSE Token Contract ABI with transferFrom and allowance
+                const verseABI = [
+                    "function approve(address spender, uint256 amount) public returns (bool)",
+                    "function allowance(address owner, address spender) public view returns (uint256)",
+                    "function balanceOf(address account) public view returns (uint256)"
+                ];
+                const verseContract = new ethers.Contract(config.verse, verseABI, signer);
+                const userAddress = await signer.getAddress();
+                const amountWei = ethers.utils.parseUnits(amount.toString(), 18);
+
+                // Check Balance
+                const balance = await verseContract.balanceOf(userAddress);
+                if (balance.lt(amountWei)) {
+                    return alert("Insufficient VERSE balance! You need at least " + amount + " VERSE.");
+                }
+
+                // Check Allowance
+                const allowance = await verseContract.allowance(userAddress, config[gameType]);
+                if (allowance.lt(amountWei)) {
+                    alert("Step 1: Approving Verse tokens for the game...");
+                    const approveTx = await verseContract.approve(config[gameType], amountWei);
+                    await approveTx.wait();
+                    alert("Approval successful!");
+                }
                 
-                alert("Now confirm your bet!");
+                alert("Step 2: Confirming your bet on the blockchain...");
                 let contract;
                 let gameTx;
+                
+                // Specific game ABIs based on provided contract addresses
                 if(gameType==='pot') {
-                    contract = new ethers.Contract(config.pot, ["function enterDraw() external"], signer);
-                    gameTx = await contract.enterDraw();
+                    contract = new ethers.Contract(config.pot, ["function enterDraw(uint256 amount) external"], signer);
+                    gameTx = await contract.enterDraw(amountWei);
                     if (document.getElementById('potTxHash')) document.getElementById('potTxHash').innerText = gameTx.hash;
                 }
                 else if(gameType==='dice') {
-                    contract = new ethers.Contract(config.dice, ["function rollDice(bool) external"], signer);
-                    gameTx = await contract.rollDice(param??true);
+                    contract = new ethers.Contract(config.dice, ["function rollDice(uint256 amount, bool overUnder) external"], signer);
+                    gameTx = await contract.rollDice(amountWei, param??true);
                     if (document.getElementById('diceVrfId')) document.getElementById('diceVrfId').innerText = gameTx.hash.substring(0, 20) + "...";
                 }
                 else if(gameType==='price') {
-                    contract = new ethers.Contract(config.price, ["function placeBet(bool) external"], signer);
-                    gameTx = await contract.placeBet(param);
+                    contract = new ethers.Contract(config.price, ["function placeBet(uint256 amount, bool prediction) external"], signer);
+                    gameTx = await contract.placeBet(amountWei, param);
                 }
                 else if(gameType==='crash') {
-                    contract = new ethers.Contract(config.crash, ["function startMultiplier() external"], signer);
-                    gameTx = await contract.startMultiplier();
+                    contract = new ethers.Contract(config.crash, ["function startMultiplier(uint256 amount) external"], signer);
+                    gameTx = await contract.startMultiplier(amountWei);
                 }
 
-                if(gameTx) await gameTx.wait();
-                alert("Bet Successful!");
+                if(gameTx) {
+                    await gameTx.wait();
+                    alert("Bet Successful! Transaction confirmed on Polygon.");
+                    return true;
+                }
             } catch (e) { 
-                console.error(e);
-                alert("Transaction failed!"); 
+                console.error("Bet Error:", e);
+                // Check for common error codes
+                if (e.code === 4001) {
+                    alert("Transaction rejected by user.");
+                } else if (e.message.includes("insufficient funds")) {
+                    alert("Insufficient MATIC for gas fees!");
+                } else {
+                    alert("Transaction failed! Please ensure you have VERSE tokens and MATIC for gas.");
+                }
+                throw e; 
             }
         }
 
@@ -762,18 +794,28 @@
 
         function handleCrashAction() {
             if (gameState === 'waiting') {
-                const amount = document.getElementById('crashBetAmount').value;
+                const el = document.getElementById('crashBetAmount');
+                const amount = el ? el.value : 100;
                 if (amount < 100 || amount > 1000000) return alert("Min: 100, Max: 1,000,000");
                 
+                const actionBtn = document.getElementById('crashActionBtn');
+                if (actionBtn) {
+                    actionBtn.innerText = "Processing...";
+                    actionBtn.disabled = true;
+                }
+
                 play('crash').then(() => {
                     currentBet = amount;
-                    const actionBtn = document.getElementById('crashActionBtn');
                     if (actionBtn) {
                         actionBtn.innerText = "Bet Placed!";
                         actionBtn.disabled = true;
                     }
                 }).catch(err => {
                     console.error("Bet failed", err);
+                    if (actionBtn) {
+                        actionBtn.innerText = "Place Bet";
+                        actionBtn.disabled = false;
+                    }
                 });
             } else if (gameState === 'playing' && currentBet) {
                 cashOut();
