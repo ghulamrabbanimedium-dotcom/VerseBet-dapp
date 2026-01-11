@@ -322,16 +322,16 @@
             <div class="game-room-content">
                 <div class="room-header">
                     <h2>Crash Pro</h2>
-                    <p style="color: #94a3b8">Wait for the multiplier to rise and cash out before it crashes!</p>
+                    <p id="crashStatus" style="color: #94a3b8">Waiting for next round...</p>
                 </div>
                 <div class="crash-graph-area">
                     <canvas id="crashCanvas"></canvas>
                     <div id="multiplier" class="multiplier-text">1.00x</div>
+                    <div id="countdown" style="position: absolute; font-family: 'Orbitron'; font-size: 2rem; color: var(--primary); display: none;">Next Round in: 5</div>
                 </div>
                 <div class="crash-controls">
-                    <input type="number" id="crashBetAmount" class="crash-input" value="10000">
-                    <button class="btn-bet" style="width: auto; margin-top: 0;" onclick="startCrashGame()">Place Bet</button>
-                    <button id="cashOutBtn" class="btn-cashout" style="display: none;" onclick="cashOut()">Cash Out</button>
+                    <input type="number" id="crashBetAmount" class="crash-input" value="10000" min="100" max="1000000">
+                    <button id="crashActionBtn" class="btn-bet" style="width: auto; margin-top: 0;" onclick="handleCrashAction()">Place Bet</button>
                 </div>
                 <div style="text-align: center;" id="crashHistory"></div>
             </div>
@@ -521,6 +521,10 @@
 
         // Crash Logic
         let crashInterval, crashMultiplier = 1.0, isCrashed = false, crashPoints = [];
+        let gameState = 'waiting'; // waiting, playing, crashed
+        let currentBet = null;
+        let countdownTimer = null;
+
         function initCanvas() {
             const c = document.getElementById('crashCanvas');
             if(c) { 
@@ -532,31 +536,117 @@
 
         window.addEventListener('resize', initCanvas);
 
-        function startCrashGame() {
-            play('crash').then(() => {
-                isCrashed = false; crashMultiplier = 1.0; crashPoints = [{x:0, y:350}];
-                document.getElementById('multiplier').classList.remove('crashed');
-                document.getElementById('cashOutBtn').style.display = 'block';
-                const target = 1.2 + Math.random() * 4;
-                crashInterval = setInterval(() => {
-                    if(isCrashed) return;
-                    crashMultiplier += 0.01 + (crashMultiplier*0.005);
-                    document.getElementById('multiplier').innerText = crashMultiplier.toFixed(2) + "x";
-                    const c = document.getElementById('crashCanvas'), ctx = c.getContext('2d');
-                    crashPoints.push({ x: (crashMultiplier-1)*100, y: 350 - (crashMultiplier-1)*60 });
-                    ctx.clearRect(0,0,c.width,c.height);
-                    ctx.beginPath(); ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 4;
-                    ctx.moveTo(0,350); crashPoints.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
-                    if(crashMultiplier >= target) {
-                        isCrashed = true; clearInterval(crashInterval);
-                        document.getElementById('multiplier').innerText = "CRASHED! ("+crashMultiplier.toFixed(2)+"x)";
-                        document.getElementById('multiplier').classList.add('crashed');
-                        document.getElementById('cashOutBtn').style.display = 'none';
-                    }
-                }, 50);
-            });
+        function startGlobalCrashLoop() {
+            if (gameState !== 'waiting') return;
+            
+            let timeLeft = 5;
+            gameState = 'waiting';
+            document.getElementById('countdown').style.display = 'block';
+            document.getElementById('multiplier').style.display = 'none';
+            document.getElementById('crashStatus').innerText = "Betting Open!";
+            document.getElementById('crashActionBtn').innerText = "Place Bet";
+            document.getElementById('crashActionBtn').disabled = false;
+            document.getElementById('multiplier').classList.remove('crashed');
+
+            countdownTimer = setInterval(() => {
+                document.getElementById('countdown').innerText = `Next Round in: ${timeLeft}`;
+                if (timeLeft <= 0) {
+                    clearInterval(countdownTimer);
+                    startCrashRound();
+                }
+                timeLeft--;
+            }, 1000);
         }
-        function cashOut() { isCrashed = true; clearInterval(crashInterval); alert("Cashed out!"); document.getElementById('cashOutBtn').style.display = 'none'; }
+
+        function startCrashRound() {
+            gameState = 'playing';
+            document.getElementById('countdown').style.display = 'none';
+            document.getElementById('multiplier').style.display = 'block';
+            document.getElementById('crashStatus').innerText = "Game in Progress...";
+            
+            if (currentBet) {
+                document.getElementById('crashActionBtn').innerText = "Cash Out";
+                document.getElementById('crashActionBtn').style.background = "var(--secondary)";
+            } else {
+                document.getElementById('crashActionBtn').innerText = "Wait for Next Round";
+                document.getElementById('crashActionBtn').disabled = true;
+            }
+
+            isCrashed = false; crashMultiplier = 1.0; crashPoints = [{x:0, y:350}];
+            const target = 1.1 + Math.random() * 5; // Global target simulation
+
+            crashInterval = setInterval(() => {
+                if(isCrashed) return;
+                crashMultiplier += 0.01 + (crashMultiplier*0.005);
+                document.getElementById('multiplier').innerText = crashMultiplier.toFixed(2) + "x";
+                
+                const c = document.getElementById('crashCanvas');
+                const ctx = c.getContext('2d');
+                crashPoints.push({ x: (crashMultiplier-1)*100, y: 350 - (crashMultiplier-1)*60 });
+                ctx.clearRect(0,0,c.width,c.height);
+                ctx.beginPath(); ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 4;
+                ctx.moveTo(0,350); crashPoints.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
+
+                if(crashMultiplier >= target) {
+                    crashGame();
+                }
+            }, 50);
+        }
+
+        function crashGame() {
+            isCrashed = true; 
+            clearInterval(crashInterval);
+            gameState = 'crashed';
+            
+            const finalMult = crashMultiplier.toFixed(2);
+            document.getElementById('multiplier').innerText = "CRASHED @ " + finalMult + "x";
+            document.getElementById('multiplier').classList.add('crashed');
+            document.getElementById('crashStatus').innerText = "Crashed!";
+            document.getElementById('crashActionBtn').innerText = "Preparing...";
+            document.getElementById('crashActionBtn').disabled = true;
+            document.getElementById('crashActionBtn').style.background = "";
+
+            // Update history
+            const history = document.getElementById('crashHistory');
+            const badge = document.createElement('div');
+            badge.className = 'history-badge ' + (parseFloat(finalMult) < 2 ? 'low' : 'high');
+            badge.innerText = finalMult + "x";
+            history.prepend(badge);
+            if (history.children.length > 5) history.lastChild.remove();
+
+            currentBet = null;
+            // Restart loop
+            setTimeout(startGlobalCrashLoop, 5000);
+        }
+
+        function handleCrashAction() {
+            if (gameState === 'waiting') {
+                const amount = document.getElementById('crashBetAmount').value;
+                if (amount < 100 || amount > 1000000) return alert("Min: 100, Max: 1,000,000");
+                
+                play('crash').then(() => {
+                    currentBet = amount;
+                    document.getElementById('crashActionBtn').innerText = "Bet Placed!";
+                    document.getElementById('crashActionBtn').disabled = true;
+                });
+            } else if (gameState === 'playing' && currentBet) {
+                cashOut();
+            }
+        }
+
+        function cashOut() { 
+            alert("Cashed out at " + crashMultiplier.toFixed(2) + "x!");
+            currentBet = null;
+            document.getElementById('crashActionBtn').innerText = "Wait for Next Round";
+            document.getElementById('crashActionBtn').disabled = true;
+        }
+
+        // Initialize Global Loop
+        window.addEventListener('load', () => {
+            initWeb3Modal();
+            if (web3Modal.cachedProvider) connect();
+            startGlobalCrashLoop();
+        });
     </script>
 </body>
 </html>
