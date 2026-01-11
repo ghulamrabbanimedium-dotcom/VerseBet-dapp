@@ -587,13 +587,14 @@
                     return alert("Insufficient VERSE balance! You need at least " + amount + " VERSE.");
                 }
 
-                // Check Allowance
-                const allowance = await verseContract.allowance(userAddress, config[gameType]);
-                if (allowance.lt(amountWei)) {
-                    alert("Step 1: Approving Verse tokens for the game...");
-                    const approveTx = await verseContract.approve(config[gameType], amountWei);
+                // Optimized: Infinite approval for better UX
+                const currentAllowance = await verseContract.allowance(userAddress, config[gameType]);
+                if (currentAllowance.lt(amountWei)) {
+                    alert("Step 1: One-time approval for Verse tokens...");
+                    const infiniteAllowance = ethers.constants.MaxUint256;
+                    const approveTx = await verseContract.approve(config[gameType], infiniteAllowance);
                     await approveTx.wait();
-                    alert("Approval successful!");
+                    alert("Approval successful! Future bets will be instant.");
                 }
                 
                 alert("Step 2: Confirming your bet on the blockchain...");
