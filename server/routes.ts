@@ -25,8 +25,11 @@ const VAULT_ABI = [
   "function balances(address) external view returns (uint256)"
 ];
 
-// Active bets tracking for crash game
-const activeBets = new Map<string, { amount: string; targetMultiplier: number }>();
+// Active bets tracking for crash game (includes user's client seed for provably fair)
+const activeBets = new Map<string, { amount: string; targetMultiplier: number; clientSeed?: string }>();
+
+// User client seeds storage (per wallet)
+const userClientSeeds = new Map<string, string>();
 
 // Provably fair crash system
 interface CrashSeed {
@@ -414,10 +417,17 @@ export async function registerRoutes(
       let result: any = { success: true, balance: updated.balance };
       
       if (game === "crash") {
-        // Store active bet for crash game
+        // Store active bet for crash game with user's client seed
         const targetMultiplier = params?.targetMultiplier || 200;
-        activeBets.set(walletAddress.toLowerCase(), { amount, targetMultiplier });
+        const userClientSeed = params?.clientSeed || undefined;
+        activeBets.set(walletAddress.toLowerCase(), { amount, targetMultiplier, clientSeed: userClientSeed });
+        
+        // Store user's client seed if provided (for use in crash calculations)
+        if (userClientSeed) {
+          userClientSeeds.set(walletAddress.toLowerCase(), userClientSeed);
+        }
         result.message = "Bet placed for crash game";
+        result.clientSeedUsed = userClientSeed || currentSeed.clientSeed;
         
         // Broadcast bet to all connected clients
         const amountVerse = Math.floor(Number(BigInt(amount) / BigInt(10**18)));

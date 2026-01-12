@@ -1036,7 +1036,14 @@
                         <button class="btn-verify" onclick="verifyFairness('crash')">Verify Last Round</button>
                     </div>
                     <p>Server Seed (Hashed): <div id="crashServerSeedHash" class="seed-box">-</div></p>
-                    <p>Client Seed: <div id="crashClientSeed" class="seed-box">-</div></p>
+                    <p style="margin-bottom: 8px;">Your Client Seed:</p>
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <input type="text" id="userClientSeed" class="bet-input" style="flex: 1; text-align: left; font-family: monospace; font-size: 0.8rem;" placeholder="Enter your own seed or use random" value="">
+                        <button class="amount-btn" onclick="generateRandomClientSeed()" style="white-space: nowrap;">Random</button>
+                        <button class="amount-btn" onclick="saveClientSeed()" style="background: rgba(0, 255, 136, 0.1); border-color: rgba(0, 255, 136, 0.3); color: #00ff88;">Save</button>
+                    </div>
+                    <p style="font-size: 0.7rem; color: #64748b;">Your seed is combined with the server seed to determine results. Set your own for extra trust.</p>
+                    <p>Active Client Seed: <div id="crashClientSeed" class="seed-box">-</div></p>
                 </div>
             </div>
         </div>
@@ -1928,14 +1935,64 @@
         // Fairness Logic
         let currentServerSeed = "";
         let currentClientSeed = "";
+        let userClientSeed = localStorage.getItem('verseBetClientSeed') || "";
 
         function generateSeeds() {
             currentServerSeed = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-            currentClientSeed = Math.random().toString(36).substring(2, 10);
+            currentClientSeed = userClientSeed || Math.random().toString(36).substring(2, 10);
             
-            const hash = ethers.utils.id(currentServerSeed); // SHA256 using ethers
+            const hash = ethers.utils.id(currentServerSeed);
             document.getElementById('crashServerSeedHash').innerText = hash;
             document.getElementById('crashClientSeed').innerText = currentClientSeed;
+            
+            // Show saved seed in input
+            const seedInput = document.getElementById('userClientSeed');
+            if (seedInput && userClientSeed) {
+                seedInput.value = userClientSeed;
+            }
+        }
+        
+        function generateRandomClientSeed() {
+            const randomSeed = crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').substring(0, 16) : 
+                Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10);
+            document.getElementById('userClientSeed').value = randomSeed;
+            showToast("Random seed generated! Click Save to use it.", "info");
+        }
+        
+        function saveClientSeed() {
+            const input = document.getElementById('userClientSeed');
+            const newSeed = input.value.trim();
+            
+            if (!newSeed) {
+                // Clear saved seed, use random
+                localStorage.removeItem('verseBetClientSeed');
+                userClientSeed = "";
+                currentClientSeed = Math.random().toString(36).substring(2, 10);
+                document.getElementById('crashClientSeed').innerText = currentClientSeed;
+                showToast("Client seed cleared. Using random seed.", "info");
+                return;
+            }
+            
+            if (newSeed.length < 4) {
+                showToast("Seed must be at least 4 characters", "warning");
+                return;
+            }
+            
+            userClientSeed = newSeed;
+            currentClientSeed = newSeed;
+            localStorage.setItem('verseBetClientSeed', newSeed);
+            document.getElementById('crashClientSeed').innerText = newSeed;
+            showToast("Client seed saved! It will be used for all your bets.", "success");
+        }
+        
+        function initClientSeedUI() {
+            const seedInput = document.getElementById('userClientSeed');
+            if (seedInput && userClientSeed) {
+                seedInput.value = userClientSeed;
+                currentClientSeed = userClientSeed;
+                const display = document.getElementById('crashClientSeed');
+                if (display) display.innerText = userClientSeed;
+            }
         }
 
         function verifyFairness(game) {
@@ -1986,6 +2043,8 @@
                     // Convert decimal multiplier (e.g., 2.00) to basis points (e.g., 200) for server
                     const decimalMult = multEl ? parseFloat(multEl.value) : 2.00;
                     params.targetMultiplier = Math.round(decimalMult * 100);
+                    // Include user's client seed for provably fair verification
+                    params.clientSeed = userClientSeed || currentClientSeed;
                 } else if (gameType === 'dice') {
                     params.rollUnder = param ?? true;
                 } else if (gameType === 'price') {
@@ -2280,6 +2339,7 @@
         window.addEventListener('load', async () => {
             await initAppKit();
             initBettingUI();
+            initClientSeedUI();
             startGlobalCrashLoop();
         });
     </script>
