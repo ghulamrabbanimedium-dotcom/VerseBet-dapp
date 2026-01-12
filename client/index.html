@@ -1212,13 +1212,22 @@
                     return;
                 }
                 
-                // Subscribe to account changes
-                appKitModal.subscribeEvents(async (event) => {
-                    if (event.data.event === 'CONNECT_SUCCESS' || event.data.event === 'MODAL_CLOSE') {
+                // Subscribe to state changes for address updates
+                appKitModal.subscribeState(async (state) => {
+                    console.log("AppKit state changed:", state);
+                    if (state.open === false) {
+                        // Modal closed, check if connected
                         await checkConnection();
                     }
-                    if (event.data.event === 'DISCONNECT_SUCCESS') {
-                        disconnect();
+                });
+                
+                // Subscribe to account/address changes
+                appKitModal.subscribeAccount(async (account) => {
+                    console.log("AppKit account changed:", account);
+                    if (account.address && account.isConnected) {
+                        await handleWalletConnected(account.address);
+                    } else if (!account.isConnected) {
+                        handleWalletDisconnected();
                     }
                 });
                 
@@ -1229,32 +1238,61 @@
             }
         }
         
+        async function handleWalletConnected(address) {
+            userWalletAddress = address;
+            
+            // Get provider from AppKit
+            try {
+                const walletProvider = appKitModal.getWalletProvider();
+                if (walletProvider) {
+                    provider = new ethers.providers.Web3Provider(walletProvider);
+                    signer = provider.getSigner();
+                }
+            } catch (e) {
+                console.warn("Could not get wallet provider:", e);
+            }
+            
+            const btn = document.getElementById('connectBtn');
+            btn.innerText = address.substring(0, 6) + "..." + address.substring(38);
+            btn.classList.add('connected');
+            
+            // Show balance UI
+            document.getElementById('balanceDisplay').style.display = 'block';
+            document.getElementById('depositBtn').style.display = 'block';
+            document.getElementById('withdrawBtn').style.display = 'block';
+            
+            // Fetch site balance
+            await fetchSiteBalance();
+        }
+        
+        function handleWalletDisconnected() {
+            userWalletAddress = null;
+            signer = null;
+            provider = null;
+            siteBalanceWei = "0";
+            
+            const btn = document.getElementById('connectBtn');
+            btn.innerText = "Connect Wallet";
+            btn.classList.remove('connected');
+            
+            document.getElementById('balanceDisplay').style.display = 'none';
+            document.getElementById('depositBtn').style.display = 'none';
+            document.getElementById('withdrawBtn').style.display = 'none';
+            updateBalanceDisplay();
+        }
+        
         async function checkConnection() {
             if (!appKitModal) return;
             
             try {
-                const state = appKitModal.getState();
-                if (state.selectedNetworkId && state.address) {
-                    userWalletAddress = state.address;
-                    
-                    // Get provider from AppKit
-                    const walletProvider = appKitModal.getWalletProvider();
-                    if (walletProvider) {
-                        provider = new ethers.providers.Web3Provider(walletProvider);
-                        signer = provider.getSigner();
-                    }
-                    
-                    const btn = document.getElementById('connectBtn');
-                    btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
-                    btn.classList.add('connected');
-                    
-                    // Show balance UI
-                    document.getElementById('balanceDisplay').style.display = 'block';
-                    document.getElementById('depositBtn').style.display = 'block';
-                    document.getElementById('withdrawBtn').style.display = 'block';
-                    
-                    // Fetch site balance
-                    await fetchSiteBalance();
+                // Use getAddress() method if available, or check state
+                const address = appKitModal.getAddress();
+                const isConnected = appKitModal.getIsConnected();
+                
+                console.log("Check connection - address:", address, "isConnected:", isConnected);
+                
+                if (address && isConnected) {
+                    await handleWalletConnected(address);
                 }
             } catch (e) {
                 console.error("Check connection failed:", e);
@@ -1466,19 +1504,13 @@
 
         async function disconnect() {
             if (appKitModal) {
-                await appKitModal.disconnect();
+                try {
+                    await appKitModal.disconnect();
+                } catch (e) {
+                    console.warn("Disconnect error:", e);
+                }
             }
-            signer = null;
-            provider = null;
-            userWalletAddress = null;
-            siteBalanceWei = "0";
-            const btn = document.getElementById('connectBtn');
-            btn.innerText = "Connect Wallet";
-            btn.classList.remove('connected');
-            document.getElementById('balanceDisplay').style.display = 'none';
-            document.getElementById('depositBtn').style.display = 'none';
-            document.getElementById('withdrawBtn').style.display = 'none';
-            updateBalanceDisplay();
+            handleWalletDisconnected();
         }
 
         // currentPage is declared at top
