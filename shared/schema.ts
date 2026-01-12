@@ -99,3 +99,43 @@ export const insertPendingWithdrawalSchema = createInsertSchema(pendingWithdrawa
 
 export type PendingWithdrawal = typeof pendingWithdrawals.$inferSelect;
 export type InsertPendingWithdrawal = z.infer<typeof insertPendingWithdrawalSchema>;
+
+// Lucky Pot rounds
+export const potRounds = pgTable("pot_rounds", {
+  id: serial("id").primaryKey(),
+  status: text("status").notNull().default("active"), // active, completed
+  totalPot: text("total_pot").notNull().default("0"),
+  winnerAddress: text("winner_address"),
+  winnerAmount: text("winner_amount"),
+  winnerChance: text("winner_chance"),
+  serverSeed: text("server_seed"),
+  serverSeedHash: text("server_seed_hash"),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  endedAt: timestamp("ended_at"),
+});
+
+export const insertPotRoundSchema = createInsertSchema(potRounds).pick({
+  status: true,
+  totalPot: true,
+});
+
+export type PotRound = typeof potRounds.$inferSelect;
+export type InsertPotRound = z.infer<typeof insertPotRoundSchema>;
+
+// Lucky Pot entries (participants in a round)
+export const potEntries = pgTable("pot_entries", {
+  id: serial("id").primaryKey(),
+  roundId: serial("round_id").notNull(),
+  walletAddress: text("wallet_address").notNull(),
+  amount: text("amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertPotEntrySchema = createInsertSchema(potEntries).pick({
+  roundId: true,
+  walletAddress: true,
+  amount: true,
+});
+
+export type PotEntry = typeof potEntries.$inferSelect;
+export type InsertPotEntry = z.infer<typeof insertPotEntrySchema>;
