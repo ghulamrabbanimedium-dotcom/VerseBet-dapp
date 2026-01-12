@@ -724,10 +724,14 @@
                 // Check for common error codes
                 if (e.code === 4001) {
                     alert("Transaction rejected by user.");
-                } else if (e.message.includes("insufficient funds")) {
+                } else if (e.code === "CALL_EXCEPTION") {
+                    alert("Contract call failed! The game contract may not be deployed or has different functions. Error: " + (e.reason || e.message));
+                } else if (e.message && e.message.includes("insufficient funds")) {
                     alert("Insufficient MATIC for gas fees!");
+                } else if (e.message && e.message.includes("execution reverted")) {
+                    alert("Transaction reverted by contract: " + (e.reason || "Unknown reason"));
                 } else {
-                    alert("Transaction failed! Please ensure you have VERSE tokens and MATIC for gas.");
+                    alert("Transaction failed: " + (e.reason || e.message || "Unknown error"));
                 }
                 throw e; 
             }
