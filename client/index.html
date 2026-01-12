@@ -929,6 +929,247 @@
             text-align: left;
         }
         
+        /* Dice Roll Styles */
+        .dice-result-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .dice-result-box {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, rgba(10, 20, 40, 0.9), rgba(20, 30, 50, 0.9));
+            border: 3px solid rgba(0, 212, 255, 0.5);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        .dice-result-box.rolling {
+            animation: diceShake 0.15s infinite;
+            border-color: #00d4ff;
+            box-shadow: 0 0 40px rgba(0, 212, 255, 0.6);
+        }
+        .dice-result-box.win {
+            border-color: #00ff88;
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.6);
+        }
+        .dice-result-box.lose {
+            border-color: #ff3366;
+            box-shadow: 0 0 40px rgba(255, 51, 102, 0.6);
+        }
+        @keyframes diceShake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-5px) rotate(-5deg); }
+            75% { transform: translateX(5px) rotate(5deg); }
+        }
+        #diceResultNumber {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .dice-result-message {
+            margin-top: 10px;
+            font-size: 1rem;
+            color: #94a3b8;
+        }
+        .dice-result-message.win {
+            color: #00ff88;
+            font-weight: 600;
+        }
+        .dice-result-message.lose {
+            color: #ff3366;
+            font-weight: 600;
+        }
+        
+        /* Colorful Slider */
+        .dice-slider-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(10, 15, 30, 0.6);
+            border-radius: 16px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        .dice-slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .slider-label-win {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #00ff88;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .slider-label-lose {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #ff3366;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .dice-slider-wrapper {
+            position: relative;
+            height: 40px;
+            margin-bottom: 10px;
+        }
+        .dice-slider-track {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 16px;
+            transform: translateY(-50%);
+            background: linear-gradient(90deg, 
+                #00ff88 0%,
+                #00ff88 var(--fill-percent, 50%),
+                #ff3366 var(--fill-percent, 50%),
+                #ff3366 100%
+            );
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .dice-slider-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 50%;
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+            border-radius: 8px 0 0 8px;
+            transition: width 0.15s ease;
+        }
+        .dice-slider-marker {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            background: #fff;
+            border: 3px solid #00d4ff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.8);
+            z-index: 5;
+            transition: left 0.3s ease;
+        }
+        .dice-slider-marker.win {
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.8);
+        }
+        .dice-slider-marker.lose {
+            border-color: #ff3366;
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.8);
+        }
+        .dice-slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .dice-slider-numbers {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+        .target-number {
+            font-weight: 700;
+            color: #00d4ff;
+            font-size: 1.1rem;
+            background: rgba(0, 212, 255, 0.15);
+            padding: 2px 12px;
+            border-radius: 8px;
+        }
+        
+        /* Dice Stats Row */
+        .dice-stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .dice-stat-box {
+            background: rgba(10, 15, 30, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+        .dice-stat-box.highlight {
+            border-color: rgba(0, 212, 255, 0.5);
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(139, 92, 246, 0.1));
+        }
+        .dice-stat-label {
+            display: block;
+            font-size: 0.7rem;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .dice-stat-value {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .dice-stat-box.highlight .dice-stat-value {
+            color: #00d4ff;
+        }
+        
+        /* Dice History */
+        .dice-history-section {
+            background: rgba(10, 15, 30, 0.6);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.15);
+        }
+        .dice-history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .dice-history-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .dice-history-result {
+            font-family: 'Space Grotesk', monospace;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .dice-history-result.win {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        .dice-history-result.lose {
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+        }
+        .dice-history-target {
+            color: #64748b;
+            font-size: 0.75rem;
+        }
+        .dice-history-payout {
+            color: #00ff88;
+            font-weight: 600;
+        }
+        
         /* Price Bet Styles */
         .price-bet-display {
             background: rgba(10, 15, 30, 0.8);
@@ -1772,31 +2013,92 @@
             <div class="game-room-content">
                 <div class="room-header">
                     <h2>Dice Roll</h2>
-                    <p style="color: #94a3b8">Roll under 50 to double your bet. Min: 1 | Max: 1,000,000 VERSE</p>
+                    <p style="color: #94a3b8">Provably Fair | Roll Under Target to Win</p>
                 </div>
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <span style="font-size: 5rem;">🎲</span>
+                
+                <!-- Dice Result Display -->
+                <div class="dice-result-container" id="diceResultArea">
+                    <div class="dice-result-box" id="diceResultBox">
+                        <span id="diceResultNumber">--</span>
+                    </div>
+                    <div id="diceResultMessage" class="dice-result-message">Place a bet to roll</div>
                 </div>
+                
+                <!-- Colorful Slider Section -->
+                <div class="dice-slider-section">
+                    <div class="dice-slider-labels">
+                        <span class="slider-label-win">WIN ZONE</span>
+                        <span class="slider-label-lose">LOSE ZONE</span>
+                    </div>
+                    <div class="dice-slider-wrapper">
+                        <div class="dice-slider-track" id="diceSliderTrack">
+                            <div class="dice-slider-fill" id="diceSliderFill"></div>
+                            <div class="dice-slider-marker" id="diceResultMarker" style="display: none;"></div>
+                        </div>
+                        <input type="range" id="diceTargetSlider" class="dice-slider" min="1" max="98" value="50" oninput="updateDiceTarget(this.value)">
+                    </div>
+                    <div class="dice-slider-numbers">
+                        <span>0</span>
+                        <span id="diceTargetValue" class="target-number">50</span>
+                        <span>99</span>
+                    </div>
+                </div>
+                
+                <!-- Stats Row -->
+                <div class="dice-stats-row">
+                    <div class="dice-stat-box">
+                        <span class="dice-stat-label">Roll Under</span>
+                        <span class="dice-stat-value" id="diceRollUnder">50</span>
+                    </div>
+                    <div class="dice-stat-box highlight">
+                        <span class="dice-stat-label">Multiplier</span>
+                        <span class="dice-stat-value" id="diceMultiplier">1.96x</span>
+                    </div>
+                    <div class="dice-stat-box">
+                        <span class="dice-stat-label">Win Chance</span>
+                        <span class="dice-stat-value" id="diceWinChance">50%</span>
+                    </div>
+                </div>
+                
+                <!-- Bet Controls -->
                 <div class="bet-controls-grid">
                     <div class="bet-amount-section">
                         <div class="bet-amount-row">
-                            <input type="number" id="diceBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount">
-                            <button class="amount-btn" onclick="adjustBetAmount('dice', 0.5)">1/2</button>
-                            <button class="amount-btn" onclick="adjustBetAmount('dice', 2)">2x</button>
+                            <input type="number" id="diceBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount" data-testid="input-dice-amount">
+                            <button class="amount-btn" onclick="adjustBetAmount('dice', 0.5)" data-testid="button-dice-half">1/2</button>
+                            <button class="amount-btn" onclick="adjustBetAmount('dice', 2)" data-testid="button-dice-double">2x</button>
                         </div>
                     </div>
-                    <div class="target-section">
-                        <span class="target-label">Win Chance</span>
-                        <span class="target-value" id="diceWinChance">50%</span>
-                        <span class="target-label" style="margin-top: 4px;">Payout: 1.96x</span>
+                    <div class="target-section" style="display: flex; flex-direction: column; gap: 6px;">
+                        <span class="target-label">Potential Win</span>
+                        <span class="target-value" id="dicePotentialWin" style="color: #10b981;">0 VERSE</span>
                     </div>
                     <div class="bet-action-row">
-                        <button class="btn-place-bet" onclick="play('dice', true)">Roll Dice</button>
+                        <button id="diceRollBtn" class="btn-place-bet" onclick="placeDiceBet()" data-testid="button-dice-roll">Roll Dice</button>
                     </div>
                 </div>
+                
+                <!-- Recent Bets -->
+                <div class="dice-history-section">
+                    <h4 style="color: var(--text); margin-bottom: 10px;">Recent Rolls</h4>
+                    <div id="diceHistoryList" class="dice-history-list">
+                        <div class="pot-no-participants">No rolls yet</div>
+                    </div>
+                </div>
+                
+                <!-- Provably Fair -->
                 <div class="fairness-section">
-                    <strong>PROVABLY FAIR</strong>
-                    <p>Chainlink VRF ID: <div id="diceVrfId" class="seed-box">-</div></p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong>PROVABLY FAIR</strong>
+                        <button class="btn-verify" onclick="rotateDiceSeed()" data-testid="button-rotate-seed">Rotate Seed</button>
+                    </div>
+                    <p>Server Seed (Hashed): <div id="diceServerSeedHash" class="seed-box">Connect wallet to view</div></p>
+                    <p style="margin-bottom: 8px;">Your Client Seed:</p>
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <input type="text" id="diceClientSeedInput" class="bet-input" style="flex: 1; font-size: 12px;" placeholder="Your client seed" data-testid="input-dice-client-seed">
+                        <button class="amount-btn" onclick="updateDiceClientSeed()" data-testid="button-update-client-seed">Update</button>
+                    </div>
+                    <p>Nonce: <span id="diceNonce" style="color: var(--primary);">0</span></p>
                 </div>
             </div>
         </div>
@@ -2324,6 +2626,9 @@
             
             // Fetch site balance
             await fetchSiteBalance();
+            
+            // Load dice seed info
+            loadDiceSeedInfo();
         }
         
         function handleWalletDisconnected() {
@@ -3437,6 +3742,298 @@
             }
         }
         
+        // ========== DICE ROLL GAME ==========
+        let diceTarget = 50;
+        let diceIsRolling = false;
+        
+        // Calculate multiplier: (99 / target) * 0.99 (1% house edge)
+        function calculateDiceMultiplier(target) {
+            return ((99 / target) * 0.99).toFixed(4);
+        }
+        
+        // Update dice target from slider
+        function updateDiceTarget(value) {
+            diceTarget = parseInt(value);
+            const multiplier = calculateDiceMultiplier(diceTarget);
+            
+            // Update displays
+            document.getElementById('diceTargetValue').innerText = diceTarget;
+            document.getElementById('diceRollUnder').innerText = diceTarget;
+            document.getElementById('diceMultiplier').innerText = parseFloat(multiplier).toFixed(2) + 'x';
+            document.getElementById('diceWinChance').innerText = diceTarget + '%';
+            
+            // Update slider fill
+            const fill = document.getElementById('diceSliderFill');
+            const track = document.getElementById('diceSliderTrack');
+            if (fill) fill.style.width = diceTarget + '%';
+            if (track) track.style.setProperty('--fill-percent', diceTarget + '%');
+            
+            // Update potential win
+            updateDicePotentialWin();
+        }
+        
+        // Update potential win display
+        function updateDicePotentialWin() {
+            const stakeInput = document.getElementById('diceBetAmount');
+            const potentialWinEl = document.getElementById('dicePotentialWin');
+            if (stakeInput && potentialWinEl) {
+                const stake = parseFloat(stakeInput.value) || 0;
+                const multiplier = parseFloat(calculateDiceMultiplier(diceTarget));
+                const potentialWin = Math.floor(stake * multiplier);
+                potentialWinEl.innerText = potentialWin.toLocaleString() + ' VERSE';
+            }
+        }
+        
+        // Fetch user's dice seed info
+        async function loadDiceSeedInfo() {
+            if (!userWalletAddress) return;
+            try {
+                const res = await fetch('/api/dice/seed?wallet=' + encodeURIComponent(userWalletAddress));
+                if (!res.ok) return;
+                const data = await res.json();
+                
+                const hashEl = document.getElementById('diceServerSeedHash');
+                const clientEl = document.getElementById('diceClientSeedInput');
+                const nonceEl = document.getElementById('diceNonce');
+                
+                if (hashEl && data.serverSeedHash) hashEl.innerText = data.serverSeedHash.slice(0, 32) + '...';
+                if (clientEl && data.clientSeed) clientEl.value = data.clientSeed;
+                if (nonceEl && data.nonce !== null) nonceEl.innerText = data.nonce;
+            } catch (err) {
+                // Silently ignore seed loading errors - not critical
+            }
+        }
+        
+        // Update client seed
+        async function updateDiceClientSeed() {
+            if (!userWalletAddress) return showToast("Connect wallet first", "warning");
+            
+            const input = document.getElementById('diceClientSeedInput');
+            const clientSeed = input ? input.value.trim() : '';
+            
+            if (!clientSeed || clientSeed.length < 1) {
+                return showToast("Enter a valid client seed", "warning");
+            }
+            
+            try {
+                const res = await fetch('/api/dice/seed', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ walletAddress: userWalletAddress, clientSeed })
+                });
+                
+                if (res.ok) {
+                    showToast("Client seed updated!", "success");
+                } else {
+                    showToast("Failed to update seed", "error");
+                }
+            } catch (err) {
+                showToast("Failed to update seed", "error");
+            }
+        }
+        
+        // Rotate server seed (reveals old)
+        async function rotateDiceSeed() {
+            if (!userWalletAddress) return showToast("Connect wallet first", "warning");
+            
+            try {
+                const res = await fetch('/api/dice/rotate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ walletAddress: userWalletAddress })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    showToast("Seed rotated! Previous seed revealed.", "success");
+                    alert("Previous Server Seed:\n\n" + data.revealedServerSeed + "\n\nYou can now verify previous rolls.");
+                    loadDiceSeedInfo();
+                } else {
+                    showToast("Failed to rotate seed", "error");
+                }
+            } catch (err) {
+                showToast("Failed to rotate seed", "error");
+            }
+        }
+        
+        // Place dice bet
+        async function placeDiceBet() {
+            if (diceIsRolling) return;
+            
+            if (!userWalletAddress) {
+                return showToast("Connect wallet to play", "warning");
+            }
+            
+            const stakeInput = document.getElementById('diceBetAmount');
+            const stake = stakeInput ? parseFloat(stakeInput.value) : 100;
+            
+            if (stake < 1 || stake > 1000000) {
+                return showToast("Bet must be 1 - 1,000,000 VERSE", "warning");
+            }
+            
+            const stakeWei = BigInt(Math.floor(stake * 1e18)).toString();
+            
+            diceIsRolling = true;
+            const rollBtn = document.getElementById('diceRollBtn');
+            const resultBox = document.getElementById('diceResultBox');
+            const resultNum = document.getElementById('diceResultNumber');
+            const resultMsg = document.getElementById('diceResultMessage');
+            const marker = document.getElementById('diceResultMarker');
+            
+            if (rollBtn) {
+                rollBtn.innerText = "Rolling...";
+                rollBtn.disabled = true;
+            }
+            if (resultBox) resultBox.className = 'dice-result-box rolling';
+            if (resultNum) resultNum.innerText = '??';
+            if (resultMsg) {
+                resultMsg.className = 'dice-result-message';
+                resultMsg.innerText = 'Rolling...';
+            }
+            if (marker) marker.style.display = 'none';
+            
+            // Play rolling sound
+            if (typeof playSound === 'function') playSound('countdown');
+            
+            try {
+                const res = await fetch('/api/dice/bet', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress,
+                        stake: stakeWei,
+                        target: diceTarget
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    diceIsRolling = false;
+                    if (rollBtn) {
+                        rollBtn.innerText = "Roll Dice";
+                        rollBtn.disabled = false;
+                    }
+                    if (resultBox) resultBox.className = 'dice-result-box';
+                    if (resultMsg) resultMsg.innerText = 'Place a bet to roll';
+                    return showToast(data.error || "Failed to place bet", "error");
+                }
+                
+                // Animate result reveal
+                await animateDiceResult(data.diceResult, data.won, data.target);
+                
+                // Update displays
+                if (resultNum) resultNum.innerText = data.diceResult;
+                if (resultBox) resultBox.className = 'dice-result-box ' + (data.won ? 'win' : 'lose');
+                
+                if (data.won) {
+                    const payoutVerse = Math.floor(Number(BigInt(data.payout)) / 1e18);
+                    if (resultMsg) {
+                        resultMsg.className = 'dice-result-message win';
+                        resultMsg.innerText = 'WIN! +' + payoutVerse.toLocaleString() + ' VERSE';
+                    }
+                    if (typeof playSound === 'function') playSound('win');
+                    showToast("You won " + payoutVerse.toLocaleString() + " VERSE!", "success");
+                } else {
+                    if (resultMsg) {
+                        resultMsg.className = 'dice-result-message lose';
+                        resultMsg.innerText = 'Roll ' + data.diceResult + ' >= ' + data.target + ' - LOSE';
+                    }
+                    if (typeof playSound === 'function') playSound('lose');
+                }
+                
+                // Show marker on slider
+                if (marker) {
+                    marker.style.display = 'block';
+                    marker.style.left = data.diceResult + '%';
+                    marker.className = 'dice-slider-marker ' + (data.won ? 'win' : 'lose');
+                }
+                
+                // Update balance and nonce
+                updateBalance();
+                const nonceEl = document.getElementById('diceNonce');
+                if (nonceEl) nonceEl.innerText = data.nonce + 1;
+                
+                // Reload history
+                loadDiceHistory();
+                
+            } catch (err) {
+                console.error("Dice bet error:", err);
+                showToast("Failed to place bet", "error");
+            } finally {
+                diceIsRolling = false;
+                if (rollBtn) {
+                    rollBtn.innerText = "Roll Dice";
+                    rollBtn.disabled = false;
+                }
+            }
+        }
+        
+        // Animate dice result reveal
+        function animateDiceResult(finalResult, won, target) {
+            return new Promise(resolve => {
+                const resultNum = document.getElementById('diceResultNumber');
+                let duration = 1000;
+                let start = Date.now();
+                
+                const animate = () => {
+                    const elapsed = Date.now() - start;
+                    if (elapsed < duration) {
+                        // Show random numbers during animation
+                        if (resultNum) resultNum.innerText = Math.floor(Math.random() * 100);
+                        requestAnimationFrame(animate);
+                    } else {
+                        if (resultNum) resultNum.innerText = finalResult;
+                        resolve();
+                    }
+                };
+                
+                animate();
+            });
+        }
+        
+        // Load dice history
+        async function loadDiceHistory() {
+            try {
+                const url = userWalletAddress 
+                    ? '/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress)
+                    : '/api/dice/history';
+                const res = await fetch(url);
+                const history = await res.json();
+                
+                const listEl = document.getElementById('diceHistoryList');
+                if (!listEl) return;
+                
+                if (!history || history.length === 0) {
+                    listEl.innerHTML = '<div class="pot-no-participants">No rolls yet</div>';
+                    return;
+                }
+                
+                listEl.innerHTML = history.slice(0, 10).map(bet => {
+                    const won = bet.result === 'win';
+                    const payout = bet.payout ? Math.floor(Number(BigInt(bet.payout)) / 1e18) : 0;
+                    return `
+                        <div class="dice-history-item">
+                            <span class="dice-history-result ${won ? 'win' : 'lose'}">${bet.diceResult}</span>
+                            <span class="dice-history-target">&lt;${bet.target}</span>
+                            ${won ? '<span class="dice-history-payout">+' + payout.toLocaleString() + '</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error("Failed to load dice history:", err);
+            }
+        }
+        
+        // Listen for dice bets from other players
+        socket.on('dice_bet', (data) => {
+            // Could show a toast or update live feed
+            loadDiceHistory();
+        });
+        
+        // ========== END DICE ROLL GAME ==========
+        
         // Add event listener for stake input
         document.addEventListener('DOMContentLoaded', function() {
             const stakeInput = document.getElementById('priceBetAmount');
@@ -3445,6 +4042,14 @@
             }
             initPriceChart();
             loadPriceBetHistory();
+            
+            // Initialize dice game
+            const diceStakeInput = document.getElementById('diceBetAmount');
+            if (diceStakeInput) {
+                diceStakeInput.addEventListener('input', updateDicePotentialWin);
+            }
+            updateDiceTarget(50); // Initialize with default value
+            loadDiceHistory();
         });
         
         // Socket handlers for price bet
