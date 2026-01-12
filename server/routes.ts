@@ -11,6 +11,10 @@ const VAULT_ADDRESS = "0xb737E5048928CC0d749b6AD3142C43FC9eC9Da02";
 const VERSE_TOKEN = "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc";
 const POLYGON_RPC = "https://polygon-rpc.com";
 
+// Withdrawal settings
+const WITHDRAWAL_FEE_VERSE = "5000000000000000000"; // 5 VERSE fee (covers gas)
+const MIN_WITHDRAWAL_VERSE = "10000000000000000000"; // 10 VERSE minimum
+
 // Vault ABI for withdraw function
 const VAULT_ABI = [
   "function withdraw(address to, uint256 amount) external",
@@ -263,6 +267,16 @@ export async function registerRoutes(
     }
   });
 
+  // Get withdrawal fee info
+  app.get("/api/withdraw/info", async (_req, res) => {
+    res.json({
+      fee: WITHDRAWAL_FEE_VERSE,
+      feeFormatted: "5",
+      minAmount: MIN_WITHDRAWAL_VERSE,
+      minFormatted: "10"
+    });
+  });
+
   // Automatic withdrawal using hot wallet
   app.post("/api/withdraw", async (req, res) => {
     try {
@@ -276,16 +290,27 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
+      // Check minimum withdrawal
+      const amountBigInt = BigInt(amount);
+      const minBigInt = BigInt(MIN_WITHDRAWAL_VERSE);
+      if (amountBigInt < minBigInt) {
+        return res.status(400).json({ error: "Minimum withdrawal is 10 VERSE" });
+      }
+      
       // Check if private key is configured
       const privateKey = process.env.VAULT_PRIVATE_KEY;
       if (!privateKey) {
         return res.status(500).json({ error: "Withdrawal system not configured" });
       }
       
-      // Debit balance first
-      const updated = await storage.debitBalance(walletAddress, amount, "withdraw");
+      // Calculate total debit (amount + fee)
+      const feeBigInt = BigInt(WITHDRAWAL_FEE_VERSE);
+      const totalDebit = (amountBigInt + feeBigInt).toString();
+      
+      // Debit balance (amount + fee)
+      const updated = await storage.debitBalance(walletAddress, totalDebit, "withdraw");
       if (!updated) {
-        return res.status(400).json({ error: "Insufficient balance" });
+        return res.status(400).json({ error: "Insufficient balance (need amount + 5 VERSE fee)" });
       }
       
       try {
