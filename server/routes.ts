@@ -995,23 +995,38 @@ export async function registerRoutes(
     downStake: "0",
   };
   
-  // Fetch BTC price from CoinGecko API (Binance blocked in some regions)
-  // CoinGecko free tier: 10-30 requests/minute, so we cache aggressively
+  // Fetch BTC price from multiple APIs with fallback
   async function fetchBtcPrice(): Promise<string> {
+    // Try Binance first
+    try {
+      const response = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT', {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (response.ok) {
+        const data = await response.json() as { price?: string };
+        if (data.price) {
+          const price = parseFloat(data.price).toFixed(2);
+          return price;
+        }
+      }
+    } catch (err) {
+      // Try fallback
+    }
+    
+    // Fallback to CoinGecko
     try {
       const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
-      if (!response.ok) {
-        return currentBtcPrice || "0";
+      if (response.ok) {
+        const data = await response.json() as { bitcoin?: { usd?: number } };
+        if (data.bitcoin?.usd) {
+          return data.bitcoin.usd.toFixed(2);
+        }
       }
-      const data = await response.json() as { bitcoin?: { usd?: number } };
-      if (data.bitcoin?.usd) {
-        return data.bitcoin.usd.toString();
-      }
-      return currentBtcPrice || "0";
     } catch (err) {
-      // Silent fail - use cached price
-      return currentBtcPrice || "0";
+      // Silent fail
     }
+    
+    return currentBtcPrice || "0";
   }
   
   // Start price feed
@@ -1021,7 +1036,7 @@ export async function registerRoutes(
     priceBetState.currentPrice = currentBtcPrice;
     console.log(`[PRICE BET] Initial BTC price: $${currentBtcPrice}`);
     
-    // Fetch every 5 seconds to respect CoinGecko rate limits
+    // Fetch every 2 seconds for smoother chart
     setInterval(async () => {
       const newPrice = await fetchBtcPrice();
       if (newPrice && newPrice !== "0") {
@@ -1037,7 +1052,7 @@ export async function registerRoutes(
       
       // Broadcast to clients
       io.emit("btc_price", { price: currentBtcPrice, time: Date.now() });
-    }, 5000); // Every 5 seconds to stay within rate limits
+    }, 2000); // Every 2 seconds
   }
   
   // Initialize first price bet round
