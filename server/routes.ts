@@ -48,6 +48,26 @@ let currentSeed: CrashSeed = {
 };
 currentSeed.serverSeedHash = crypto.createHash('sha256').update(currentSeed.serverSeed).digest('hex');
 
+// ========== VOLATILITY & DISTRIBUTION PARAMETERS ==========
+// Operators can tune these for risk management
+// All parameters affect provably fair distribution - verification must match!
+const CRASH_CONFIG = {
+  // Distribution targets (balanced for fair gameplay - must sum to 1.0)
+  INSTANT_CRASH_RATE: 0.01,    // 1% instant crash at 1.00x (house edge)
+  LOW_CRASH_RATE: 0.14,        // 14% crash between 1.01x-1.5x  (total low: 15%)
+  MEDIUM_CRASH_RATE: 0.45,     // 45% crash between 1.5x-3x
+  HIGH_CRASH_RATE: 0.30,       // 30% crash between 3x-10x
+  JACKPOT_RATE: 0.10,          // 10% crash above 10x
+  
+  // Jackpot limits
+  MAX_MULTIPLIER: 1000,        // Cap for practical purposes
+  
+  // Animation speed (higher = slower rocket)
+  ANIMATION_BASE_INTERVAL: 100, // Base ms per tick (default 80, now 100 for slower)
+  GROWTH_RATE_BASE: 0.004,     // Slower base growth rate
+  GROWTH_RATE_SCALE: 0.002,    // Slower acceleration
+};
+
 let gameState = {
   multiplier: 1.0,
   status: "waiting", // waiting, playing, crashed
@@ -84,9 +104,9 @@ export async function registerRoutes(
     gameHash: h.gameHash
   }));
 
-  // Provably Fair Crash Point Generator
-  // Formula: 0.99 / (1 - random_float) with 1% house edge
-  // Distribution: ~10% chance above 5x, ~2% chance above 50x
+  // Provably Fair Crash Point Generator with Balanced Distribution
+  // Uses SHA-256 hashing with server seed + client seed + nonce
+  // Distribution: 15% low (<1.5x), 45% medium (1.5-3x), 30% high (3-10x), 10% jackpot (>10x)
   function generateProvablyFairCrashPoint(): { 
     crashPoint: number; 
     gameHash: string;
@@ -98,7 +118,7 @@ export async function registerRoutes(
     const { serverSeed, clientSeed, nonce } = currentSeed;
     const serverSeedHash = currentSeed.serverSeedHash;
     
-    // Create deterministic game hash from combined seeds
+    // Create deterministic game hash from combined seeds (SHA-256)
     const combinedSeed = `${serverSeed}:${clientSeed}:${nonce}`;
     const gameHash = crypto.createHash('sha256').update(combinedSeed).digest('hex');
     
@@ -109,38 +129,46 @@ export async function registerRoutes(
       randomFloat += hashBuffer[i] / Math.pow(256, i + 1);
     }
     
-    // Provably fair crash distribution with 1% house edge
-    // Target probabilities (mathematically derived):
-    // - P(crash = 1.0x) = 1% (instant crash - house edge)
-    // - P(crash > 5x) ≈ 10%
-    // - P(crash > 50x) ≈ 2%
-    // Formula: crashPoint = (0.99 / (1 - r^a))^b where a≈4.11, b≈1.56
-    
     let crashPoint: number;
+    const cfg = CRASH_CONFIG;
     
-    // 1% instant crash at 1.00x (house edge guarantee)
-    if (randomFloat < 0.01) {
+    // Balanced distribution using cumulative probability ranges
+    // This is fully provably fair - only depends on hash from seeds
+    // [0, 0.01) = instant crash at 1.00x
+    // [0.01, 0.15) = low crash (1.01x - 1.5x)
+    // [0.15, 0.60) = medium crash (1.5x - 3x)
+    // [0.60, 0.90) = high crash (3x - 10x)
+    // [0.90, 1.00) = jackpot (10x+)
+    
+    const instant = cfg.INSTANT_CRASH_RATE;
+    const low = instant + cfg.LOW_CRASH_RATE;
+    const medium = low + cfg.MEDIUM_CRASH_RATE;
+    const high = medium + cfg.HIGH_CRASH_RATE;
+    
+    if (randomFloat < instant) {
+      // 1% instant crash at 1.00x (house edge)
       crashPoint = 1.00;
+    } else if (randomFloat < low) {
+      // Low crash range: 1.01x - 1.5x
+      const rangePos = (randomFloat - instant) / cfg.LOW_CRASH_RATE;
+      crashPoint = 1.01 + (rangePos * 0.49);
+    } else if (randomFloat < medium) {
+      // Medium crash range: 1.5x - 3x
+      const rangePos = (randomFloat - low) / cfg.MEDIUM_CRASH_RATE;
+      crashPoint = 1.5 + (rangePos * 1.5);
+    } else if (randomFloat < high) {
+      // High crash range: 3x - 10x
+      const rangePos = (randomFloat - medium) / cfg.HIGH_CRASH_RATE;
+      crashPoint = 3 + (rangePos * 7);
     } else {
-      // Solved parameters for target distribution:
-      // a = 4.11, b = 1.56 gives ~10% above 5x and ~2% above 50x
-      const a = 4.11;
-      const b = 1.56;
-      
-      const adjustedRandom = Math.pow(randomFloat, a);
-      
-      // Avoid division by zero
-      if (adjustedRandom >= 0.99) {
-        crashPoint = 1000;
-      } else {
-        crashPoint = 0.99 / (1 - adjustedRandom);
-        crashPoint = Math.pow(crashPoint, b);
-        crashPoint = Math.max(1.00, crashPoint);
-      }
+      // Jackpot range: 10x - 1000x (exponential for excitement)
+      const rangePos = (randomFloat - high) / cfg.JACKPOT_RATE;
+      crashPoint = 10 * Math.pow(100, rangePos);
     }
     
-    // Cap at 1000x for practical purposes
-    crashPoint = Math.min(1000, crashPoint);
+    // Cap at max multiplier and ensure minimum
+    crashPoint = Math.min(cfg.MAX_MULTIPLIER, crashPoint);
+    crashPoint = Math.max(1.00, crashPoint);
     
     // Prepare next seed for next game
     const nextServerSeed = crypto.randomBytes(32).toString('hex');
@@ -187,11 +215,11 @@ export async function registerRoutes(
         // Capture current round's participants and their seeds for provably fair
         // Each participant's seed influences the outcome, stored for verification
         const roundParticipants: { address: string; clientSeed: string }[] = [];
-        for (const [addr, bet] of currentRoundBets.entries()) {
+        Array.from(currentRoundBets.entries()).forEach(([addr, bet]) => {
           if (bet.clientSeed) {
             roundParticipants.push({ address: addr, clientSeed: bet.clientSeed });
           }
-        }
+        });
         
         // Create deterministic base seed using server seed hash (already public)
         // This ensures the aggregation is fully reproducible by users
@@ -210,13 +238,13 @@ export async function registerRoutes(
         const target = crashData.crashPoint;
         
         // Dynamic speed: starts slow, accelerates as multiplier grows
-        // Base interval is 80ms for smoother, slower animation
-        const baseInterval = 80;
+        // Using config for operator-tunable animation speed
+        const baseInterval = CRASH_CONFIG.ANIMATION_BASE_INTERVAL;
         
         const gameInterval = setInterval(async () => {
           // Dynamic growth rate - slower progression for better UX
-          // Reduced values for a more measured climb
-          const growthRate = 0.006 + (gameState.multiplier * 0.003);
+          // Using config values for tunable speed
+          const growthRate = CRASH_CONFIG.GROWTH_RATE_BASE + (gameState.multiplier * CRASH_CONFIG.GROWTH_RATE_SCALE);
           gameState.multiplier += growthRate;
           
           io.emit("crash_state", gameState);
@@ -325,24 +353,32 @@ export async function registerRoutes(
         randomFloat += hashBuffer[i] / Math.pow(256, i + 1);
       }
       
-      // Calculate crash point using same formula as game
-      // Parameters: a = 4.11, b = 1.56
+      // Calculate crash point using balanced distribution (matches game logic exactly)
+      // Distribution: 1% instant, 14% low, 45% medium, 30% high, 10% jackpot
+      const cfg = CRASH_CONFIG;
+      const instant = cfg.INSTANT_CRASH_RATE;
+      const low = instant + cfg.LOW_CRASH_RATE;
+      const medium = low + cfg.MEDIUM_CRASH_RATE;
+      const high = medium + cfg.HIGH_CRASH_RATE;
+      
       let crashPoint: number;
-      if (randomFloat < 0.01) {
+      if (randomFloat < instant) {
         crashPoint = 1.00;
+      } else if (randomFloat < low) {
+        const rangePos = (randomFloat - instant) / cfg.LOW_CRASH_RATE;
+        crashPoint = 1.01 + (rangePos * 0.49);
+      } else if (randomFloat < medium) {
+        const rangePos = (randomFloat - low) / cfg.MEDIUM_CRASH_RATE;
+        crashPoint = 1.5 + (rangePos * 1.5);
+      } else if (randomFloat < high) {
+        const rangePos = (randomFloat - medium) / cfg.HIGH_CRASH_RATE;
+        crashPoint = 3 + (rangePos * 7);
       } else {
-        const a = 4.11;
-        const b = 1.56;
-        const adjustedRandom = Math.pow(randomFloat, a);
-        if (adjustedRandom >= 0.99) {
-          crashPoint = 1000;
-        } else {
-          crashPoint = 0.99 / (1 - adjustedRandom);
-          crashPoint = Math.pow(crashPoint, b);
-          crashPoint = Math.max(1.00, crashPoint);
-        }
+        const rangePos = (randomFloat - high) / cfg.JACKPOT_RATE;
+        crashPoint = 10 * Math.pow(100, rangePos);
       }
-      crashPoint = Math.min(1000, crashPoint);
+      crashPoint = Math.min(cfg.MAX_MULTIPLIER, crashPoint);
+      crashPoint = Math.max(1.00, crashPoint);
       
       res.json({
         verified: true,
