@@ -721,8 +721,8 @@
             crash: "0x350f1403A150C1cF37590417D35a32f6497d3Ed4"
         };
         
-        // VerseVault contract on Polygon
-        const VAULT_ADDRESS = "0xb737E5048928CC0d749b6AD3142C43FC9eC9Da02";
+        // VerseVaultV2 contract on Polygon (user-initiated withdrawals)
+        const VAULT_ADDRESS = "0xdC7ABFc9912ee404Caf9057b27CB83Ac233609A6";
 
         const betAmount = "10000";
         let signer, provider, web3Modal;
@@ -939,38 +939,33 @@
             
             const amountInput = document.getElementById('withdrawAmount');
             const amount = parseFloat(amountInput.value);
-            if (amount <= 0) return showToast("Enter valid amount", "warning");
+            if (amount < 10) return showToast("Minimum withdrawal is 10 VERSE", "warning");
             
             const amountWei = ethers.utils.parseEther(amount.toString());
             
-            // Check if balance is sufficient
+            // Check if balance is sufficient (amount + 5 VERSE fee is handled by contract)
             if (BigInt(amountWei.toString()) > BigInt(siteBalanceWei)) {
                 return showToast("Insufficient site balance", "error");
             }
             
             try {
-                const res = await fetch('/api/withdraw', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        walletAddress: userWalletAddress,
-                        amount: amountWei.toString()
-                    })
-                });
+                showToast("Please confirm withdrawal in your wallet...", "info");
                 
-                const data = await res.json();
-                if (data.success) {
-                    siteBalanceWei = data.balance;
-                    updateBalanceDisplay();
-                    hideWithdrawModal();
-                    if (data.txHash) {
-                        showToast("Withdrawal successful! Tokens sent to your wallet.", "win");
-                    } else {
-                        showToast("Withdrawal processed!", "success");
-                    }
-                } else {
-                    showToast("Withdrawal failed: " + (data.error || "Unknown error"), "error");
-                }
+                // Call vault contract withdraw function directly from user's wallet
+                const vaultContract = new ethers.Contract(VAULT_ADDRESS, [
+                    "function withdraw(uint256 amount) external"
+                ], signer);
+                
+                const tx = await vaultContract.withdraw(amountWei);
+                showToast("Transaction submitted! Waiting for confirmation...", "info");
+                
+                const receipt = await tx.wait();
+                
+                // Refresh balance from server
+                await refreshBalance();
+                hideWithdrawModal();
+                showToast("Withdrawal successful! Tokens sent to your wallet.", "win");
+                
             } catch (e) {
                 console.error("Withdraw error:", e);
                 showToast("Withdrawal failed: " + (e.message || e), "error");

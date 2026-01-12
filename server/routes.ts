@@ -6,8 +6,8 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { ethers } from "ethers";
 
-// Vault contract address on Polygon
-const VAULT_ADDRESS = "0xb737E5048928CC0d749b6AD3142C43FC9eC9Da02";
+// Vault contract address on Polygon (V2 - user-initiated withdrawals)
+const VAULT_ADDRESS = "0xdC7ABFc9912ee404Caf9057b27CB83Ac233609A6";
 const VERSE_TOKEN = "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc";
 const POLYGON_RPC = "https://polygon-rpc.com";
 
@@ -15,10 +15,13 @@ const POLYGON_RPC = "https://polygon-rpc.com";
 const WITHDRAWAL_FEE_VERSE = "5000000000000000000"; // 5 VERSE fee (covers gas)
 const MIN_WITHDRAWAL_VERSE = "10000000000000000000"; // 10 VERSE minimum
 
-// Vault ABI for withdraw function
+// Vault V2 ABI
 const VAULT_ABI = [
-  "function withdraw(address to, uint256 amount) external",
-  "function getVaultBalance() external view returns (uint256)"
+  "function withdraw(uint256 amount) external",
+  "function deposit(uint256 amount) external",
+  "function getBalance(address user) external view returns (uint256)",
+  "function getVaultBalance() external view returns (uint256)",
+  "function balances(address) external view returns (uint256)"
 ];
 
 // Active bets tracking for crash game
