@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal, potRounds, type PotRound, potEntries, type PotEntry, priceBetRounds, type PriceBetRound, priceBets, type PriceBet } from "@shared/schema";
+import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal, potRounds, type PotRound, potEntries, type PotEntry, priceBetRounds, type PriceBetRound, priceBets, type PriceBet, diceBets, type DiceBet } from "@shared/schema";
 import { desc, eq, sql, and, ne } from "drizzle-orm";
 
 export interface IStorage {
@@ -39,6 +39,23 @@ export interface IStorage {
   getUserPriceBetForRound(roundId: number, walletAddress: string): Promise<PriceBet | null>;
   resolvePriceBet(betId: number, result: string, payout: string): Promise<PriceBet | null>;
   getRecentPriceBetHistory(limit: number): Promise<PriceBetRound[]>;
+  
+  // Dice Bet operations
+  createDiceBet(data: {
+    walletAddress: string;
+    stake: string;
+    target: string;
+    multiplier: string;
+    diceResult: string;
+    payout: string | null;
+    result: string;
+    serverSeed: string;
+    serverSeedHash: string;
+    clientSeed: string;
+    nonce: string;
+  }): Promise<DiceBet>;
+  getRecentDiceBets(walletAddress: string, limit: number): Promise<DiceBet[]>;
+  getAllRecentDiceBets(limit: number): Promise<DiceBet[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -328,6 +345,51 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(priceBetRounds)
       .where(eq(priceBetRounds.status, "settled"))
       .orderBy(desc(priceBetRounds.id))
+      .limit(limit);
+  }
+
+  // Dice Bet implementations
+  async createDiceBet(data: {
+    walletAddress: string;
+    stake: string;
+    target: string;
+    multiplier: string;
+    diceResult: string;
+    payout: string | null;
+    result: string;
+    serverSeed: string;
+    serverSeedHash: string;
+    clientSeed: string;
+    nonce: string;
+  }): Promise<DiceBet> {
+    const addr = data.walletAddress.toLowerCase();
+    const [bet] = await db.insert(diceBets).values({
+      walletAddress: addr,
+      stake: data.stake,
+      target: data.target,
+      multiplier: data.multiplier,
+      diceResult: data.diceResult,
+      payout: data.payout,
+      result: data.result,
+      serverSeed: data.serverSeed,
+      serverSeedHash: data.serverSeedHash,
+      clientSeed: data.clientSeed,
+      nonce: data.nonce,
+    }).returning();
+    return bet;
+  }
+
+  async getRecentDiceBets(walletAddress: string, limit: number): Promise<DiceBet[]> {
+    const addr = walletAddress.toLowerCase();
+    return await db.select().from(diceBets)
+      .where(eq(diceBets.walletAddress, addr))
+      .orderBy(desc(diceBets.createdAt))
+      .limit(limit);
+  }
+
+  async getAllRecentDiceBets(limit: number): Promise<DiceBet[]> {
+    return await db.select().from(diceBets)
+      .orderBy(desc(diceBets.createdAt))
       .limit(limit);
   }
 }

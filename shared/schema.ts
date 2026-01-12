@@ -183,3 +183,30 @@ export const insertPriceBetSchema = createInsertSchema(priceBets).pick({
 
 export type PriceBet = typeof priceBets.$inferSelect;
 export type InsertPriceBet = z.infer<typeof insertPriceBetSchema>;
+
+// Dice Roll bets (provably fair)
+export const diceBets = pgTable("dice_bets", {
+  id: serial("id").primaryKey(),
+  walletAddress: text("wallet_address").notNull(),
+  stake: text("stake").notNull(),
+  target: text("target").notNull(), // User's target (1-98), roll under this to win
+  multiplier: text("multiplier").notNull(), // Payout multiplier based on target
+  diceResult: text("dice_result"), // 0-99 result
+  payout: text("payout"), // null if lose, payout if win
+  result: text("result"), // win, lose
+  serverSeed: text("server_seed"),
+  serverSeedHash: text("server_seed_hash"),
+  clientSeed: text("client_seed"),
+  nonce: text("nonce"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertDiceBetSchema = createInsertSchema(diceBets).pick({
+  walletAddress: true,
+  stake: true,
+  target: true,
+  multiplier: true,
+});
+
+export type DiceBet = typeof diceBets.$inferSelect;
+export type InsertDiceBet = z.infer<typeof insertDiceBetSchema>;
