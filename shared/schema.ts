@@ -20,11 +20,21 @@ export const crashHistory = pgTable("crash_history", {
   id: serial("id").primaryKey(),
   multiplier: text("multiplier").notNull(),
   timestamp: text("timestamp").notNull(),
+  serverSeed: text("server_seed"),
+  serverSeedHash: text("server_seed_hash"),
+  clientSeed: text("client_seed"),
+  nonce: text("nonce"),
+  gameHash: text("game_hash"),
 });
 
 export const insertCrashHistorySchema = createInsertSchema(crashHistory).pick({
   multiplier: true,
   timestamp: true,
+  serverSeed: true,
+  serverSeedHash: true,
+  clientSeed: true,
+  nonce: true,
+  gameHash: true,
 });
 
 export type CrashHistory = typeof crashHistory.$inferSelect;
