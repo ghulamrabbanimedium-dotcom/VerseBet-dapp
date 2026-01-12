@@ -929,61 +929,111 @@
             text-align: left;
         }
         
-        /* Dice Roll Styles */
+        /* Dice Roll Styles - 3D Dice */
         .dice-result-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             margin-bottom: 25px;
+            perspective: 600px;
         }
-        .dice-result-box {
-            width: 100px;
-            height: 100px;
-            background: linear-gradient(135deg, rgba(10, 20, 40, 0.9), rgba(20, 30, 50, 0.9));
-            border: 3px solid rgba(0, 212, 255, 0.5);
-            border-radius: 16px;
+        .dice-3d-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+        }
+        .dice-3d-wrapper.rolling {
+            animation: diceRoll3D 0.5s infinite linear;
+        }
+        .dice-face {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            border: 3px solid rgba(0, 212, 255, 0.6);
+            border-radius: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
-            transition: all 0.3s ease;
+            box-shadow: 
+                inset 0 2px 20px rgba(255, 255, 255, 0.1),
+                inset 0 -2px 20px rgba(0, 0, 0, 0.3),
+                0 0 40px rgba(0, 212, 255, 0.4),
+                0 10px 30px rgba(0, 0, 0, 0.5);
+            backface-visibility: hidden;
         }
-        .dice-result-box.rolling {
-            animation: diceShake 0.15s infinite;
-            border-color: #00d4ff;
-            box-shadow: 0 0 40px rgba(0, 212, 255, 0.6);
+        .dice-face.front {
+            transform: translateZ(60px);
         }
-        .dice-result-box.win {
+        .dice-inner-glow {
+            position: absolute;
+            width: 80%;
+            height: 80%;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.15) 0%, transparent 70%);
+            border-radius: 12px;
+        }
+        .dice-face.win {
             border-color: #00ff88;
-            box-shadow: 0 0 40px rgba(0, 255, 136, 0.6);
+            box-shadow: 
+                inset 0 2px 20px rgba(0, 255, 136, 0.2),
+                inset 0 -2px 20px rgba(0, 0, 0, 0.3),
+                0 0 50px rgba(0, 255, 136, 0.5),
+                0 10px 30px rgba(0, 0, 0, 0.5);
         }
-        .dice-result-box.lose {
+        .dice-face.win .dice-inner-glow {
+            background: radial-gradient(circle, rgba(0, 255, 136, 0.2) 0%, transparent 70%);
+        }
+        .dice-face.lose {
             border-color: #ff3366;
-            box-shadow: 0 0 40px rgba(255, 51, 102, 0.6);
+            box-shadow: 
+                inset 0 2px 20px rgba(255, 51, 102, 0.2),
+                inset 0 -2px 20px rgba(0, 0, 0, 0.3),
+                0 0 50px rgba(255, 51, 102, 0.5),
+                0 10px 30px rgba(0, 0, 0, 0.5);
         }
-        @keyframes diceShake {
-            0%, 100% { transform: translateX(0) rotate(0deg); }
-            25% { transform: translateX(-5px) rotate(-5deg); }
-            75% { transform: translateX(5px) rotate(5deg); }
+        .dice-face.lose .dice-inner-glow {
+            background: radial-gradient(circle, rgba(255, 51, 102, 0.2) 0%, transparent 70%);
+        }
+        @keyframes diceRoll3D {
+            0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            25% { transform: rotateX(90deg) rotateY(45deg) rotateZ(45deg); }
+            50% { transform: rotateX(180deg) rotateY(90deg) rotateZ(90deg); }
+            75% { transform: rotateX(270deg) rotateY(135deg) rotateZ(135deg); }
+            100% { transform: rotateX(360deg) rotateY(180deg) rotateZ(180deg); }
         }
         #diceResultNumber {
             font-family: 'Space Grotesk', monospace;
-            font-size: 2.5rem;
+            font-size: 3rem;
             font-weight: 700;
             color: #fff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.8), 0 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+        .dice-face.win #diceResultNumber {
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.8), 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .dice-face.lose #diceResultNumber {
+            color: #ff3366;
+            text-shadow: 0 0 20px rgba(255, 51, 102, 0.8), 0 2px 4px rgba(0, 0, 0, 0.5);
         }
         .dice-result-message {
-            margin-top: 10px;
-            font-size: 1rem;
+            margin-top: 15px;
+            font-size: 1.1rem;
             color: #94a3b8;
+            font-weight: 500;
         }
         .dice-result-message.win {
             color: #00ff88;
             font-weight: 600;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
         }
         .dice-result-message.lose {
             color: #ff3366;
             font-weight: 600;
+            text-shadow: 0 0 10px rgba(255, 51, 102, 0.5);
         }
         
         /* Colorful Slider */
@@ -2016,10 +2066,13 @@
                     <p style="color: #94a3b8">Provably Fair | Roll Under Target to Win</p>
                 </div>
                 
-                <!-- Dice Result Display -->
+                <!-- Dice Result Display - 3D Dice -->
                 <div class="dice-result-container" id="diceResultArea">
-                    <div class="dice-result-box" id="diceResultBox">
-                        <span id="diceResultNumber">--</span>
+                    <div class="dice-3d-wrapper" id="diceWrapper">
+                        <div class="dice-face front" id="diceFace">
+                            <div class="dice-inner-glow"></div>
+                            <span id="diceResultNumber">--</span>
+                        </div>
                     </div>
                     <div id="diceResultMessage" class="dice-result-message">Place a bet to roll</div>
                 </div>
@@ -3854,7 +3907,8 @@
             
             diceIsRolling = true;
             const rollBtn = document.getElementById('diceRollBtn');
-            const resultBox = document.getElementById('diceResultBox');
+            const diceWrapper = document.getElementById('diceWrapper');
+            const diceFace = document.getElementById('diceFace');
             const resultNum = document.getElementById('diceResultNumber');
             const resultMsg = document.getElementById('diceResultMessage');
             const marker = document.getElementById('diceResultMarker');
@@ -3863,7 +3917,8 @@
                 rollBtn.innerText = "Rolling...";
                 rollBtn.disabled = true;
             }
-            if (resultBox) resultBox.className = 'dice-result-box rolling';
+            if (diceWrapper) diceWrapper.classList.add('rolling');
+            if (diceFace) diceFace.className = 'dice-face front';
             if (resultNum) resultNum.innerText = '??';
             if (resultMsg) {
                 resultMsg.className = 'dice-result-message';
@@ -3893,7 +3948,8 @@
                         rollBtn.innerText = "Roll Dice";
                         rollBtn.disabled = false;
                     }
-                    if (resultBox) resultBox.className = 'dice-result-box';
+                    if (diceWrapper) diceWrapper.classList.remove('rolling');
+                    if (diceFace) diceFace.className = 'dice-face front';
                     if (resultMsg) resultMsg.innerText = 'Place a bet to roll';
                     return showToast(data.error || "Failed to place bet", "error");
                 }
@@ -3902,8 +3958,9 @@
                 await animateDiceResult(data.diceResult, data.won, data.target);
                 
                 // Update displays
+                if (diceWrapper) diceWrapper.classList.remove('rolling');
                 if (resultNum) resultNum.innerText = data.diceResult;
-                if (resultBox) resultBox.className = 'dice-result-box ' + (data.won ? 'win' : 'lose');
+                if (diceFace) diceFace.className = 'dice-face front ' + (data.won ? 'win' : 'lose');
                 
                 if (data.won) {
                     const payoutVerse = Math.floor(Number(BigInt(data.payout)) / 1e18);
