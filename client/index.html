@@ -941,7 +941,11 @@
                     siteBalanceWei = data.balance;
                     updateBalanceDisplay();
                     hideWithdrawModal();
-                    showToast("Withdrawal request submitted! Processing within 24 hours.", "success");
+                    if (data.txHash) {
+                        showToast("Withdrawal successful! Tokens sent to your wallet.", "win");
+                    } else {
+                        showToast("Withdrawal processed!", "success");
+                    }
                 } else {
                     showToast("Withdrawal failed: " + (data.error || "Unknown error"), "error");
                 }

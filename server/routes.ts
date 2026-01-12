@@ -263,7 +263,7 @@ export async function registerRoutes(
     }
   });
 
-  // Request withdrawal
+  // Automatic withdrawal using hot wallet
   app.post("/api/withdraw", async (req, res) => {
     try {
       const schema = z.object({
@@ -276,22 +276,53 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
+      // Check if private key is configured
+      const privateKey = process.env.VAULT_PRIVATE_KEY;
+      if (!privateKey) {
+        return res.status(500).json({ error: "Withdrawal system not configured" });
+      }
+      
       // Debit balance first
       const updated = await storage.debitBalance(walletAddress, amount, "withdraw");
       if (!updated) {
         return res.status(400).json({ error: "Insufficient balance" });
       }
       
-      // Create pending withdrawal for admin to process
-      const withdrawal = await storage.createPendingWithdrawal(walletAddress, amount);
-      console.log(`Withdrawal queued: ID ${withdrawal.id}, ${amount} to ${walletAddress}`);
-      
-      res.json({ 
-        success: true, 
-        balance: updated.balance,
-        withdrawalId: withdrawal.id,
-        message: "Withdrawal request submitted! Processing within 24 hours."
-      });
+      try {
+        // Connect to Polygon and send tokens from vault
+        const provider = new ethers.JsonRpcProvider(POLYGON_RPC);
+        const wallet = new ethers.Wallet(privateKey, provider);
+        const vault = new ethers.Contract(VAULT_ADDRESS, VAULT_ABI, wallet);
+        
+        console.log(`Processing automatic withdrawal: ${amount} to ${walletAddress}`);
+        
+        // Call vault's withdraw function
+        const tx = await vault.withdraw(walletAddress, amount);
+        const receipt = await tx.wait();
+        
+        console.log(`Withdrawal successful! TxHash: ${receipt.hash}`);
+        
+        // Record the completed withdrawal
+        const withdrawal = await storage.createPendingWithdrawal(walletAddress, amount);
+        await storage.completeWithdrawal(withdrawal.id, receipt.hash);
+        
+        res.json({ 
+          success: true, 
+          balance: updated.balance,
+          txHash: receipt.hash,
+          message: "Withdrawal successful! Tokens sent to your wallet."
+        });
+      } catch (txErr: any) {
+        console.error("Blockchain transaction failed:", txErr);
+        
+        // Refund the balance if transaction fails
+        await storage.creditBalance(walletAddress, amount, "refund", undefined, "withdrawal_failed");
+        
+        res.status(500).json({ 
+          error: "Withdrawal failed - balance refunded", 
+          details: txErr.message 
+        });
+      }
     } catch (err) {
       console.error("Withdraw error:", err);
       res.status(500).json({ error: "Failed to process withdrawal" });
