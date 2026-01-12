@@ -1721,13 +1721,10 @@
             if (!appKitModal) return;
             
             try {
-                // Use getAddress() method if available, or check state
+                // Use getAddress() method - if address exists, we're connected
                 const address = appKitModal.getAddress();
-                const isConnected = appKitModal.getIsConnected();
                 
-                console.log("Check connection - address:", address, "isConnected:", isConnected);
-                
-                if (address && isConnected) {
+                if (address) {
                     await handleWalletConnected(address);
                 }
             } catch (e) {

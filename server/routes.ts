@@ -210,13 +210,13 @@ export async function registerRoutes(
         const target = crashData.crashPoint;
         
         // Dynamic speed: starts slow, accelerates as multiplier grows
-        // Base interval is 50ms, increases update rate at higher multipliers
-        const baseInterval = 50;
+        // Base interval is 80ms for smoother, slower animation
+        const baseInterval = 80;
         
         const gameInterval = setInterval(async () => {
-          // Dynamic growth rate - faster visual at higher multipliers
-          // This creates the "intensity" feeling as it climbs
-          const growthRate = 0.01 + (gameState.multiplier * 0.005);
+          // Dynamic growth rate - slower progression for better UX
+          // Reduced values for a more measured climb
+          const growthRate = 0.006 + (gameState.multiplier * 0.003);
           gameState.multiplier += growthRate;
           
           io.emit("crash_state", gameState);
