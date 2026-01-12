@@ -781,7 +781,7 @@
                 if (countdownEl) {
                     countdownEl.style.display = 'block';
                     countdownEl.innerText = "Next Round in: " + data.countdown;
-                    if (data.countdown <= 3) playSound('countdown');
+                    if (data.countdown <= 3 && currentPage === 'crash-room') playSound('countdown');
                 }
                 if (statusEl) statusEl.innerText = "Betting Open!";
                 if (actionBtn && !currentBet) {
@@ -822,7 +822,7 @@
                     actionBtn.disabled = false;
                 }
             } else if (data.status === 'crashed') {
-                playSound('crash');
+                if (currentPage === 'crash-room') playSound('crash');
                 if (multiplierEl) {
                     multiplierEl.innerText = "CRASHED @ " + data.multiplier.toFixed(2) + "x";
                     multiplierEl.classList.add('crashed');
@@ -1348,7 +1348,10 @@
             }
         });
 
+        let currentPage = 'lobby';
+        
         function showPage(pageId) {
+            currentPage = pageId;
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById(pageId).classList.add('active');
             
