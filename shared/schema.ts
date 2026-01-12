@@ -25,6 +25,7 @@ export const crashHistory = pgTable("crash_history", {
   clientSeed: text("client_seed"),
   nonce: text("nonce"),
   gameHash: text("game_hash"),
+  participantSeeds: text("participant_seeds"), // JSON array of {address, clientSeed} for verification
 });
 
 export const insertCrashHistorySchema = createInsertSchema(crashHistory).pick({
@@ -35,6 +36,7 @@ export const insertCrashHistorySchema = createInsertSchema(crashHistory).pick({
   clientSeed: true,
   nonce: true,
   gameHash: true,
+  participantSeeds: true,
 });
 
 export type CrashHistory = typeof crashHistory.$inferSelect;

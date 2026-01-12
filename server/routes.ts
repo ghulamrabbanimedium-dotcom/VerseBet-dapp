@@ -181,7 +181,31 @@ export async function registerRoutes(
         clearInterval(waitInterval);
         gameState.status = "playing";
         
-        // Generate provably fair crash point
+        // Snapshot current round's bets (keep activeBets populated for cashout)
+        const currentRoundBets = new Map(activeBets);
+        
+        // Capture current round's participants and their seeds for provably fair
+        // Each participant's seed influences the outcome, stored for verification
+        const roundParticipants: { address: string; clientSeed: string }[] = [];
+        for (const [addr, bet] of currentRoundBets.entries()) {
+          if (bet.clientSeed) {
+            roundParticipants.push({ address: addr, clientSeed: bet.clientSeed });
+          }
+        }
+        
+        // Create deterministic base seed using server seed hash (already public)
+        // This ensures the aggregation is fully reproducible by users
+        const baseSeed = currentSeed.serverSeedHash.substring(0, 16);
+        const participantSeeds = roundParticipants.map(p => `${p.address}:${p.clientSeed}`).sort();
+        const aggregatedInput = participantSeeds.join('|') + '|' + baseSeed;
+        const aggregatedClientSeed = crypto.createHash('sha256').update(aggregatedInput).digest('hex').substring(0, 32);
+        currentSeed.clientSeed = aggregatedClientSeed;
+        
+        if (roundParticipants.length > 0) {
+          console.log(`[CRASH] Aggregated ${roundParticipants.length} user seeds: ${participantSeeds.slice(0, 2).join(', ')}...`);
+        }
+        
+        // Generate provably fair crash point (now includes user seeds)
         const crashData = generateProvablyFairCrashPoint();
         const target = crashData.crashPoint;
         
@@ -202,7 +226,8 @@ export async function registerRoutes(
             gameState.status = "crashed";
             const crashVal = target.toFixed(2);
             
-            // Save full provably fair data
+            // Save full provably fair data including participant seeds
+            const participantSeedsJson = JSON.stringify(roundParticipants);
             const newResult = { 
               multiplier: crashVal, 
               timestamp: new Date().toISOString(),
@@ -210,21 +235,26 @@ export async function registerRoutes(
               serverSeedHash: crashData.serverSeedHash,
               clientSeed: crashData.clientSeed,
               nonce: crashData.nonce.toString(),
-              gameHash: crashData.gameHash
+              gameHash: crashData.gameHash,
+              participantSeeds: participantSeedsJson  // For verification
             };
             
             gameState.history.unshift({
               multiplier: crashVal,
               timestamp: newResult.timestamp,
               serverSeedHash: crashData.serverSeedHash,
-              gameHash: crashData.gameHash
+              gameHash: crashData.gameHash,
+              participantCount: roundParticipants.length
             });
             if (gameState.history.length > 10) gameState.history.pop();
+            
+            // Clear active bets after round ends - ensures clean state for next round
+            activeBets.clear();
             
             // Save to DB with all provably fair data
             try {
               await storage.addCrashResult(newResult);
-              console.log(`[CRASH] Saved game #${crashData.nonce} at ${crashVal}x`);
+              console.log(`[CRASH] Saved game #${crashData.nonce} at ${crashVal}x with ${roundParticipants.length} participant seeds`);
             } catch (e) {
               console.error("Failed to save crash result:", e);
             }
@@ -327,7 +357,7 @@ export async function registerRoutes(
     }
   });
   
-  // Get crash history with provably fair data
+  // Get crash history with provably fair data including participant seeds
   app.get("/api/crash/history", async (_req, res) => {
     try {
       const history = await storage.getCrashHistory();
@@ -339,7 +369,10 @@ export async function registerRoutes(
         serverSeedHash: h.serverSeedHash,
         clientSeed: h.clientSeed,
         nonce: h.nonce,
-        gameHash: h.gameHash
+        gameHash: h.gameHash,
+        participantSeeds: h.participantSeeds ? JSON.parse(h.participantSeeds) : [],
+        // Include base seed derivation info for verification
+        baseSeed: h.serverSeedHash?.substring(0, 16)
       })));
     } catch (err) {
       console.error("Get crash history error:", err);
