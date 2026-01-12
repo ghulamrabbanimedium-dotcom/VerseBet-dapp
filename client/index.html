@@ -567,14 +567,14 @@
             dice: "0x207f547E2D0c159cbaf388f73d273bD2d41B50Ff",
             crash: "0x350f1403A150C1cF37590417D35a32f6497d3Ed4"
         };
+        
+        // TODO: Update this address after deploying VerseVault.sol to Polygon
+        const VAULT_ADDRESS = "0x0000000000000000000000000000000000000000";
 
         const betAmount = "10000";
         let signer, provider, web3Modal;
         let userWalletAddress = null;
         let siteBalanceWei = "0";
-
-        // Vault contract address - UPDATE after deploying VerseVault.sol
-        const VAULT_ADDRESS = "0x0000000000000000000000000000000000000000";
 
         const providerOptions = {
             walletconnect: {
