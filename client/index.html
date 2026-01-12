@@ -402,6 +402,119 @@
             font-family: 'Orbitron';
         }
 
+        /* Live Bettors Section */
+        .live-bettors-section {
+            margin-top: 25px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+        .live-bettors-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: rgba(0, 255, 255, 0.05);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .live-bettors-header h4 {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--primary);
+            flex: 1;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 6px rgba(0, 255, 136, 0); }
+        }
+        .bettor-count {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+        .bettors-list {
+            max-height: 200px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+        .bettor-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.2s;
+        }
+        .bettor-row:hover {
+            background: rgba(0, 255, 255, 0.05);
+        }
+        .bettor-row:last-child {
+            border-bottom: none;
+        }
+        .bettor-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .bettor-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        .bettor-address {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+        }
+        .bettor-bet {
+            text-align: right;
+        }
+        .bettor-amount {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-weight: bold;
+        }
+        .bettor-target {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+        .bettor-status {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 8px;
+            margin-left: 8px;
+        }
+        .bettor-status.playing {
+            background: rgba(0, 255, 255, 0.2);
+            color: var(--primary);
+        }
+        .bettor-status.won {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        .bettor-status.lost {
+            background: rgba(255, 51, 102, 0.2);
+            color: var(--danger);
+        }
+
         /* Fairness Styling */
         .fairness-section {
             margin-top: 30px;
@@ -545,6 +658,18 @@
                 <p style="color: #94a3b8; text-align: center; font-size: 0.8rem;">Min: 1 VERSE | Max: 1,000,000 VERSE | Target: 100=1x, 200=2x</p>
                 <div style="text-align: center;" id="crashHistory"></div>
 
+                <!-- Live Bettors Section -->
+                <div class="live-bettors-section">
+                    <div class="live-bettors-header">
+                        <span class="live-dot"></span>
+                        <h4>Live Bettors</h4>
+                        <span id="bettorCount" class="bettor-count">0 players</span>
+                    </div>
+                    <div class="bettors-list" id="bettorsList">
+                        <!-- Bettors will be added dynamically -->
+                    </div>
+                </div>
+
                 <div class="fairness-section">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <strong>PROVABLY FAIR</strong>
@@ -645,6 +770,10 @@
                     ctx.clearRect(0, 0, c.width, c.height);
                 }
                 
+                // Clear bettors and simulate new ones for next round
+                clearBettors();
+                simulateFakeBettors();
+                
                 if (multiplierEl) {
                     multiplierEl.style.display = 'none';
                     multiplierEl.classList.remove('crashed');
@@ -701,6 +830,15 @@
                     actionBtn.innerText = "Preparing...";
                     actionBtn.disabled = true;
                 }
+                
+                // Update fake bettors status based on crash point
+                simulateFakeCashouts(data.multiplier);
+                
+                // Update real user status if they had a bet
+                if (currentBet && userWalletAddress) {
+                    updateBettorStatus(userWalletAddress, 'lost');
+                }
+                
                 currentBet = null;
             }
 
@@ -1157,6 +1295,127 @@
         let gameState = 'waiting'; // waiting, playing, crashed
         let currentBet = null;
         let countdownTimer = null;
+        
+        // Live Bettors Management
+        let liveBettors = [];
+        const fakeBettorAddresses = [
+            "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+            "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
+            "0x6B175474E89094C44Da98b954EesC",
+            "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+            "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+            "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE",
+            "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
+            "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+        ];
+        
+        function truncateAddress(addr) {
+            if (!addr || addr.length < 12) return addr;
+            return addr.slice(0, 6) + "..." + addr.slice(-4);
+        }
+        
+        function getRandomBetAmount() {
+            const amounts = [50, 100, 150, 200, 250, 500, 750, 1000, 1500, 2000, 5000];
+            return amounts[Math.floor(Math.random() * amounts.length)];
+        }
+        
+        function getRandomTarget() {
+            const targets = [150, 200, 250, 300, 400, 500];
+            return targets[Math.floor(Math.random() * targets.length)];
+        }
+        
+        function addBettor(address, amount, target, isReal = false) {
+            const bettor = {
+                id: Date.now() + Math.random(),
+                address: address,
+                amount: amount,
+                target: target,
+                status: 'playing',
+                isReal: isReal
+            };
+            liveBettors.unshift(bettor);
+            updateBettorsList();
+        }
+        
+        function updateBettorStatus(address, status) {
+            const bettor = liveBettors.find(b => b.address.toLowerCase() === address.toLowerCase());
+            if (bettor) {
+                bettor.status = status;
+                updateBettorsList();
+            }
+        }
+        
+        function clearBettors() {
+            liveBettors = [];
+            updateBettorsList();
+        }
+        
+        function updateBettorsList() {
+            const list = document.getElementById('bettorsList');
+            const countEl = document.getElementById('bettorCount');
+            if (!list) return;
+            
+            if (countEl) countEl.textContent = liveBettors.length + ' players';
+            
+            if (liveBettors.length === 0) {
+                list.innerHTML = '<div style="padding: 20px; text-align: center; color: #64748b; font-size: 0.8rem;">Waiting for bets...</div>';
+                return;
+            }
+            
+            list.innerHTML = liveBettors.map(b => `
+                <div class="bettor-row">
+                    <div class="bettor-info">
+                        <div class="bettor-avatar">${b.address.slice(2, 4).toUpperCase()}</div>
+                        <span class="bettor-address">${truncateAddress(b.address)}</span>
+                        ${b.isReal ? '<span style="color: var(--primary); font-size: 0.6rem;">YOU</span>' : ''}
+                    </div>
+                    <div class="bettor-bet">
+                        <div class="bettor-amount">${b.amount.toLocaleString()} VERSE</div>
+                        <div class="bettor-target">Target: ${(b.target / 100).toFixed(2)}x</div>
+                    </div>
+                    <span class="bettor-status ${b.status}">${b.status === 'playing' ? 'LIVE' : b.status === 'won' ? 'WON' : 'LOST'}</span>
+                </div>
+            `).join('');
+        }
+        
+        function simulateFakeBettors() {
+            // Add 2-5 fake bettors at round start
+            const numFake = Math.floor(Math.random() * 4) + 2;
+            const usedAddresses = new Set();
+            
+            for (let i = 0; i < numFake; i++) {
+                let addr;
+                do {
+                    addr = fakeBettorAddresses[Math.floor(Math.random() * fakeBettorAddresses.length)];
+                } while (usedAddresses.has(addr));
+                usedAddresses.add(addr);
+                
+                setTimeout(() => {
+                    addBettor(addr, getRandomBetAmount(), getRandomTarget(), false);
+                }, Math.random() * 2000);
+            }
+        }
+        
+        function simulateFakeCashouts(crashPoint) {
+            // Some fake bettors cash out before crash
+            liveBettors.forEach(b => {
+                if (!b.isReal && b.status === 'playing') {
+                    const targetMult = b.target / 100;
+                    if (crashPoint >= targetMult) {
+                        // They would have won - simulate cashout
+                        setTimeout(() => {
+                            b.status = 'won';
+                            updateBettorsList();
+                        }, Math.random() * 500);
+                    } else {
+                        b.status = 'lost';
+                    }
+                }
+            });
+            updateBettorsList();
+        }
 
         function initCanvas() {
             const c = document.getElementById('crashCanvas');
@@ -1193,6 +1452,10 @@
                     showToast(`Cashed out at ${data.multiplier}x! You won ${payout.toFixed(2)} VERSE!`, "win", 5000);
                     siteBalanceWei = data.balance;
                     updateBalanceDisplay();
+                    // Mark user as won in bettors list
+                    if (userWalletAddress) {
+                        updateBettorStatus(userWalletAddress, 'won');
+                    }
                 } else {
                     showToast("Cash out failed: " + (data.error || "Unknown error"), "error");
                 }
@@ -1227,6 +1490,12 @@
 
                 play('crash').then(() => {
                     currentBet = amount;
+                    // Add real user to live bettors list
+                    if (userWalletAddress) {
+                        const multEl = document.getElementById('crashMultiplier');
+                        const targetMult = multEl ? parseInt(multEl.value) : 200;
+                        addBettor(userWalletAddress, amount, targetMult, true);
+                    }
                     if (actionBtn) {
                         actionBtn.innerText = "Bet Placed!";
                         actionBtn.disabled = true;
