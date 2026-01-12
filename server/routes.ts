@@ -6,8 +6,8 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { ethers } from "ethers";
 
-// Vault contract address on Polygon (V2 - user-initiated withdrawals)
-const VAULT_ADDRESS = "0xdC7ABFc9912ee404Caf9057b27CB83Ac233609A6";
+// Vault contract address on Polygon (V3 - signed voucher withdrawals)
+const VAULT_ADDRESS = "0x1333BEE6504C838ee9ca643a60Ff9fba0b31F64e";
 const VERSE_TOKEN = "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc";
 const POLYGON_RPC = "https://polygon-rpc.com";
 
@@ -280,7 +280,7 @@ export async function registerRoutes(
     });
   });
 
-  // Automatic withdrawal using hot wallet
+  // Request withdrawal voucher (signs EIP-712 message for user to submit to contract)
   app.post("/api/withdraw", async (req, res) => {
     try {
       const schema = z.object({
@@ -306,49 +306,75 @@ export async function registerRoutes(
         return res.status(500).json({ error: "Withdrawal system not configured" });
       }
       
-      // Calculate total debit (amount + fee)
-      const feeBigInt = BigInt(WITHDRAWAL_FEE_VERSE);
-      const totalDebit = (amountBigInt + feeBigInt).toString();
+      // Check user's balance (amount only - fee is taken by contract)
+      const currentBalance = await storage.getBalance(walletAddress);
+      if (BigInt(currentBalance) < amountBigInt) {
+        return res.status(400).json({ error: "Insufficient balance" });
+      }
       
-      // Debit balance (amount + fee)
-      const updated = await storage.debitBalance(walletAddress, totalDebit, "withdraw");
+      // Debit balance now (before signing voucher)
+      const updated = await storage.debitBalance(walletAddress, amount, "withdraw");
       if (!updated) {
-        return res.status(400).json({ error: "Insufficient balance (need amount + 5 VERSE fee)" });
+        return res.status(400).json({ error: "Failed to debit balance" });
       }
       
       try {
-        // Connect to Polygon and send tokens from vault
-        const provider = new ethers.JsonRpcProvider(POLYGON_RPC);
-        const wallet = new ethers.Wallet(privateKey, provider);
-        const vault = new ethers.Contract(VAULT_ADDRESS, VAULT_ABI, wallet);
+        // Generate unique nonce and expiry
+        const nonce = Date.now();
+        const expiry = Math.floor(Date.now() / 1000) + 3600; // 1 hour expiry
         
-        console.log(`Processing automatic withdrawal: ${amount} to ${walletAddress}`);
+        // EIP-712 domain
+        const domain = {
+          name: "VerseBetVault",
+          version: "3",
+          chainId: 137, // Polygon
+          verifyingContract: VAULT_ADDRESS
+        };
         
-        // Call vault's withdraw function
-        const tx = await vault.withdraw(walletAddress, amount);
-        const receipt = await tx.wait();
+        // EIP-712 types
+        const types = {
+          Withdraw: [
+            { name: "user", type: "address" },
+            { name: "amount", type: "uint256" },
+            { name: "nonce", type: "uint256" },
+            { name: "expiry", type: "uint256" }
+          ]
+        };
         
-        console.log(`Withdrawal successful! TxHash: ${receipt.hash}`);
+        // Message to sign
+        const message = {
+          user: walletAddress,
+          amount: amount,
+          nonce: nonce,
+          expiry: expiry
+        };
         
-        // Record the completed withdrawal
-        const withdrawal = await storage.createPendingWithdrawal(walletAddress, amount);
-        await storage.completeWithdrawal(withdrawal.id, receipt.hash);
+        // Sign the message
+        const wallet = new ethers.Wallet(privateKey);
+        const signature = await wallet.signTypedData(domain, types, message);
+        
+        console.log(`Withdrawal voucher signed: ${amount} for ${walletAddress}, nonce: ${nonce}`);
         
         res.json({ 
           success: true, 
+          voucher: {
+            amount: amount,
+            nonce: nonce,
+            expiry: expiry,
+            signature: signature
+          },
           balance: updated.balance,
-          txHash: receipt.hash,
-          message: "Withdrawal successful! Tokens sent to your wallet."
+          message: "Voucher ready! Please confirm withdrawal in your wallet."
         });
-      } catch (txErr: any) {
-        console.error("Blockchain transaction failed:", txErr);
+      } catch (signErr: any) {
+        console.error("Voucher signing failed:", signErr);
         
-        // Refund the balance if transaction fails
-        await storage.creditBalance(walletAddress, amount, "refund", undefined, "withdrawal_failed");
+        // Refund the balance if signing fails
+        await storage.creditBalance(walletAddress, amount, "refund", undefined, "voucher_failed");
         
         res.status(500).json({ 
-          error: "Withdrawal failed - balance refunded", 
-          details: txErr.message 
+          error: "Failed to generate withdrawal voucher", 
+          details: signErr.message 
         });
       }
     } catch (err) {

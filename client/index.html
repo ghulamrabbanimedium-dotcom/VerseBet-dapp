@@ -721,8 +721,8 @@
             crash: "0x350f1403A150C1cF37590417D35a32f6497d3Ed4"
         };
         
-        // VerseVaultV2 contract on Polygon (user-initiated withdrawals)
-        const VAULT_ADDRESS = "0xdC7ABFc9912ee404Caf9057b27CB83Ac233609A6";
+        // VerseVaultV3 contract on Polygon (signed voucher withdrawals)
+        const VAULT_ADDRESS = "0x1333BEE6504C838ee9ca643a60Ff9fba0b31F64e";
 
         const betAmount = "10000";
         let signer, provider, web3Modal;
@@ -943,26 +943,50 @@
             
             const amountWei = ethers.utils.parseEther(amount.toString());
             
-            // Check if balance is sufficient (amount + 5 VERSE fee is handled by contract)
+            // Check if balance is sufficient
             if (BigInt(amountWei.toString()) > BigInt(siteBalanceWei)) {
                 return showToast("Insufficient site balance", "error");
             }
             
             try {
+                showToast("Requesting withdrawal voucher...", "info");
+                
+                // Step 1: Get signed voucher from server
+                const res = await fetch('/api/withdraw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress,
+                        amount: amountWei.toString()
+                    })
+                });
+                
+                const data = await res.json();
+                if (!data.success || !data.voucher) {
+                    return showToast("Withdrawal failed: " + (data.error || "Unknown error"), "error");
+                }
+                
+                // Update balance immediately
+                siteBalanceWei = data.balance;
+                updateBalanceDisplay();
+                
                 showToast("Please confirm withdrawal in your wallet...", "info");
                 
-                // Call vault contract withdraw function directly from user's wallet
+                // Step 2: Call vault contract with voucher
                 const vaultContract = new ethers.Contract(VAULT_ADDRESS, [
-                    "function withdraw(uint256 amount) external"
+                    "function withdrawWithVoucher(uint256 amount, uint256 nonce, uint256 expiry, bytes calldata signature) external"
                 ], signer);
                 
-                const tx = await vaultContract.withdraw(amountWei);
+                const tx = await vaultContract.withdrawWithVoucher(
+                    data.voucher.amount,
+                    data.voucher.nonce,
+                    data.voucher.expiry,
+                    data.voucher.signature
+                );
+                
                 showToast("Transaction submitted! Waiting for confirmation...", "info");
                 
                 const receipt = await tx.wait();
-                
-                // Refresh balance from server
-                await refreshBalance();
                 hideWithdrawModal();
                 showToast("Withdrawal successful! Tokens sent to your wallet.", "win");
                 
