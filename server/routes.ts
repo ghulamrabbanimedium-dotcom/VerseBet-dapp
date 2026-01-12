@@ -383,6 +383,38 @@ export async function registerRoutes(
     }
   });
 
+  // Refund failed withdrawal (when on-chain tx fails)
+  app.post("/api/withdraw/refund", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        amount: z.string(),
+        nonce: z.number(),
+      });
+      const { walletAddress, amount, nonce } = schema.parse(req.body);
+      
+      if (!ethers.isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      // Credit back the amount
+      await storage.creditBalance(walletAddress, amount, "refund", undefined, "withdrawal_failed_onchain");
+      
+      const balance = await storage.getBalance(walletAddress);
+      
+      console.log(`Withdrawal refunded: ${amount} for ${walletAddress}, nonce: ${nonce}`);
+      
+      res.json({ 
+        success: true, 
+        balance: balance,
+        message: "Balance refunded due to failed transaction"
+      });
+    } catch (err) {
+      console.error("Refund error:", err);
+      res.status(500).json({ error: "Failed to process refund" });
+    }
+  });
+
   // Admin: Get pending withdrawals
   app.get("/api/admin/withdrawals", async (req, res) => {
     try {

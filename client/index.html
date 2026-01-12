@@ -1130,7 +1130,32 @@
                 
             } catch (e) {
                 console.error("Withdraw error:", e);
-                showToast("Withdrawal failed: " + (e.message || e), "error");
+                
+                // Refund the balance since on-chain tx failed
+                if (data && data.voucher) {
+                    try {
+                        showToast("Transaction failed. Refunding balance...", "warning");
+                        const refundRes = await fetch('/api/withdraw/refund', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                walletAddress: userWalletAddress,
+                                amount: data.voucher.amount,
+                                nonce: data.voucher.nonce
+                            })
+                        });
+                        const refundData = await refundRes.json();
+                        if (refundData.success) {
+                            siteBalanceWei = refundData.balance;
+                            updateBalanceDisplay();
+                            showToast("Balance refunded! Vault may not have enough tokens.", "info");
+                        }
+                    } catch (refundErr) {
+                        console.error("Refund error:", refundErr);
+                    }
+                } else {
+                    showToast("Withdrawal failed: " + (e.message || e), "error");
+                }
             }
         }
 
