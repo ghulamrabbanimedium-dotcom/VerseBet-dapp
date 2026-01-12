@@ -4,6 +4,14 @@ import { Server as SocketServer } from "socket.io";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { ethers } from "ethers";
+
+// Vault contract address - UPDATE THIS after deploying VerseVault.sol
+const VAULT_ADDRESS = "0x0000000000000000000000000000000000000000";
+const VERSE_TOKEN = "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc";
+
+// Active bets tracking for crash game
+const activeBets = new Map<string, { amount: string; targetMultiplier: number }>();
 
 let gameState = {
   multiplier: 1.0,
@@ -88,6 +96,208 @@ export async function registerRoutes(
       }
       throw err;
     }
+  });
+
+  // ============ INTERNAL BALANCE API ============
+
+  // Get balance for wallet
+  app.get("/api/balance/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      if (!walletAddress || !ethers.isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      const balance = await storage.getBalance(walletAddress);
+      res.json({ balance, walletAddress: walletAddress.toLowerCase() });
+    } catch (err) {
+      console.error("Get balance error:", err);
+      res.status(500).json({ error: "Failed to get balance" });
+    }
+  });
+
+  // Credit balance after deposit (called when user deposits to vault)
+  app.post("/api/deposit", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        amount: z.string(),
+        txHash: z.string(),
+      });
+      const { walletAddress, amount, txHash } = schema.parse(req.body);
+      
+      if (!ethers.isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      const updated = await storage.creditBalance(walletAddress, amount, "deposit", txHash);
+      res.json({ success: true, balance: updated.balance });
+    } catch (err) {
+      console.error("Deposit error:", err);
+      res.status(500).json({ error: "Failed to process deposit" });
+    }
+  });
+
+  // Place bet using internal balance
+  app.post("/api/bet", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        amount: z.string(),
+        game: z.enum(["crash", "dice", "pot", "price"]),
+        params: z.any().optional(),
+      });
+      const { walletAddress, amount, game, params } = schema.parse(req.body);
+      
+      if (!ethers.isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      // Validate amount
+      const amountBigInt = BigInt(amount);
+      if (amountBigInt <= BigInt(0)) {
+        return res.status(400).json({ error: "Invalid bet amount" });
+      }
+      
+      // Debit balance (server-side validation)
+      const updated = await storage.debitBalance(walletAddress, amount, "bet", game);
+      if (!updated) {
+        return res.status(400).json({ error: "Insufficient balance" });
+      }
+      
+      // Handle game-specific logic
+      let result: any = { success: true, balance: updated.balance };
+      
+      if (game === "crash") {
+        // Store active bet for crash game
+        const targetMultiplier = params?.targetMultiplier || 200;
+        activeBets.set(walletAddress.toLowerCase(), { amount, targetMultiplier });
+        result.message = "Bet placed for crash game";
+      } else if (game === "dice") {
+        // Instant dice result
+        const rollUnder = params?.rollUnder ?? true;
+        const roll = Math.floor(Math.random() * 100) + 1;
+        const won = (rollUnder && roll < 50) || (!rollUnder && roll >= 50);
+        
+        if (won) {
+          const winAmount = (BigInt(amount) * BigInt(195) / BigInt(100)).toString();
+          await storage.creditBalance(walletAddress, winAmount, "win", undefined, "dice");
+          result.won = true;
+          result.roll = roll;
+          result.payout = winAmount;
+          result.balance = (BigInt(updated.balance) + BigInt(winAmount)).toString();
+        } else {
+          result.won = false;
+          result.roll = roll;
+        }
+      } else if (game === "pot") {
+        // Add to pot draw
+        result.message = "Entered pot draw";
+      } else if (game === "price") {
+        // Price bet (simplified - instant result based on random)
+        const predictUp = params?.predictUp ?? true;
+        const priceUp = Math.random() > 0.5;
+        const won = predictUp === priceUp;
+        
+        if (won) {
+          const winAmount = (BigInt(amount) * BigInt(190) / BigInt(100)).toString();
+          await storage.creditBalance(walletAddress, winAmount, "win", undefined, "price");
+          result.won = true;
+          result.payout = winAmount;
+          result.balance = (BigInt(updated.balance) + BigInt(winAmount)).toString();
+        } else {
+          result.won = false;
+        }
+      }
+      
+      res.json(result);
+    } catch (err) {
+      console.error("Bet error:", err);
+      res.status(500).json({ error: "Failed to place bet" });
+    }
+  });
+
+  // Cash out from crash game
+  app.post("/api/cashout", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+      });
+      const { walletAddress } = schema.parse(req.body);
+      
+      const addr = walletAddress.toLowerCase();
+      const bet = activeBets.get(addr);
+      
+      if (!bet) {
+        return res.status(400).json({ error: "No active bet" });
+      }
+      
+      if (gameState.status !== "playing") {
+        return res.status(400).json({ error: "Game not in progress" });
+      }
+      
+      // Calculate winnings based on current multiplier
+      const multiplier = Math.floor(gameState.multiplier * 100);
+      const winAmount = (BigInt(bet.amount) * BigInt(multiplier) / BigInt(100)).toString();
+      
+      await storage.creditBalance(walletAddress, winAmount, "win", undefined, "crash");
+      activeBets.delete(addr);
+      
+      const balance = await storage.getBalance(walletAddress);
+      
+      res.json({ 
+        success: true, 
+        multiplier: gameState.multiplier.toFixed(2),
+        payout: winAmount,
+        balance 
+      });
+    } catch (err) {
+      console.error("Cashout error:", err);
+      res.status(500).json({ error: "Failed to cash out" });
+    }
+  });
+
+  // Request withdrawal
+  app.post("/api/withdraw", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        amount: z.string(),
+      });
+      const { walletAddress, amount } = schema.parse(req.body);
+      
+      if (!ethers.isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      // Debit balance
+      const updated = await storage.debitBalance(walletAddress, amount, "withdraw");
+      if (!updated) {
+        return res.status(400).json({ error: "Insufficient balance" });
+      }
+      
+      // In production, this would trigger the vault contract withdrawal
+      // For now, return success and the user's new balance
+      res.json({ 
+        success: true, 
+        balance: updated.balance,
+        message: "Withdrawal queued. Please wait for processing."
+      });
+    } catch (err) {
+      console.error("Withdraw error:", err);
+      res.status(500).json({ error: "Failed to process withdrawal" });
+    }
+  });
+
+  // Handle crash game losses when game crashes
+  io.on("connection", (socket) => {
+    socket.emit("crash_state", gameState);
+    
+    socket.on("get_balance", async (walletAddress: string) => {
+      if (walletAddress && ethers.isAddress(walletAddress)) {
+        const balance = await storage.getBalance(walletAddress);
+        socket.emit("balance_update", { balance });
+      }
+    });
   });
 
   return httpServer;

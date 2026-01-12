@@ -297,8 +297,43 @@
 
     <nav class="navbar">
         <div style="font-family: 'Orbitron'; color: var(--primary); font-weight: bold; cursor: pointer;" onclick="showPage('lobby')">VERSEBET</div>
-        <button class="btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div id="balanceDisplay" style="display: none; font-family: 'Orbitron'; font-size: 0.8rem;">
+                <span style="color: #94a3b8;">Balance:</span>
+                <span id="siteBalance" style="color: #00ff88; font-weight: bold;">0.00</span>
+                <span style="color: var(--primary);">$VERSE</span>
+            </div>
+            <button id="depositBtn" class="btn-connect" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88;" onclick="showDepositModal()">Deposit</button>
+            <button id="withdrawBtn" class="btn-connect" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366;" onclick="showWithdrawModal()">Withdraw</button>
+            <button class="btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+        </div>
     </nav>
+
+    <!-- Deposit Modal -->
+    <div id="depositModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; display: none; align-items: center; justify-content: center;">
+        <div style="background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 30px; max-width: 400px; width: 90%;">
+            <h3 style="font-family: 'Orbitron'; color: var(--primary); margin-bottom: 20px;">Deposit $VERSE</h3>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px;">Deposit VERSE tokens to your site balance for instant betting.</p>
+            <input type="number" id="depositAmount" class="crash-input" value="1000" min="1" placeholder="Amount to deposit" style="width: 100%; margin-bottom: 15px;">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-bet" onclick="executeDeposit()" style="flex: 1;">Deposit</button>
+                <button class="btn-back" onclick="hideDepositModal()" style="flex: 1;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="withdrawModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 30px; max-width: 400px; width: 90%;">
+            <h3 style="font-family: 'Orbitron'; color: #ff3366; margin-bottom: 20px;">Withdraw $VERSE</h3>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px;">Withdraw VERSE tokens from your site balance to your wallet.</p>
+            <input type="number" id="withdrawAmount" class="crash-input" value="1000" min="1" placeholder="Amount to withdraw" style="width: 100%; margin-bottom: 15px;">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-bet" onclick="executeWithdraw()" style="flex: 1; background: #ff3366;">Withdraw</button>
+                <button class="btn-back" onclick="hideWithdrawModal()" style="flex: 1;">Cancel</button>
+            </div>
+        </div>
+    </div>
 
     <div class="container">
         <!-- Lobby Page -->
@@ -535,6 +570,11 @@
 
         const betAmount = "10000";
         let signer, provider, web3Modal;
+        let userWalletAddress = null;
+        let siteBalanceWei = "0";
+
+        // Vault contract address - UPDATE after deploying VerseVault.sol
+        const VAULT_ADDRESS = "0x0000000000000000000000000000000000000000";
 
         const providerOptions = {
             walletconnect: {
@@ -565,10 +605,19 @@
                 provider = new ethers.providers.Web3Provider(instance);
                 signer = provider.getSigner();
                 const addr = await signer.getAddress();
+                userWalletAddress = addr;
                 
                 const btn = document.getElementById('connectBtn');
                 btn.innerText = addr.substring(0, 6) + "..." + addr.substring(38);
                 btn.classList.add('connected');
+
+                // Show balance UI
+                document.getElementById('balanceDisplay').style.display = 'block';
+                document.getElementById('depositBtn').style.display = 'block';
+                document.getElementById('withdrawBtn').style.display = 'block';
+                
+                // Fetch site balance
+                await fetchSiteBalance();
 
                 // Handle account changes
                 instance.on("accountsChanged", (accounts) => {
@@ -583,6 +632,141 @@
 
             } catch (e) {
                 console.error("Connection failed", e);
+            }
+        }
+
+        async function fetchSiteBalance() {
+            if (!userWalletAddress) return;
+            try {
+                const res = await fetch(`/api/balance/${userWalletAddress}`);
+                const data = await res.json();
+                siteBalanceWei = data.balance || "0";
+                updateBalanceDisplay();
+            } catch (e) {
+                console.error("Failed to fetch balance:", e);
+            }
+        }
+
+        function updateBalanceDisplay() {
+            const balanceEl = document.getElementById('siteBalance');
+            if (balanceEl) {
+                const balanceVerse = parseFloat(ethers.utils.formatEther(siteBalanceWei));
+                balanceEl.innerText = balanceVerse.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+
+        function showDepositModal() {
+            document.getElementById('depositModal').style.display = 'flex';
+        }
+        function hideDepositModal() {
+            document.getElementById('depositModal').style.display = 'none';
+        }
+        function showWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = 'flex';
+        }
+        function hideWithdrawModal() {
+            document.getElementById('withdrawModal').style.display = 'none';
+        }
+
+        async function executeDeposit() {
+            if (!signer || !userWalletAddress) {
+                alert("Please connect wallet first");
+                return;
+            }
+            
+            const amountInput = document.getElementById('depositAmount');
+            const amount = parseFloat(amountInput.value);
+            if (amount <= 0) return alert("Enter valid amount");
+            
+            const amountWei = ethers.utils.parseEther(amount.toString());
+            
+            try {
+                // First approve VERSE tokens to vault
+                const verseContract = new ethers.Contract(config.verse, [
+                    "function approve(address spender, uint256 amount) external returns (bool)",
+                    "function allowance(address owner, address spender) external view returns (uint256)"
+                ], signer);
+                
+                // Check allowance
+                const allowance = await verseContract.allowance(userWalletAddress, VAULT_ADDRESS);
+                if (allowance.lt(amountWei)) {
+                    const approveTx = await verseContract.approve(VAULT_ADDRESS, ethers.constants.MaxUint256);
+                    await approveTx.wait();
+                }
+                
+                // Deposit to vault
+                const vaultContract = new ethers.Contract(VAULT_ADDRESS, [
+                    "function deposit(uint256 amount) external"
+                ], signer);
+                
+                const depositTx = await vaultContract.deposit(amountWei);
+                await depositTx.wait();
+                
+                // Credit balance on server
+                const res = await fetch('/api/deposit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress,
+                        amount: amountWei.toString(),
+                        txHash: depositTx.hash
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                    hideDepositModal();
+                    alert("Deposit successful! Your site balance has been updated.");
+                } else {
+                    alert("Deposit failed: " + (data.error || "Unknown error"));
+                }
+            } catch (e) {
+                console.error("Deposit error:", e);
+                alert("Deposit failed: " + (e.message || e));
+            }
+        }
+
+        async function executeWithdraw() {
+            if (!signer || !userWalletAddress) {
+                alert("Please connect wallet first");
+                return;
+            }
+            
+            const amountInput = document.getElementById('withdrawAmount');
+            const amount = parseFloat(amountInput.value);
+            if (amount <= 0) return alert("Enter valid amount");
+            
+            const amountWei = ethers.utils.parseEther(amount.toString());
+            
+            // Check if balance is sufficient
+            if (BigInt(amountWei.toString()) > BigInt(siteBalanceWei)) {
+                return alert("Insufficient site balance");
+            }
+            
+            try {
+                const res = await fetch('/api/withdraw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress,
+                        amount: amountWei.toString()
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                    hideWithdrawModal();
+                    alert("Withdrawal queued! Tokens will be sent to your wallet shortly.");
+                } else {
+                    alert("Withdrawal failed: " + (data.error || "Unknown error"));
+                }
+            } catch (e) {
+                console.error("Withdraw error:", e);
+                alert("Withdrawal failed: " + (e.message || e));
             }
         }
 
@@ -641,7 +825,7 @@
         }
 
         async function play(gameType, param) {
-            if(!signer) return alert("Please connect wallet first!");
+            if(!userWalletAddress) return alert("Please connect wallet first!");
             
             let amountInput;
             if(gameType === 'crash') {
@@ -665,81 +849,79 @@
                 return alert("Bet amount must be between 1 and 1,000,000 VERSE");
             }
 
+            const amountWei = ethers.utils.parseUnits(amount.toString(), 18);
+            
+            // Check site balance
+            if (BigInt(amountWei.toString()) > BigInt(siteBalanceWei)) {
+                return alert("Insufficient site balance! Please deposit more VERSE.");
+            }
+
             try {
-                // VERSE Token Contract ABI with transferFrom and allowance
-                const verseABI = [
-                    "function approve(address spender, uint256 amount) public returns (bool)",
-                    "function allowance(address owner, address spender) public view returns (uint256)",
-                    "function balanceOf(address account) public view returns (uint256)"
-                ];
-                const verseContract = new ethers.Contract(config.verse, verseABI, signer);
-                const userAddress = await signer.getAddress();
-                const amountWei = ethers.utils.parseUnits(amount.toString(), 18);
-
-                // Check Balance
-                const balance = await verseContract.balanceOf(userAddress);
-                if (balance.lt(amountWei)) {
-                    return alert("Insufficient VERSE balance! You need at least " + amount + " VERSE.");
-                }
-
-                // Optimized: Infinite approval for better UX
-                const currentAllowance = await verseContract.allowance(userAddress, config[gameType]);
-                if (currentAllowance.lt(amountWei)) {
-                    alert("Step 1: One-time approval for Verse tokens...");
-                    const infiniteAllowance = ethers.constants.MaxUint256;
-                    const approveTx = await verseContract.approve(config[gameType], infiniteAllowance);
-                    await approveTx.wait();
-                    alert("Approval successful! Future bets will be instant.");
-                }
-                
-                alert("Step 2: Confirming your bet on the blockchain...");
-                let contract;
-                let gameTx;
-                
-                console.log("Game type:", gameType, "Amount:", amountWei.toString(), "Contract:", config[gameType]);
-                
-                // V2 ABIs with variable bet amounts (1-1,000,000 VERSE)
-                if(gameType==='pot') {
-                    contract = new ethers.Contract(config.pot, ["function enterDraw(uint256 amount) external"], signer);
-                    gameTx = await contract.enterDraw(amountWei);
-                    if (document.getElementById('potTxHash')) document.getElementById('potTxHash').innerText = gameTx.hash;
-                }
-                else if(gameType==='dice') {
-                    contract = new ethers.Contract(config.dice, ["function rollDice(uint256 amount, bool rollUnder) external"], signer);
-                    gameTx = await contract.rollDice(amountWei, param??true);
-                    if (document.getElementById('diceVrfId')) document.getElementById('diceVrfId').innerText = gameTx.hash.substring(0, 20) + "...";
-                }
-                else if(gameType==='price') {
-                    contract = new ethers.Contract(config.price, ["function placeBet(uint256 amount, bool _predictUp) external"], signer);
-                    gameTx = await contract.placeBet(amountWei, param);
-                }
-                else if(gameType==='crash') {
-                    // Get target multiplier from separate input
+                // Build params for API
+                let params = {};
+                if (gameType === 'crash') {
                     const multEl = document.getElementById('crashMultiplier');
-                    const targetMult = multEl ? parseInt(multEl.value) : 200;
-                    contract = new ethers.Contract(config.crash, ["function playCrash(uint256 amount, uint256 targetMultiplier) external"], signer);
-                    gameTx = await contract.playCrash(amountWei, targetMult);
+                    params.targetMultiplier = multEl ? parseInt(multEl.value) : 200;
+                } else if (gameType === 'dice') {
+                    params.rollUnder = param ?? true;
+                } else if (gameType === 'price') {
+                    params.predictUp = param;
                 }
-
-                if(gameTx) {
-                    await gameTx.wait();
-                    alert("Bet Successful! Transaction confirmed on Polygon.");
-                    return true;
+                
+                // INSTANT bet via API (no wallet popup!)
+                const res = await fetch('/api/bet', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress,
+                        amount: amountWei.toString(),
+                        game: gameType,
+                        params
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (!data.success) {
+                    return alert("Bet failed: " + (data.error || "Unknown error"));
                 }
+                
+                // Update balance
+                siteBalanceWei = data.balance;
+                updateBalanceDisplay();
+                
+                // Handle game results
+                if (gameType === 'dice') {
+                    if (data.won) {
+                        const payout = parseFloat(ethers.utils.formatEther(data.payout));
+                        alert(`You WON! Rolled ${data.roll}. Payout: ${payout.toFixed(2)} VERSE`);
+                    } else {
+                        alert(`You lost. Rolled ${data.roll}. Better luck next time!`);
+                    }
+                    if (document.getElementById('diceVrfId')) {
+                        document.getElementById('diceVrfId').innerText = "Instant Result: " + data.roll;
+                    }
+                } else if (gameType === 'price') {
+                    if (data.won) {
+                        const payout = parseFloat(ethers.utils.formatEther(data.payout));
+                        alert(`You WON! Payout: ${payout.toFixed(2)} VERSE`);
+                    } else {
+                        alert(`You lost. Price moved against your prediction.`);
+                    }
+                } else if (gameType === 'pot') {
+                    alert("Entered pot draw! Wait for the round to end.");
+                    if (document.getElementById('potTxHash')) {
+                        document.getElementById('potTxHash').innerText = "Entry recorded";
+                    }
+                } else if (gameType === 'crash') {
+                    // Crash bet placed, wait for game
+                    currentBet = { amount: amount, targetMultiplier: params.targetMultiplier };
+                }
+                
+                return true;
             } catch (e) { 
                 console.error("Bet Error:", e);
-                // Check for common error codes
-                if (e.code === 4001) {
-                    alert("Transaction rejected by user.");
-                } else if (e.code === "CALL_EXCEPTION") {
-                    alert("Contract call failed! The game contract may not be deployed or has different functions. Error: " + (e.reason || e.message));
-                } else if (e.message && e.message.includes("insufficient funds")) {
-                    alert("Insufficient MATIC for gas fees!");
-                } else if (e.message && e.message.includes("execution reverted")) {
-                    alert("Transaction reverted by contract: " + (e.reason || "Unknown reason"));
-                } else {
-                    alert("Transaction failed: " + (e.reason || e.message || "Unknown error"));
-                }
+                alert("Bet failed: " + (e.message || "Unknown error"));
                 throw e; 
             }
         }
@@ -767,9 +949,32 @@
         }
 
         async function cashOut() { 
-            if(!currentBet) return;
-            const winAmount = parseFloat(currentBet) * crashMultiplier;
-            alert("Cashed out at " + crashMultiplier.toFixed(2) + "x! You won " + winAmount.toFixed(2) + " VERSE!");
+            if(!currentBet || !userWalletAddress) return;
+            
+            try {
+                const res = await fetch('/api/cashout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    const payout = parseFloat(ethers.utils.formatEther(data.payout));
+                    alert(`Cashed out at ${data.multiplier}x! You won ${payout.toFixed(2)} VERSE!`);
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                } else {
+                    alert("Cash out failed: " + (data.error || "Unknown error"));
+                }
+            } catch (e) {
+                console.error("Cashout error:", e);
+                alert("Cash out failed");
+            }
+            
             currentBet = null;
         }
 
