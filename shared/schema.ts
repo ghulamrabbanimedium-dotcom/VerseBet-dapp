@@ -13,6 +13,9 @@ export const insertGreetingSchema = createInsertSchema(greetings).pick({
   message: true,
 });
 
+export type Greeting = typeof greetings.$inferSelect;
+export type InsertGreeting = z.infer<typeof insertGreetingSchema>;
+
 export const crashHistory = pgTable("crash_history", {
   id: serial("id").primaryKey(),
   multiplier: text("multiplier").notNull(),

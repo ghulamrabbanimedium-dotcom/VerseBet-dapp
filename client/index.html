@@ -445,9 +445,20 @@
             const countdownEl = document.getElementById('countdown');
             const actionBtn = document.getElementById('crashActionBtn');
             const statusEl = document.getElementById('crashStatus');
+            const c = document.getElementById('crashCanvas');
 
             if (data.status === 'waiting') {
-                if (multiplierEl) multiplierEl.style.display = 'none';
+                // Reset canvas for new round
+                crashPoints = [];
+                if (c) {
+                    const ctx = c.getContext('2d');
+                    ctx.clearRect(0, 0, c.width, c.height);
+                }
+                
+                if (multiplierEl) {
+                    multiplierEl.style.display = 'none';
+                    multiplierEl.classList.remove('crashed');
+                }
                 if (countdownEl) {
                     countdownEl.style.display = 'block';
                     countdownEl.innerText = "Next Round in: " + data.countdown;
@@ -462,9 +473,28 @@
                 if (multiplierEl) {
                     multiplierEl.style.display = 'block';
                     multiplierEl.innerText = data.multiplier.toFixed(2) + "x";
+                    multiplierEl.classList.remove('crashed');
                 }
                 if (countdownEl) countdownEl.style.display = 'none';
                 if (statusEl) statusEl.innerText = "Game in Progress...";
+                
+                // Draw canvas
+                if (c) {
+                    const ctx = c.getContext('2d');
+                    const x = (data.multiplier - 1) * (c.width / 5);
+                    const y = c.height - ((data.multiplier - 1) * (c.height / 5));
+                    crashPoints.push({ x, y });
+                    
+                    ctx.clearRect(0, 0, c.width, c.height);
+                    ctx.beginPath(); 
+                    ctx.strokeStyle = '#00f2ff'; 
+                    ctx.lineWidth = 4;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#00f2ff';
+                    ctx.moveTo(0, c.height); 
+                    crashPoints.forEach(p => ctx.lineTo(p.x, p.y)); 
+                    ctx.stroke();
+                }
                 
                 if (actionBtn && currentBet) {
                     actionBtn.innerText = "Cash Out";
@@ -474,18 +504,21 @@
             } else if (data.status === 'crashed') {
                 if (multiplierEl) {
                     multiplierEl.innerText = "CRASHED @ " + data.multiplier.toFixed(2) + "x";
-                    multiplierEl.style.color = '#ff4b4b';
-                    setTimeout(() => { if(multiplierEl) multiplierEl.style.color = 'var(--primary)'; }, 2000);
+                    multiplierEl.classList.add('crashed');
                 }
-                if (statusEl) statusEl.innerText = "Round Ended!";
+                if (statusEl) statusEl.innerText = "Crashed!";
+                if (actionBtn) {
+                    actionBtn.innerText = "Preparing...";
+                    actionBtn.disabled = true;
+                }
                 currentBet = null;
             }
 
-            // Update history
+            // Update history with correct class names
             const historyEl = document.getElementById('crashHistory');
             if (historyEl && data.history) {
                 historyEl.innerHTML = data.history.map(h => 
-                    `<span class="badge-history ${parseFloat(h.multiplier) > 2 ? 'high' : 'low'}">${h.multiplier}x</span>`
+                    `<div class="history-badge ${parseFloat(h.multiplier) < 2 ? 'low' : 'high'}">${h.multiplier}x</div>`
                 ).join('');
             }
         });
@@ -718,146 +751,22 @@
         window.addEventListener('resize', initCanvas);
 
         function startGlobalCrashLoop() {
-            if (gameState === 'playing') return; 
-            
-            generateSeeds();
-            let timeLeft = 5;
-            gameState = 'waiting';
-            
-            const countdownEl = document.getElementById('countdown');
-            const multiplierEl = document.getElementById('multiplier');
-            const statusEl = document.getElementById('crashStatus');
-            const actionBtn = document.getElementById('crashActionBtn');
-
-            if (countdownEl) countdownEl.style.display = 'block';
-            if (multiplierEl) {
-                multiplierEl.style.display = 'none';
-                multiplierEl.classList.remove('crashed');
-            }
-            if (statusEl) statusEl.innerText = "Betting Open!";
-            if (actionBtn) {
-                actionBtn.innerText = "Place Bet";
-                actionBtn.disabled = false;
-                actionBtn.style.background = "";
-            }
-
-            if (countdownTimer) clearInterval(countdownTimer);
-            
-            countdownTimer = setInterval(() => {
-                if (countdownEl) countdownEl.innerText = `Next Round in: ${timeLeft}`;
-                if (timeLeft <= 0) {
-                    clearInterval(countdownTimer);
-                    startCrashRound();
-                }
-                timeLeft--;
-            }, 1000);
+            // Server now handles the loop via WebSockets
+            console.log("Global loop managed by server");
         }
 
-        function startCrashRound() {
-            gameState = 'playing';
-            const countdownEl = document.getElementById('countdown');
-            const multiplierEl = document.getElementById('multiplier');
-            const statusEl = document.getElementById('crashStatus');
-            const actionBtn = document.getElementById('crashActionBtn');
-
-            if (countdownEl) countdownEl.style.display = 'none';
-            if (multiplierEl) {
-                multiplierEl.style.display = 'block';
-                multiplierEl.innerText = "1.00x";
-            }
-            if (statusEl) statusEl.innerText = "Game in Progress...";
-            
-            if (currentBet) {
-                if (actionBtn) {
-                    actionBtn.innerText = "Cash Out";
-                    actionBtn.style.background = "var(--secondary)";
-                    actionBtn.disabled = false;
-                }
-            } else {
-                if (actionBtn) {
-                    actionBtn.innerText = "Wait for Next Round";
-                    actionBtn.disabled = true;
-                }
-            }
-
-            isCrashed = false; 
-            crashMultiplier = 1.0; 
-            crashPoints = [{x:0, y:350}];
-            
-            const target = 1.05 + Math.random() * 9; 
-
-            if (crashInterval) clearInterval(crashInterval);
-            
-            crashInterval = setInterval(() => {
-                if(isCrashed) return;
-                
-                // Multiplier logic: slowed down the growth rate significantly
-                crashMultiplier += 0.003 + (crashMultiplier * 0.001);
-                if (multiplierEl) multiplierEl.innerText = crashMultiplier.toFixed(2) + "x";
-                
-                const c = document.getElementById('crashCanvas');
-                if (c) {
-                    const ctx = c.getContext('2d');
-                    const x = (crashMultiplier - 1) * (c.width / 5);
-                    const y = c.height - ((crashMultiplier - 1) * (c.height / 5));
-                    crashPoints.push({ x, y });
-                    
-                    ctx.clearRect(0, 0, c.width, c.height);
-                    ctx.beginPath(); 
-                    ctx.strokeStyle = '#00f2ff'; 
-                    ctx.lineWidth = 4;
-                    ctx.shadowBlur = 10;
-                    ctx.shadowColor = '#00f2ff';
-                    ctx.moveTo(0, c.height); 
-                    crashPoints.forEach(p => ctx.lineTo(p.x, p.y)); 
-                    ctx.stroke();
-                }
-
-                if(crashMultiplier >= target) {
-                    crashGame();
-                }
-            }, 50);
-        }
-
-        function crashGame() {
-            isCrashed = true; 
-            if (crashInterval) clearInterval(crashInterval);
-            gameState = 'crashed';
-            
-            const finalMult = crashMultiplier.toFixed(2);
-            const multiplierEl = document.getElementById('multiplier');
-            const statusEl = document.getElementById('crashStatus');
-            const actionBtn = document.getElementById('crashActionBtn');
-
-            if (multiplierEl) {
-                multiplierEl.innerText = "CRASHED @ " + finalMult + "x";
-                multiplierEl.classList.add('crashed');
-            }
-            if (statusEl) statusEl.innerText = "Crashed!";
-            if (actionBtn) {
-                actionBtn.innerText = "Preparing...";
-                actionBtn.disabled = true;
-                actionBtn.style.background = "";
-            }
-
-            const history = document.getElementById('crashHistory');
-            if (history) {
-                const badge = document.createElement('div');
-                badge.className = 'history-badge ' + (parseFloat(finalMult) < 2 ? 'low' : 'high');
-                badge.innerText = finalMult + "x";
-                history.prepend(badge);
-                if (history.children.length > 5) history.lastChild.remove();
-            }
-
+        async function cashOut() { 
+            if(!currentBet) return;
+            const winAmount = parseFloat(currentBet) * crashMultiplier;
+            alert("Cashed out at " + crashMultiplier.toFixed(2) + "x! You won " + winAmount.toFixed(2) + " VERSE!");
             currentBet = null;
-            setTimeout(startGlobalCrashLoop, 5000);
         }
 
         function handleCrashAction() {
             if (gameState === 'waiting') {
                 const el = document.getElementById('crashBetAmount');
-                const amount = el ? el.value : 100;
-                if (amount < 100 || amount > 1000000) return alert("Min: 100, Max: 1,000,000");
+                const amount = el ? el.value : 1;
+                if (amount < 1 || amount > 1000000) return alert("Min: 1, Max: 1,000,000");
                 
                 const actionBtn = document.getElementById('crashActionBtn');
                 if (actionBtn) {
