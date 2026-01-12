@@ -2086,19 +2086,17 @@
                     </div>
                 </div>
                 
-                <!-- Provably Fair -->
-                <div class="fairness-section">
+                <!-- Provably Fair - Shows after bet -->
+                <div id="diceFairnessSection" class="fairness-section" style="display: none;">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <strong>PROVABLY FAIR</strong>
-                        <button class="btn-verify" onclick="rotateDiceSeed()" data-testid="button-rotate-seed">Rotate Seed</button>
+                        <strong>LAST BET VERIFICATION</strong>
+                        <button class="btn-verify" onclick="rotateDiceSeed()" data-testid="button-rotate-seed">New Seeds</button>
                     </div>
-                    <p>Server Seed (Hashed): <div id="diceServerSeedHash" class="seed-box">Connect wallet to view</div></p>
-                    <p style="margin-bottom: 8px;">Your Client Seed:</p>
-                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                        <input type="text" id="diceClientSeedInput" class="bet-input" style="flex: 1; font-size: 12px;" placeholder="Your client seed" data-testid="input-dice-client-seed">
-                        <button class="amount-btn" onclick="updateDiceClientSeed()" data-testid="button-update-client-seed">Update</button>
-                    </div>
-                    <p>Nonce: <span id="diceNonce" style="color: var(--primary);">0</span></p>
+                    <p style="margin-top: 10px;">Server Seed: <div id="diceRevealedSeed" class="seed-box" style="font-size: 10px; word-break: break-all;">-</div></p>
+                    <p>Client Seed: <span id="diceUsedClientSeed" style="color: var(--primary); font-size: 11px;">-</span></p>
+                    <p>Nonce: <span id="diceUsedNonce" style="color: var(--primary);">-</span></p>
+                    <p>Result: <span id="diceVerifyResult" style="color: var(--secondary);">-</span></p>
+                    <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">Verify: SHA256(serverSeed:clientSeed:nonce) mod 100</p>
                 </div>
             </div>
         </div>
@@ -2626,9 +2624,6 @@
             
             // Fetch site balance
             await fetchSiteBalance();
-            
-            // Load dice seed info
-            loadDiceSeedInfo();
         }
         
         function handleWalletDisconnected() {
@@ -3784,25 +3779,7 @@
             }
         }
         
-        // Fetch user's dice seed info
-        async function loadDiceSeedInfo() {
-            if (!userWalletAddress) return;
-            try {
-                const res = await fetch('/api/dice/seed?wallet=' + encodeURIComponent(userWalletAddress));
-                if (!res.ok) return;
-                const data = await res.json();
-                
-                const hashEl = document.getElementById('diceServerSeedHash');
-                const clientEl = document.getElementById('diceClientSeedInput');
-                const nonceEl = document.getElementById('diceNonce');
-                
-                if (hashEl && data.serverSeedHash) hashEl.innerText = data.serverSeedHash.slice(0, 32) + '...';
-                if (clientEl && data.clientSeed) clientEl.value = data.clientSeed;
-                if (nonceEl && data.nonce !== null) nonceEl.innerText = data.nonce;
-            } catch (err) {
-                // Silently ignore seed loading errors - not critical
-            }
-        }
+        // Dice seed info is now shown after each bet in the verification section
         
         // Update client seed
         async function updateDiceClientSeed() {
@@ -3832,7 +3809,7 @@
             }
         }
         
-        // Rotate server seed (reveals old)
+        // Rotate server seed (get new seeds for next bets)
         async function rotateDiceSeed() {
             if (!userWalletAddress) return showToast("Connect wallet first", "warning");
             
@@ -3846,9 +3823,10 @@
                 const data = await res.json();
                 
                 if (res.ok) {
-                    showToast("Seed rotated! Previous seed revealed.", "success");
-                    alert("Previous Server Seed:\n\n" + data.revealedServerSeed + "\n\nYou can now verify previous rolls.");
-                    loadDiceSeedInfo();
+                    showToast("New seeds generated!", "success");
+                    // Hide verification section since we have new seeds
+                    const fairnessSection = document.getElementById('diceFairnessSection');
+                    if (fairnessSection) fairnessSection.style.display = 'none';
                 } else {
                     showToast("Failed to rotate seed", "error");
                 }
@@ -3950,10 +3928,21 @@
                     marker.className = 'dice-slider-marker ' + (data.won ? 'win' : 'lose');
                 }
                 
-                // Update balance and nonce
+                // Show verification section with revealed seed
+                const fairnessSection = document.getElementById('diceFairnessSection');
+                const revealedSeedEl = document.getElementById('diceRevealedSeed');
+                const usedClientEl = document.getElementById('diceUsedClientSeed');
+                const usedNonceEl = document.getElementById('diceUsedNonce');
+                const verifyResultEl = document.getElementById('diceVerifyResult');
+                
+                if (fairnessSection) fairnessSection.style.display = 'block';
+                if (revealedSeedEl) revealedSeedEl.innerText = data.serverSeed;
+                if (usedClientEl) usedClientEl.innerText = data.clientSeed;
+                if (usedNonceEl) usedNonceEl.innerText = data.nonce;
+                if (verifyResultEl) verifyResultEl.innerText = data.diceResult + ' (Roll Under ' + data.target + ' = ' + (data.won ? 'WIN' : 'LOSE') + ')';
+                
+                // Update balance
                 updateBalance();
-                const nonceEl = document.getElementById('diceNonce');
-                if (nonceEl) nonceEl.innerText = data.nonce + 1;
                 
                 // Reload history
                 loadDiceHistory();

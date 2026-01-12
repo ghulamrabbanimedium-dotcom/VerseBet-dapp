@@ -1411,6 +1411,8 @@ export async function registerRoutes(
         won,
         payout,
         balance: finalBalance,
+        // Return seed info for verification
+        serverSeed: seed.serverSeed,
         serverSeedHash: seed.serverSeedHash,
         clientSeed: seed.clientSeed,
         nonce: currentNonce
