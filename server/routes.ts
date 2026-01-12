@@ -1233,5 +1233,193 @@ export async function registerRoutes(
     }
   });
 
+  // ========== DICE ROLL GAME (Provably Fair) ==========
+  
+  // Per-user dice seeds and nonces
+  const diceUserSeeds = new Map<string, { serverSeed: string; serverSeedHash: string; clientSeed: string; nonce: number }>();
+  
+  function getDiceUserSeed(walletAddress: string) {
+    const addr = walletAddress.toLowerCase();
+    if (!diceUserSeeds.has(addr)) {
+      const serverSeed = crypto.randomBytes(32).toString('hex');
+      const serverSeedHash = crypto.createHash('sha256').update(serverSeed).digest('hex');
+      diceUserSeeds.set(addr, {
+        serverSeed,
+        serverSeedHash,
+        clientSeed: crypto.randomBytes(16).toString('hex'),
+        nonce: 0
+      });
+    }
+    return diceUserSeeds.get(addr)!;
+  }
+  
+  function generateDiceResult(serverSeed: string, clientSeed: string, nonce: number): number {
+    const combined = `${serverSeed}:${clientSeed}:${nonce}`;
+    const hash = crypto.createHash('sha256').update(combined).digest('hex');
+    // Use first 8 hex chars -> 0-4294967295, then mod 100 for 0-99
+    const roll = parseInt(hash.slice(0, 8), 16) % 100;
+    return roll;
+  }
+  
+  // Get current dice seed info
+  app.get("/api/dice/seed", async (req, res) => {
+    const walletAddress = req.query.wallet as string;
+    if (!walletAddress) {
+      return res.json({ serverSeedHash: null, clientSeed: null, nonce: null });
+    }
+    const seed = getDiceUserSeed(walletAddress);
+    res.json({
+      serverSeedHash: seed.serverSeedHash,
+      clientSeed: seed.clientSeed,
+      nonce: seed.nonce
+    });
+  });
+  
+  // Update client seed
+  app.post("/api/dice/seed", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        clientSeed: z.string().min(1).max(64)
+      });
+      const { walletAddress, clientSeed } = schema.parse(req.body);
+      const seed = getDiceUserSeed(walletAddress);
+      seed.clientSeed = clientSeed;
+      res.json({ success: true, clientSeed });
+    } catch (err) {
+      res.status(400).json({ error: "Invalid request" });
+    }
+  });
+  
+  // Rotate server seed (reveals old, generates new)
+  app.post("/api/dice/rotate", async (req, res) => {
+    try {
+      const schema = z.object({ walletAddress: z.string() });
+      const { walletAddress } = schema.parse(req.body);
+      
+      const seed = getDiceUserSeed(walletAddress);
+      const oldServerSeed = seed.serverSeed;
+      
+      // Generate new seed
+      seed.serverSeed = crypto.randomBytes(32).toString('hex');
+      seed.serverSeedHash = crypto.createHash('sha256').update(seed.serverSeed).digest('hex');
+      seed.nonce = 0;
+      
+      res.json({
+        success: true,
+        revealedServerSeed: oldServerSeed,
+        newServerSeedHash: seed.serverSeedHash
+      });
+    } catch (err) {
+      res.status(400).json({ error: "Invalid request" });
+    }
+  });
+  
+  // Get dice bet history
+  app.get("/api/dice/history", async (req, res) => {
+    try {
+      const walletAddress = req.query.wallet as string;
+      if (walletAddress) {
+        const bets = await storage.getRecentDiceBets(walletAddress, 20);
+        res.json(bets);
+      } else {
+        const bets = await storage.getAllRecentDiceBets(20);
+        res.json(bets);
+      }
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch history" });
+    }
+  });
+  
+  // Place dice bet
+  app.post("/api/dice/bet", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        stake: z.string(),
+        target: z.number().int().min(1).max(98) // Roll under this to win
+      });
+      const { walletAddress, stake, target } = schema.parse(req.body);
+      
+      // Validate stake
+      const stakeBigInt = BigInt(stake);
+      if (stakeBigInt <= BigInt(0)) {
+        return res.status(400).json({ error: "Invalid stake amount" });
+      }
+      
+      // Debit balance
+      const updated = await storage.debitBalance(walletAddress, stake, "bet", "dice");
+      if (!updated) {
+        return res.status(400).json({ error: "Insufficient balance" });
+      }
+      
+      // Get user's seed
+      const seed = getDiceUserSeed(walletAddress);
+      const currentNonce = seed.nonce;
+      seed.nonce++;
+      
+      // Generate provably fair result
+      const diceResult = generateDiceResult(seed.serverSeed, seed.clientSeed, currentNonce);
+      
+      // Calculate multiplier: (99 / target) * 0.99 (1% house edge)
+      const multiplier = ((99 / target) * 0.99).toFixed(4);
+      const won = diceResult < target;
+      
+      let payout: string | null = null;
+      let finalBalance = updated.balance;
+      
+      if (won) {
+        // Payout = stake * multiplier
+        const payoutBigInt = BigInt(Math.floor(Number(stakeBigInt) * parseFloat(multiplier)));
+        payout = payoutBigInt.toString();
+        await storage.creditBalance(walletAddress, payout, "win", undefined, "dice");
+        finalBalance = (BigInt(updated.balance) + payoutBigInt).toString();
+      }
+      
+      // Store bet with all provably fair data
+      const bet = await storage.createDiceBet({
+        walletAddress,
+        stake,
+        target: target.toString(),
+        multiplier,
+        diceResult: diceResult.toString(),
+        payout,
+        result: won ? "win" : "lose",
+        serverSeed: seed.serverSeed,
+        serverSeedHash: seed.serverSeedHash,
+        clientSeed: seed.clientSeed,
+        nonce: currentNonce.toString()
+      });
+      
+      // Broadcast to all clients
+      io.emit("dice_bet", {
+        address: walletAddress.slice(0, 6) + "..." + walletAddress.slice(-4),
+        stake: Math.floor(Number(stakeBigInt) / 1e18),
+        target,
+        result: diceResult,
+        won,
+        payout: payout ? Math.floor(Number(payout) / 1e18) : 0,
+        multiplier: parseFloat(multiplier)
+      });
+      
+      res.json({
+        success: true,
+        betId: bet.id,
+        diceResult,
+        target,
+        multiplier: parseFloat(multiplier),
+        won,
+        payout,
+        balance: finalBalance,
+        serverSeedHash: seed.serverSeedHash,
+        clientSeed: seed.clientSeed,
+        nonce: currentNonce
+      });
+    } catch (err) {
+      console.error("Dice bet error:", err);
+      res.status(500).json({ error: "Failed to place bet" });
+    }
+  });
+
   return httpServer;
 }
