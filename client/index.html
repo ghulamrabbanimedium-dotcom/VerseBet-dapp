@@ -6,8 +6,7 @@
     <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/web3modal@1.9.12/dist/index.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
+    <script type="module" src="/src/walletConfig.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -747,6 +746,14 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
+        // Crash game state variables - must be declared before socket listeners
+        let crashInterval, crashMultiplier = 1.0, isCrashed = false, crashPoints = [];
+        let gameState = 'waiting'; // waiting, playing, crashed
+        let currentBet = null;
+        let countdownTimer = null;
+        let liveBettors = [];
+        let currentPage = 'lobby';
+        
         const socket = io();
         socket.on('connect_error', (err) => {
             console.error('Socket connection error:', err);
@@ -964,22 +971,12 @@
         const VAULT_ADDRESS = "0x1333BEE6504C838ee9ca643a60Ff9fba0b31F64e";
 
         const betAmount = "10000";
-        let signer, provider, web3Modal;
+        let signer, provider;
         let userWalletAddress = null;
         let siteBalanceWei = "0";
 
-        const providerOptions = {
-            walletconnect: {
-                package: WalletConnectProvider.default,
-                options: {
-                    rpc: {
-                        137: "https://polygon-rpc.com"
-                    },
-                    network: "polygon"
-                }
-            }
-            // Add other providers like OKX or Bitget if they follow Web3Modal's standard injection
-        };
+        // AppKit modal is initialized in walletConfig.js
+        let appKitModal = null;
 
         // Sound System using Web Audio API
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1203,47 +1200,73 @@
             }, duration);
         }
 
-        function initWeb3Modal() {
-            web3Modal = new Web3Modal.default({
-                cacheProvider: true,
-                providerOptions,
-                theme: "dark"
-            });
+        async function initAppKit() {
+            if (appKitModal) return;
+            
+            try {
+                const { initModal } = await import('/src/walletConfig.js');
+                appKitModal = await initModal();
+                
+                if (!appKitModal) {
+                    console.warn("AppKit not initialized - project ID missing");
+                    return;
+                }
+                
+                // Subscribe to account changes
+                appKitModal.subscribeEvents(async (event) => {
+                    if (event.data.event === 'CONNECT_SUCCESS' || event.data.event === 'MODAL_CLOSE') {
+                        await checkConnection();
+                    }
+                    if (event.data.event === 'DISCONNECT_SUCCESS') {
+                        disconnect();
+                    }
+                });
+                
+                // Check if already connected
+                await checkConnection();
+            } catch (e) {
+                console.error("AppKit init failed:", e);
+            }
+        }
+        
+        async function checkConnection() {
+            if (!appKitModal) return;
+            
+            try {
+                const state = appKitModal.getState();
+                if (state.selectedNetworkId && state.address) {
+                    userWalletAddress = state.address;
+                    
+                    // Get provider from AppKit
+                    const walletProvider = appKitModal.getWalletProvider();
+                    if (walletProvider) {
+                        provider = new ethers.providers.Web3Provider(walletProvider);
+                        signer = provider.getSigner();
+                    }
+                    
+                    const btn = document.getElementById('connectBtn');
+                    btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
+                    btn.classList.add('connected');
+                    
+                    // Show balance UI
+                    document.getElementById('balanceDisplay').style.display = 'block';
+                    document.getElementById('depositBtn').style.display = 'block';
+                    document.getElementById('withdrawBtn').style.display = 'block';
+                    
+                    // Fetch site balance
+                    await fetchSiteBalance();
+                }
+            } catch (e) {
+                console.error("Check connection failed:", e);
+            }
         }
 
         async function connect() {
-            if (!web3Modal) initWeb3Modal();
+            if (!appKitModal) await initAppKit();
             
             try {
-                const instance = await web3Modal.connect();
-                provider = new ethers.providers.Web3Provider(instance);
-                signer = provider.getSigner();
-                const addr = await signer.getAddress();
-                userWalletAddress = addr;
-                
-                const btn = document.getElementById('connectBtn');
-                btn.innerText = addr.substring(0, 6) + "..." + addr.substring(38);
-                btn.classList.add('connected');
-
-                // Show balance UI
-                document.getElementById('balanceDisplay').style.display = 'block';
-                document.getElementById('depositBtn').style.display = 'block';
-                document.getElementById('withdrawBtn').style.display = 'block';
-                
-                // Fetch site balance
-                await fetchSiteBalance();
-
-                // Handle account changes
-                instance.on("accountsChanged", (accounts) => {
-                    if (accounts.length === 0) disconnect();
-                    else window.location.reload();
-                });
-
-                // Handle chain changes
-                instance.on("chainChanged", (chainId) => {
-                    window.location.reload();
-                });
-
+                // Open AppKit modal
+                await appKitModal.open();
             } catch (e) {
                 console.error("Connection failed", e);
             }
@@ -1442,25 +1465,23 @@
         }
 
         async function disconnect() {
-            if (web3Modal) {
-                await web3Modal.clearCachedProvider();
-                signer = null;
-                provider = null;
-                const btn = document.getElementById('connectBtn');
-                btn.innerText = "Connect Wallet";
-                btn.classList.remove('connected');
+            if (appKitModal) {
+                await appKitModal.disconnect();
             }
+            signer = null;
+            provider = null;
+            userWalletAddress = null;
+            siteBalanceWei = "0";
+            const btn = document.getElementById('connectBtn');
+            btn.innerText = "Connect Wallet";
+            btn.classList.remove('connected');
+            document.getElementById('balanceDisplay').style.display = 'none';
+            document.getElementById('depositBtn').style.display = 'none';
+            document.getElementById('withdrawBtn').style.display = 'none';
+            updateBalanceDisplay();
         }
 
-        // Initialize on load if previously connected
-        window.addEventListener('load', () => {
-            initWeb3Modal();
-            if (web3Modal.cachedProvider) {
-                connect();
-            }
-        });
-
-        let currentPage = 'lobby';
+        // currentPage is declared at top
         
         function showPage(pageId) {
             currentPage = pageId;
@@ -1610,13 +1631,7 @@
         }
 
         // Crash Logic
-        let crashInterval, crashMultiplier = 1.0, isCrashed = false, crashPoints = [];
-        let gameState = 'waiting'; // waiting, playing, crashed
-        let currentBet = null;
-        let countdownTimer = null;
-        
-        // Live Bettors Management (Real users only)
-        let liveBettors = [];
+        // Live Bettors Management (Real users only) - variables declared at top
         
         function truncateAddress(addr) {
             if (!addr || addr.length < 12) return addr;
@@ -1795,9 +1810,8 @@
         }
 
         // Initialize Global Loop
-        window.addEventListener('load', () => {
-            initWeb3Modal();
-            if (web3Modal.cachedProvider) connect();
+        window.addEventListener('load', async () => {
+            await initAppKit();
             startGlobalCrashLoop();
         });
     </script>

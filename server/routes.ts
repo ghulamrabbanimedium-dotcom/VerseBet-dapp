@@ -42,6 +42,15 @@ export async function registerRoutes(
     cors: { origin: "*" },
   });
 
+  // Config endpoint for frontend (serves non-sensitive config)
+  app.get("/api/config", (req, res) => {
+    res.json({
+      reownProjectId: process.env.REOWN_PROJECT_ID || "",
+      chainId: 137,
+      chainName: "Polygon"
+    });
+  });
+
   // Load history from DB
   const history = await storage.getCrashHistory();
   gameState.history = history.map(h => ({ multiplier: h.multiplier, timestamp: h.timestamp }));
