@@ -139,3 +139,47 @@ export const insertPotEntrySchema = createInsertSchema(potEntries).pick({
 
 export type PotEntry = typeof potEntries.$inferSelect;
 export type InsertPotEntry = z.infer<typeof insertPotEntrySchema>;
+
+// Price Bet rounds (5-minute BTC prediction)
+export const priceBetRounds = pgTable("price_bet_rounds", {
+  id: serial("id").primaryKey(),
+  status: text("status").notNull().default("betting"), // betting, locked, settled
+  startPrice: text("start_price"), // BTC price when betting locked
+  settlePrice: text("settle_price"), // BTC price at settlement
+  lockAt: timestamp("lock_at").notNull(), // When betting locks
+  settleAt: timestamp("settle_at").notNull(), // When round settles (5 min after lock)
+  winDirection: text("win_direction"), // up or down
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertPriceBetRoundSchema = createInsertSchema(priceBetRounds).pick({
+  status: true,
+  lockAt: true,
+  settleAt: true,
+});
+
+export type PriceBetRound = typeof priceBetRounds.$inferSelect;
+export type InsertPriceBetRound = z.infer<typeof insertPriceBetRoundSchema>;
+
+// Price Bet wagers
+export const priceBets = pgTable("price_bets", {
+  id: serial("id").primaryKey(),
+  roundId: serial("round_id").notNull(),
+  walletAddress: text("wallet_address").notNull(),
+  direction: text("direction").notNull(), // up or down
+  stake: text("stake").notNull(),
+  payout: text("payout"), // null until settled
+  result: text("result"), // win, lose, or null
+  placedAt: timestamp("placed_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+});
+
+export const insertPriceBetSchema = createInsertSchema(priceBets).pick({
+  roundId: true,
+  walletAddress: true,
+  direction: true,
+  stake: true,
+});
+
+export type PriceBet = typeof priceBets.$inferSelect;
+export type InsertPriceBet = z.infer<typeof insertPriceBetSchema>;

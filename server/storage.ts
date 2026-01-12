@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal, potRounds, type PotRound, potEntries, type PotEntry } from "@shared/schema";
-import { desc, eq, sql, and } from "drizzle-orm";
+import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal, potRounds, type PotRound, potEntries, type PotEntry, priceBetRounds, type PriceBetRound, priceBets, type PriceBet } from "@shared/schema";
+import { desc, eq, sql, and, ne } from "drizzle-orm";
 
 export interface IStorage {
   getGreetings(): Promise<Greeting[]>;
@@ -28,6 +28,17 @@ export interface IStorage {
   getPotEntries(roundId: number): Promise<PotEntry[]>;
   completePotRound(roundId: number, winnerAddress: string, winnerAmount: string, winnerChance: string): Promise<PotRound | null>;
   getRecentPotWinners(limit: number): Promise<PotRound[]>;
+  
+  // Price Bet operations
+  getActivePriceBetRound(): Promise<PriceBetRound | null>;
+  createPriceBetRound(lockAt: Date, settleAt: Date): Promise<PriceBetRound>;
+  lockPriceBetRound(roundId: number, startPrice: string): Promise<PriceBetRound | null>;
+  settlePriceBetRound(roundId: number, settlePrice: string, winDirection: string): Promise<PriceBetRound | null>;
+  placePriceBet(roundId: number, walletAddress: string, direction: string, stake: string): Promise<PriceBet>;
+  getPriceBetsForRound(roundId: number): Promise<PriceBet[]>;
+  getUserPriceBetForRound(roundId: number, walletAddress: string): Promise<PriceBet | null>;
+  resolvePriceBet(betId: number, result: string, payout: string): Promise<PriceBet | null>;
+  getRecentPriceBetHistory(limit: number): Promise<PriceBetRound[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -244,6 +255,79 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(potRounds)
       .where(eq(potRounds.status, "completed"))
       .orderBy(desc(potRounds.endedAt))
+      .limit(limit);
+  }
+
+  // Price Bet operations
+  async getActivePriceBetRound(): Promise<PriceBetRound | null> {
+    const [round] = await db.select().from(priceBetRounds)
+      .where(ne(priceBetRounds.status, "settled"))
+      .orderBy(desc(priceBetRounds.id))
+      .limit(1);
+    return round || null;
+  }
+
+  async createPriceBetRound(lockAt: Date, settleAt: Date): Promise<PriceBetRound> {
+    const [round] = await db.insert(priceBetRounds).values({
+      status: "betting",
+      lockAt,
+      settleAt,
+    }).returning();
+    return round;
+  }
+
+  async lockPriceBetRound(roundId: number, startPrice: string): Promise<PriceBetRound | null> {
+    const [updated] = await db.update(priceBetRounds)
+      .set({ status: "locked", startPrice })
+      .where(eq(priceBetRounds.id, roundId))
+      .returning();
+    return updated || null;
+  }
+
+  async settlePriceBetRound(roundId: number, settlePrice: string, winDirection: string): Promise<PriceBetRound | null> {
+    const [updated] = await db.update(priceBetRounds)
+      .set({ status: "settled", settlePrice, winDirection })
+      .where(eq(priceBetRounds.id, roundId))
+      .returning();
+    return updated || null;
+  }
+
+  async placePriceBet(roundId: number, walletAddress: string, direction: string, stake: string): Promise<PriceBet> {
+    const addr = walletAddress.toLowerCase();
+    const [bet] = await db.insert(priceBets).values({
+      roundId,
+      walletAddress: addr,
+      direction,
+      stake,
+    }).returning();
+    return bet;
+  }
+
+  async getPriceBetsForRound(roundId: number): Promise<PriceBet[]> {
+    return await db.select().from(priceBets)
+      .where(eq(priceBets.roundId, roundId))
+      .orderBy(desc(priceBets.placedAt));
+  }
+
+  async getUserPriceBetForRound(roundId: number, walletAddress: string): Promise<PriceBet | null> {
+    const addr = walletAddress.toLowerCase();
+    const [bet] = await db.select().from(priceBets)
+      .where(and(eq(priceBets.roundId, roundId), eq(priceBets.walletAddress, addr)));
+    return bet || null;
+  }
+
+  async resolvePriceBet(betId: number, result: string, payout: string): Promise<PriceBet | null> {
+    const [updated] = await db.update(priceBets)
+      .set({ result, payout, resolvedAt: new Date() })
+      .where(eq(priceBets.id, betId))
+      .returning();
+    return updated || null;
+  }
+
+  async getRecentPriceBetHistory(limit: number): Promise<PriceBetRound[]> {
+    return await db.select().from(priceBetRounds)
+      .where(eq(priceBetRounds.status, "settled"))
+      .orderBy(desc(priceBetRounds.id))
       .limit(limit);
   }
 }
