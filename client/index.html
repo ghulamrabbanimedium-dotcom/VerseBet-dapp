@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
@@ -184,7 +184,11 @@
 
         @media (max-width: 768px) {
             .navbar {
-                padding: 8px 12px;
+                padding: 8px 10px;
+                justify-content: space-between;
+            }
+            .navbar .logo {
+                margin-left: 0;
             }
             .main-logo {
                 font-size: 2.2rem;
@@ -283,14 +287,20 @@
             .game-grid {
                 grid-template-columns: 1fr;
                 gap: 10px;
+                width: 100%;
+                padding: 0;
             }
             .card {
-                padding: 12px 14px;
+                padding: 14px 16px;
                 display: flex;
                 flex-direction: row;
                 align-items: center;
                 gap: 14px;
                 text-align: left;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 0;
+                border-radius: 16px;
             }
             .card-icon {
                 font-size: 2.2rem;
@@ -306,9 +316,10 @@
             }
             .card-content .btn-bet {
                 margin-top: 8px;
-                padding: 8px 16px;
+                padding: 10px 20px;
                 width: auto;
                 display: inline-block;
+                font-size: 0.8rem;
             }
             .multiplier-text {
                 font-size: 2.5rem;
@@ -344,6 +355,16 @@
             max-width: 1200px;
             margin: 0 auto;
             padding: 40px 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                max-width: 100%;
+                padding: 20px 10px;
+                margin: 0;
+            }
         }
 
         /* SPA Navigation States */
@@ -438,6 +459,15 @@
         .room {
             max-width: 800px;
             margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        @media (max-width: 768px) {
+            .room {
+                max-width: 100%;
+                padding: 0 10px;
+            }
         }
         .room-header {
             text-align: center;
@@ -648,7 +678,9 @@
         @media (max-width: 600px) {
             .bet-controls-grid {
                 grid-template-columns: 1fr;
-                padding: 12px;
+                padding: 12px 10px;
+                width: 100%;
+                box-sizing: border-box;
             }
             
             .bet-amount-row {
@@ -662,7 +694,9 @@
             
             .amount-btn {
                 flex: 1;
-                padding: 8px 10px;
+                padding: 14px 16px;
+                min-height: 48px;
+                font-size: 1rem;
             }
             
             .target-section {
