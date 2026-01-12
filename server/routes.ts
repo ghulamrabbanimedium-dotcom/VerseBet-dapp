@@ -251,6 +251,82 @@ export async function registerRoutes(
     }
   });
 
+  // ============ CRASH VERIFICATION API ============
+  
+  // Get current crash seed info (for users to verify before game)
+  app.get("/api/crash/seeds", (_req, res) => {
+    res.json({
+      nextServerSeedHash: currentSeed.serverSeedHash,
+      clientSeed: currentSeed.clientSeed,
+      nonce: currentSeed.nonce
+    });
+  });
+  
+  // Verify a past crash result
+  app.post("/api/crash/verify", async (req, res) => {
+    try {
+      const schema = z.object({
+        serverSeed: z.string(),
+        clientSeed: z.string(),
+        nonce: z.number()
+      });
+      const { serverSeed, clientSeed, nonce } = schema.parse(req.body);
+      
+      // Recreate the hash
+      const combinedSeed = `${serverSeed}:${clientSeed}:${nonce}`;
+      const gameHash = crypto.createHash('sha256').update(combinedSeed).digest('hex');
+      const serverSeedHash = crypto.createHash('sha256').update(serverSeed).digest('hex');
+      
+      // Convert to float
+      const hashBuffer = Buffer.from(gameHash, 'hex');
+      let randomFloat = 0;
+      for (let i = 0; i < 8; i++) {
+        randomFloat += hashBuffer[i] / Math.pow(256, i + 1);
+      }
+      
+      // Calculate crash point
+      let crashPoint: number;
+      if (randomFloat < 0.01) {
+        crashPoint = 1.00;
+      } else {
+        crashPoint = 0.99 / (1 - randomFloat);
+        crashPoint = Math.max(1.00, crashPoint);
+      }
+      crashPoint = Math.min(1000, crashPoint);
+      
+      res.json({
+        verified: true,
+        serverSeedHash,
+        gameHash,
+        crashPoint: crashPoint.toFixed(2),
+        randomFloat: randomFloat.toFixed(8)
+      });
+    } catch (err) {
+      console.error("Crash verify error:", err);
+      res.status(400).json({ error: "Invalid verification data" });
+    }
+  });
+  
+  // Get crash history with provably fair data
+  app.get("/api/crash/history", async (_req, res) => {
+    try {
+      const history = await storage.getCrashHistory();
+      res.json(history.map(h => ({
+        id: h.id,
+        multiplier: h.multiplier,
+        timestamp: h.timestamp,
+        serverSeed: h.serverSeed,
+        serverSeedHash: h.serverSeedHash,
+        clientSeed: h.clientSeed,
+        nonce: h.nonce,
+        gameHash: h.gameHash
+      })));
+    } catch (err) {
+      console.error("Get crash history error:", err);
+      res.status(500).json({ error: "Failed to get crash history" });
+    }
+  });
+
   // ============ INTERNAL BALANCE API ============
 
   // Get balance for wallet
