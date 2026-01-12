@@ -429,7 +429,67 @@
         </div>
     </div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script>
+        const socket = io();
+        socket.on('connect_error', (err) => {
+            console.error('Socket connection error:', err);
+        });
+        
+        socket.on('crash_state', (data) => {
+            // Update local state from server
+            gameState = data.status;
+            crashMultiplier = data.multiplier;
+            
+            const multiplierEl = document.getElementById('multiplier');
+            const countdownEl = document.getElementById('countdown');
+            const actionBtn = document.getElementById('crashActionBtn');
+            const statusEl = document.getElementById('crashStatus');
+
+            if (data.status === 'waiting') {
+                if (multiplierEl) multiplierEl.style.display = 'none';
+                if (countdownEl) {
+                    countdownEl.style.display = 'block';
+                    countdownEl.innerText = "Next Round in: " + data.countdown;
+                }
+                if (statusEl) statusEl.innerText = "Betting Open!";
+                if (actionBtn && !currentBet) {
+                    actionBtn.innerText = "Place Bet";
+                    actionBtn.disabled = false;
+                    actionBtn.style.background = "";
+                }
+            } else if (data.status === 'playing') {
+                if (multiplierEl) {
+                    multiplierEl.style.display = 'block';
+                    multiplierEl.innerText = data.multiplier.toFixed(2) + "x";
+                }
+                if (countdownEl) countdownEl.style.display = 'none';
+                if (statusEl) statusEl.innerText = "Game in Progress...";
+                
+                if (actionBtn && currentBet) {
+                    actionBtn.innerText = "Cash Out";
+                    actionBtn.style.background = "var(--secondary)";
+                    actionBtn.disabled = false;
+                }
+            } else if (data.status === 'crashed') {
+                if (multiplierEl) {
+                    multiplierEl.innerText = "CRASHED @ " + data.multiplier.toFixed(2) + "x";
+                    multiplierEl.style.color = '#ff4b4b';
+                    setTimeout(() => { if(multiplierEl) multiplierEl.style.color = 'var(--primary)'; }, 2000);
+                }
+                if (statusEl) statusEl.innerText = "Round Ended!";
+                currentBet = null;
+            }
+
+            // Update history
+            const historyEl = document.getElementById('crashHistory');
+            if (historyEl && data.history) {
+                historyEl.innerHTML = data.history.map(h => 
+                    `<span class="badge-history ${parseFloat(h.multiplier) > 2 ? 'high' : 'low'}">${h.multiplier}x</span>`
+                ).join('');
+            }
+        });
+
         const config = {
             verse: "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc",
             pot: "0xa237891630BeD360Df3E6837a11A0898a15de984",
