@@ -364,11 +364,215 @@
         }
         .multiplier-text.crashed { color: var(--danger); }
 
-        .crash-controls {
+        /* Betting Controls Grid */
+        .bet-controls-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            max-width: 500px;
+            margin: 0 auto 20px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+        }
+        
+        .bet-amount-section {
             display: flex;
-            gap: 15px;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .bet-amount-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .bet-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 14px 12px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        
+        .bet-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4), inset 0 0 10px rgba(0, 255, 255, 0.1);
+        }
+        
+        .amount-btn {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--primary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        
+        .amount-btn:hover {
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        
+        .amount-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .target-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             justify-content: center;
-            margin-bottom: 20px;
+            padding: 12px;
+            background: rgba(138, 43, 226, 0.1);
+            border: 1px solid rgba(138, 43, 226, 0.3);
+            border-radius: 12px;
+            min-width: 120px;
+        }
+        
+        .target-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        
+        .target-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--secondary);
+            text-shadow: 0 0 10px rgba(138, 43, 226, 0.5);
+        }
+        
+        .target-input-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        
+        .target-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(138, 43, 226, 0.4);
+            border-radius: 6px;
+            padding: 6px 8px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            width: 70px;
+            text-align: center;
+        }
+        
+        .target-input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 10px rgba(138, 43, 226, 0.4);
+        }
+        
+        .bet-action-row {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .btn-place-bet {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 12px;
+            padding: 16px 40px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            max-width: 300px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .btn-place-bet:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 255, 255, 0.3);
+        }
+        
+        .btn-place-bet:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-place-bet.cashout {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            animation: pulse-btn 1s infinite;
+        }
+        
+        @keyframes pulse-btn {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4); }
+            50% { box-shadow: 0 0 20px 5px rgba(0, 255, 136, 0.3); }
+        }
+        
+        /* Mobile responsive betting controls */
+        @media (max-width: 600px) {
+            .bet-controls-grid {
+                grid-template-columns: 1fr;
+                position: sticky;
+                bottom: 0;
+                margin: 0 -20px -20px;
+                border-radius: 16px 16px 0 0;
+                background: rgba(0, 0, 0, 0.9);
+                z-index: 100;
+                padding: 16px 12px;
+            }
+            
+            .bet-amount-row {
+                flex-wrap: wrap;
+            }
+            
+            .bet-input {
+                width: 100%;
+            }
+            
+            .amount-btn {
+                flex: 1;
+            }
+            
+            .target-section {
+                flex-direction: row;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            
+            .target-value {
+                font-size: 1.5rem;
+            }
+            
+            .btn-place-bet {
+                padding: 14px 30px;
+            }
+        }
+        
+        /* Legacy crash controls (kept for compatibility) */
+        .crash-controls {
+            display: none;
         }
         .crash-input {
             background: rgba(255, 255, 255, 0.05);
@@ -650,12 +854,25 @@
                     <div id="multiplier" class="multiplier-text">1.00x</div>
                     <div id="countdown" style="position: absolute; font-family: 'Orbitron'; font-size: 2rem; color: var(--primary); display: none;">Next Round in: 5</div>
                 </div>
-                <div class="crash-controls">
-                    <input type="number" id="crashBetAmount" class="crash-input" value="100" min="1" max="1000000" placeholder="Bet Amount (VERSE)">
-                    <input type="number" id="crashMultiplier" class="crash-input" value="200" min="100" max="1000" placeholder="Target (100=1x)">
-                    <button id="crashActionBtn" class="btn-bet" style="width: auto; margin-top: 0;" onclick="handleCrashAction()">Place Bet</button>
+                <div class="bet-controls-grid">
+                    <div class="bet-amount-section">
+                        <div class="bet-amount-row">
+                            <input type="number" id="crashBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount">
+                            <button class="amount-btn" onclick="adjustBetAmount('crash', 0.5)">1/2</button>
+                            <button class="amount-btn" onclick="adjustBetAmount('crash', 2)">2x</button>
+                        </div>
+                    </div>
+                    <div class="target-section">
+                        <span class="target-label">Target</span>
+                        <span class="target-value" id="crashTargetDisplay">2.00x</span>
+                        <div class="target-input-row">
+                            <input type="number" id="crashMultiplier" class="target-input" value="200" min="101" max="10000" onchange="updateTargetDisplay('crash')">
+                        </div>
+                    </div>
+                    <div class="bet-action-row">
+                        <button id="crashActionBtn" class="btn-place-bet" onclick="handleCrashAction()">Place Bet</button>
+                    </div>
                 </div>
-                <p style="color: #94a3b8; text-align: center; font-size: 0.8rem;">Min: 1 VERSE | Max: 1,000,000 VERSE | Target: 100=1x, 200=2x</p>
                 <div style="text-align: center;" id="crashHistory"></div>
 
                 <!-- Live Bettors Section -->
@@ -689,10 +906,20 @@
                     <h2>Lucky Pot</h2>
                     <p style="color: #94a3b8">Enter the grand jackpot draw. Min: 1 | Max: 1,000,000 VERSE</p>
                 </div>
-                <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;">
+                <div style="text-align: center; margin-bottom: 20px;">
                     <span style="font-size: 5rem;">💎</span>
-                    <input type="number" id="potBetAmount" class="crash-input" value="100" min="1" max="1000000">
-                    <button class="btn-bet" style="width: auto;" onclick="play('pot')">Enter Draw</button>
+                </div>
+                <div class="bet-controls-grid" style="grid-template-columns: 1fr;">
+                    <div class="bet-amount-section">
+                        <div class="bet-amount-row">
+                            <input type="number" id="potBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount">
+                            <button class="amount-btn" onclick="adjustBetAmount('pot', 0.5)">1/2</button>
+                            <button class="amount-btn" onclick="adjustBetAmount('pot', 2)">2x</button>
+                        </div>
+                    </div>
+                    <div class="bet-action-row">
+                        <button class="btn-place-bet" onclick="play('pot')">Enter Draw</button>
+                    </div>
                 </div>
                 <div class="fairness-section">
                     <strong>PROVABLY FAIR</strong>
@@ -709,11 +936,21 @@
                     <h2>Price Bet</h2>
                     <p style="color: #94a3b8">Will BTC go Up or Down? Min: 1 | Max: 1,000,000 VERSE</p>
                 </div>
-                <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;">
-                    <input type="number" id="priceBetAmount" class="crash-input" value="100" min="1" max="1000000">
-                    <div style="display: flex; gap: 20px;">
-                        <button class="btn-bet" style="background: #00ff88; width: auto;" onclick="play('price', true)">BTC UP</button>
-                        <button class="btn-bet" style="background: #ff3366; color: white; width: auto;" onclick="play('price', false)">BTC DOWN</button>
+                <div class="bet-controls-grid" style="grid-template-columns: 1fr;">
+                    <div class="bet-amount-section">
+                        <div class="bet-amount-row">
+                            <input type="number" id="priceBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount">
+                            <button class="amount-btn" onclick="adjustBetAmount('price', 0.5)">1/2</button>
+                            <button class="amount-btn" onclick="adjustBetAmount('price', 2)">2x</button>
+                        </div>
+                    </div>
+                    <div class="target-section" style="background: rgba(0, 255, 136, 0.1); border-color: rgba(0, 255, 136, 0.3);">
+                        <span class="target-label">Payout</span>
+                        <span class="target-value" style="color: #00ff88;">1.95x</span>
+                    </div>
+                    <div class="bet-action-row" style="gap: 12px; display: flex;">
+                        <button class="btn-place-bet" style="background: linear-gradient(135deg, #00ff88, #00cc66); flex: 1;" onclick="play('price', true)">BTC UP</button>
+                        <button class="btn-place-bet" style="background: linear-gradient(135deg, #ff3366, #cc2952); flex: 1;" onclick="play('price', false)">BTC DOWN</button>
                     </div>
                 </div>
                 <div class="fairness-section">
@@ -731,10 +968,25 @@
                     <h2>Dice Roll</h2>
                     <p style="color: #94a3b8">Roll under 50 to double your bet. Min: 1 | Max: 1,000,000 VERSE</p>
                 </div>
-                <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;">
+                <div style="text-align: center; margin-bottom: 20px;">
                     <span style="font-size: 5rem;">🎲</span>
-                    <input type="number" id="diceBetAmount" class="crash-input" value="100" min="1" max="1000000">
-                    <button class="btn-bet" style="width: auto;" onclick="play('dice', true)">Roll Dice</button>
+                </div>
+                <div class="bet-controls-grid">
+                    <div class="bet-amount-section">
+                        <div class="bet-amount-row">
+                            <input type="number" id="diceBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount">
+                            <button class="amount-btn" onclick="adjustBetAmount('dice', 0.5)">1/2</button>
+                            <button class="amount-btn" onclick="adjustBetAmount('dice', 2)">2x</button>
+                        </div>
+                    </div>
+                    <div class="target-section">
+                        <span class="target-label">Win Chance</span>
+                        <span class="target-value" id="diceWinChance">50%</span>
+                        <span class="target-label" style="margin-top: 4px;">Payout: 1.96x</span>
+                    </div>
+                    <div class="bet-action-row">
+                        <button class="btn-place-bet" onclick="play('dice', true)">Roll Dice</button>
+                    </div>
                 </div>
                 <div class="fairness-section">
                     <strong>PROVABLY FAIR</strong>
@@ -1801,6 +2053,44 @@
             }
         }
 
+        // Bet amount adjustment functions
+        function adjustBetAmount(game, multiplier) {
+            const inputId = game + 'BetAmount';
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            let currentAmount = parseFloat(input.value) || 100;
+            let newAmount = Math.floor(currentAmount * multiplier);
+            
+            // Clamp to min/max
+            newAmount = Math.max(1, Math.min(1000000, newAmount));
+            input.value = newAmount;
+            
+            // Visual feedback
+            input.style.borderColor = 'var(--primary)';
+            input.style.boxShadow = '0 0 15px rgba(0, 255, 255, 0.4)';
+            setTimeout(() => {
+                input.style.borderColor = '';
+                input.style.boxShadow = '';
+            }, 300);
+        }
+        
+        function updateTargetDisplay(game) {
+            if (game === 'crash') {
+                const input = document.getElementById('crashMultiplier');
+                const display = document.getElementById('crashTargetDisplay');
+                if (input && display) {
+                    const value = parseInt(input.value) || 200;
+                    display.innerText = (value / 100).toFixed(2) + 'x';
+                }
+            }
+        }
+        
+        // Initialize target displays on load
+        function initBettingUI() {
+            updateTargetDisplay('crash');
+        }
+
         function handleCrashAction() {
             if (gameState === 'waiting') {
                 const el = document.getElementById('crashBetAmount');
@@ -1844,6 +2134,7 @@
         // Initialize Global Loop
         window.addEventListener('load', async () => {
             await initAppKit();
+            initBettingUI();
             startGlobalCrashLoop();
         });
     </script>
