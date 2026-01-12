@@ -429,18 +429,23 @@
         .logo-container {
             text-align: center;
             margin-bottom: 60px;
+            padding: 0 10px;
+            overflow: hidden;
         }
         .main-logo {
             font-family: 'Orbitron', sans-serif;
-            font-size: 5rem;
+            font-size: clamp(2rem, 12vw, 5rem);
             font-weight: 900;
             text-transform: uppercase;
-            letter-spacing: 15px;
+            letter-spacing: clamp(2px, 2vw, 15px);
             background: linear-gradient(90deg, var(--primary), var(--secondary));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            background-clip: text;
             filter: drop-shadow(0 0 20px rgba(0, 242, 255, 0.5));
             animation: logo-glow 2s ease-in-out infinite alternate;
+            max-width: 100%;
+            word-break: break-word;
         }
 
         @keyframes logo-glow {
