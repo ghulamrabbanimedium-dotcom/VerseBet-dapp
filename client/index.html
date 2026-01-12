@@ -694,6 +694,8 @@
                 let contract;
                 let gameTx;
                 
+                console.log("Game type:", gameType, "Amount:", amountWei.toString(), "Contract:", config[gameType]);
+                
                 // Specific game ABIs based on provided contract addresses
                 if(gameType==='pot') {
                     contract = new ethers.Contract(config.pot, ["function enterDraw(uint256 amount) external"], signer);
