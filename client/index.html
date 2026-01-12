@@ -771,9 +771,8 @@
                     ctx.clearRect(0, 0, c.width, c.height);
                 }
                 
-                // Clear bettors and simulate new ones for next round
+                // Clear bettors for new round
                 clearBettors();
-                simulateFakeBettors();
                 
                 if (multiplierEl) {
                     multiplierEl.style.display = 'none';
@@ -834,8 +833,13 @@
                     actionBtn.disabled = true;
                 }
                 
-                // Update fake bettors status based on crash point
-                simulateFakeCashouts(data.multiplier);
+                // Update all playing bettors as lost
+                liveBettors.forEach(b => {
+                    if (b.status === 'playing') {
+                        b.status = 'lost';
+                    }
+                });
+                updateBettorsList();
                 
                 // Update real user status if they had a bet
                 if (currentBet && userWalletAddress) {
@@ -852,6 +856,16 @@
                     `<div class="history-badge ${parseFloat(h.multiplier) < 2 ? 'low' : 'high'}">${h.multiplier}x</div>`
                 ).join('');
             }
+        });
+        
+        // Listen for other players' bets
+        socket.on('crash_bet', (data) => {
+            addBettor(data.address, data.amount, data.target);
+        });
+        
+        // Listen for other players' cashouts
+        socket.on('crash_cashout', (data) => {
+            updateBettorStatus(data.address, 'won', data.payout, data.multiplier);
         });
 
         const config = {
@@ -1486,53 +1500,39 @@
         let currentBet = null;
         let countdownTimer = null;
         
-        // Live Bettors Management
+        // Live Bettors Management (Real users only)
         let liveBettors = [];
-        const fakeBettorAddresses = [
-            "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
-            "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984",
-            "0x6B175474E89094C44Da98b954EesC",
-            "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-            "0xdAC17F958D2ee523a2206206994597C13D831ec7",
-            "0x514910771AF9Ca656af840dff83E8264EcF986CA",
-            "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
-            "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE",
-            "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9",
-            "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
-        ];
         
         function truncateAddress(addr) {
             if (!addr || addr.length < 12) return addr;
             return addr.slice(0, 6) + "..." + addr.slice(-4);
         }
         
-        function getRandomBetAmount() {
-            const amounts = [50, 100, 150, 200, 250, 500, 750, 1000, 1500, 2000, 5000];
-            return amounts[Math.floor(Math.random() * amounts.length)];
-        }
-        
-        function getRandomTarget() {
-            const targets = [150, 200, 250, 300, 400, 500];
-            return targets[Math.floor(Math.random() * targets.length)];
-        }
-        
-        function addBettor(address, amount, target, isReal = false) {
+        function addBettor(address, amount, target, payout = null) {
+            // Check if already exists
+            const existing = liveBettors.find(b => b.address.toLowerCase() === address.toLowerCase());
+            if (existing) return;
+            
+            const isMe = userWalletAddress && address.toLowerCase() === userWalletAddress.toLowerCase();
             const bettor = {
-                id: Date.now() + Math.random(),
+                id: Date.now(),
                 address: address,
                 amount: amount,
                 target: target,
                 status: 'playing',
-                isReal: isReal
+                payout: payout,
+                isMe: isMe
             };
             liveBettors.unshift(bettor);
             updateBettorsList();
         }
         
-        function updateBettorStatus(address, status) {
+        function updateBettorStatus(address, status, payout = null, cashoutMultiplier = null) {
             const bettor = liveBettors.find(b => b.address.toLowerCase() === address.toLowerCase());
             if (bettor) {
                 bettor.status = status;
+                if (payout) bettor.payout = payout;
+                if (cashoutMultiplier) bettor.cashoutMultiplier = cashoutMultiplier;
                 updateBettorsList();
             }
         }
@@ -1554,57 +1554,33 @@
                 return;
             }
             
-            list.innerHTML = liveBettors.map(b => `
+            list.innerHTML = liveBettors.map(b => {
+                let statusText = 'LIVE';
+                let payoutText = '';
+                if (b.status === 'won') {
+                    statusText = b.cashoutMultiplier ? `${b.cashoutMultiplier}x` : 'WON';
+                    if (b.payout) {
+                        const payoutVerse = parseFloat(b.payout) / 1e18;
+                        payoutText = `<div style="color: #00ff88; font-size: 0.7rem;">+${payoutVerse.toFixed(0)} VERSE</div>`;
+                    }
+                } else if (b.status === 'lost') {
+                    statusText = 'CRASHED';
+                }
+                
+                return `
                 <div class="bettor-row">
                     <div class="bettor-info">
                         <div class="bettor-avatar">${b.address.slice(2, 4).toUpperCase()}</div>
                         <span class="bettor-address">${truncateAddress(b.address)}</span>
-                        ${b.isReal ? '<span style="color: var(--primary); font-size: 0.6rem;">YOU</span>' : ''}
+                        ${b.isMe ? '<span style="color: var(--primary); font-size: 0.6rem; margin-left: 4px;">YOU</span>' : ''}
                     </div>
                     <div class="bettor-bet">
                         <div class="bettor-amount">${b.amount.toLocaleString()} VERSE</div>
-                        <div class="bettor-target">Target: ${(b.target / 100).toFixed(2)}x</div>
+                        ${payoutText}
                     </div>
-                    <span class="bettor-status ${b.status}">${b.status === 'playing' ? 'LIVE' : b.status === 'won' ? 'WON' : 'LOST'}</span>
+                    <span class="bettor-status ${b.status}">${statusText}</span>
                 </div>
-            `).join('');
-        }
-        
-        function simulateFakeBettors() {
-            // Add 2-5 fake bettors at round start
-            const numFake = Math.floor(Math.random() * 4) + 2;
-            const usedAddresses = new Set();
-            
-            for (let i = 0; i < numFake; i++) {
-                let addr;
-                do {
-                    addr = fakeBettorAddresses[Math.floor(Math.random() * fakeBettorAddresses.length)];
-                } while (usedAddresses.has(addr));
-                usedAddresses.add(addr);
-                
-                setTimeout(() => {
-                    addBettor(addr, getRandomBetAmount(), getRandomTarget(), false);
-                }, Math.random() * 2000);
-            }
-        }
-        
-        function simulateFakeCashouts(crashPoint) {
-            // Some fake bettors cash out before crash
-            liveBettors.forEach(b => {
-                if (!b.isReal && b.status === 'playing') {
-                    const targetMult = b.target / 100;
-                    if (crashPoint >= targetMult) {
-                        // They would have won - simulate cashout
-                        setTimeout(() => {
-                            b.status = 'won';
-                            updateBettorsList();
-                        }, Math.random() * 500);
-                    } else {
-                        b.status = 'lost';
-                    }
-                }
-            });
-            updateBettorsList();
+            `}).join('');
         }
 
         function initCanvas() {

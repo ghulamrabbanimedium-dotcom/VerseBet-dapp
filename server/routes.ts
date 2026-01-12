@@ -186,6 +186,14 @@ export async function registerRoutes(
         const targetMultiplier = params?.targetMultiplier || 200;
         activeBets.set(walletAddress.toLowerCase(), { amount, targetMultiplier });
         result.message = "Bet placed for crash game";
+        
+        // Broadcast bet to all connected clients
+        const amountVerse = Math.floor(Number(BigInt(amount) / BigInt(10**18)));
+        io.emit("crash_bet", {
+          address: walletAddress,
+          amount: amountVerse,
+          target: targetMultiplier
+        });
       } else if (game === "dice") {
         // Instant dice result
         const rollUnder = params?.rollUnder ?? true;
@@ -257,6 +265,13 @@ export async function registerRoutes(
       activeBets.delete(addr);
       
       const balance = await storage.getBalance(walletAddress);
+      
+      // Broadcast cashout to all connected clients
+      io.emit("crash_cashout", {
+        address: walletAddress,
+        multiplier: gameState.multiplier.toFixed(2),
+        payout: winAmount
+      });
       
       res.json({ 
         success: true, 
