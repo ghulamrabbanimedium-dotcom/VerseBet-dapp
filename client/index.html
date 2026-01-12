@@ -2199,9 +2199,9 @@
                     </div>
                 </div>
                 
-                <!-- Recent Bets -->
+                <!-- Your Recent Bets (Individual) -->
                 <div class="dice-history-section">
-                    <h4 style="color: var(--text); margin-bottom: 10px;">Recent Rolls</h4>
+                    <h4 style="color: var(--text); margin-bottom: 10px;">Your Recent Rolls</h4>
                     <div id="diceHistoryList" class="dice-history-list">
                         <div class="pot-no-participants">No rolls yet</div>
                     </div>
@@ -4107,20 +4107,23 @@
             });
         }
         
-        // Load dice history
+        // Load dice history - individual player only
         async function loadDiceHistory() {
             try {
-                const url = userWalletAddress 
-                    ? '/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress)
-                    : '/api/dice/history';
-                const res = await fetch(url);
-                const history = await res.json();
-                
                 const listEl = document.getElementById('diceHistoryList');
                 if (!listEl) return;
                 
+                // Only show history for connected wallet
+                if (!userWalletAddress) {
+                    listEl.innerHTML = '<div class="pot-no-participants">Connect wallet to see your rolls</div>';
+                    return;
+                }
+                
+                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress));
+                const history = await res.json();
+                
                 if (!history || history.length === 0) {
-                    listEl.innerHTML = '<div class="pot-no-participants">No rolls yet</div>';
+                    listEl.innerHTML = '<div class="pot-no-participants">No rolls yet - place your first bet!</div>';
                     return;
                 }
                 
@@ -4139,12 +4142,6 @@
                 console.error("Failed to load dice history:", err);
             }
         }
-        
-        // Listen for dice bets from other players
-        socket.on('dice_bet', (data) => {
-            // Could show a toast or update live feed
-            loadDiceHistory();
-        });
         
         // ========== END DICE ROLL GAME ==========
         

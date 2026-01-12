@@ -1391,16 +1391,7 @@ export async function registerRoutes(
         nonce: currentNonce.toString()
       });
       
-      // Broadcast to all clients
-      io.emit("dice_bet", {
-        address: walletAddress.slice(0, 6) + "..." + walletAddress.slice(-4),
-        stake: Math.floor(Number(stakeBigInt) / 1e18),
-        target,
-        result: diceResult,
-        won,
-        payout: payout ? Math.floor(Number(payout) / 1e18) : 0,
-        multiplier: parseFloat(multiplier)
-      });
+      // Dice is individual game - no broadcast needed
       
       res.json({
         success: true,
