@@ -558,6 +558,7 @@
             </div>
             <button id="depositBtn" class="btn-connect" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88;" onclick="showDepositModal()">Deposit</button>
             <button id="withdrawBtn" class="btn-connect" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366;" onclick="showWithdrawModal()">Withdraw</button>
+            <button id="soundToggle" class="btn-connect" style="padding: 8px 12px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
             <button class="btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
         </div>
     </nav>
@@ -781,6 +782,7 @@
                 if (countdownEl) {
                     countdownEl.style.display = 'block';
                     countdownEl.innerText = "Next Round in: " + data.countdown;
+                    if (data.countdown <= 3) playSound('countdown');
                 }
                 if (statusEl) statusEl.innerText = "Betting Open!";
                 if (actionBtn && !currentBet) {
@@ -821,6 +823,7 @@
                     actionBtn.disabled = false;
                 }
             } else if (data.status === 'crashed') {
+                playSound('crash');
                 if (multiplierEl) {
                     multiplierEl.innerText = "CRASHED @ " + data.multiplier.toFixed(2) + "x";
                     multiplierEl.classList.add('crashed');
@@ -879,6 +882,159 @@
             }
             // Add other providers like OKX or Bitget if they follow Web3Modal's standard injection
         };
+
+        // Sound System using Web Audio API
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+        
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            try {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                switch(type) {
+                    case 'win':
+                        // Happy winning sound - ascending notes
+                        oscillator.frequency.setValueAtTime(523, audioCtx.currentTime); // C5
+                        oscillator.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1); // E5
+                        oscillator.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2); // G5
+                        oscillator.frequency.setValueAtTime(1047, audioCtx.currentTime + 0.3); // C6
+                        oscillator.type = 'sine';
+                        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.5);
+                        break;
+                        
+                    case 'lose':
+                        // Sad losing sound - descending notes
+                        oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                        oscillator.frequency.setValueAtTime(300, audioCtx.currentTime + 0.15);
+                        oscillator.frequency.setValueAtTime(200, audioCtx.currentTime + 0.3);
+                        oscillator.type = 'sawtooth';
+                        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.4);
+                        break;
+                        
+                    case 'crash':
+                        // Explosion/crash sound
+                        oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+                        oscillator.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.3);
+                        oscillator.type = 'sawtooth';
+                        gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.3);
+                        break;
+                        
+                    case 'tick':
+                        // Multiplier tick sound
+                        oscillator.frequency.setValueAtTime(800 + Math.random() * 200, audioCtx.currentTime);
+                        oscillator.type = 'sine';
+                        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.05);
+                        break;
+                        
+                    case 'bet':
+                        // Bet placed sound
+                        oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+                        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime + 0.05);
+                        oscillator.type = 'square';
+                        gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.1);
+                        break;
+                        
+                    case 'dice':
+                        // Dice rolling sound - multiple quick ticks
+                        for (let i = 0; i < 8; i++) {
+                            setTimeout(() => {
+                                const osc = audioCtx.createOscillator();
+                                const gain = audioCtx.createGain();
+                                osc.connect(gain);
+                                gain.connect(audioCtx.destination);
+                                osc.frequency.setValueAtTime(200 + Math.random() * 400, audioCtx.currentTime);
+                                osc.type = 'triangle';
+                                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                                osc.start(audioCtx.currentTime);
+                                osc.stop(audioCtx.currentTime + 0.05);
+                            }, i * 50);
+                        }
+                        return;
+                        
+                    case 'countdown':
+                        // Countdown beep
+                        oscillator.frequency.setValueAtTime(1000, audioCtx.currentTime);
+                        oscillator.type = 'sine';
+                        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.1);
+                        break;
+                        
+                    case 'jackpot':
+                        // Big win jackpot sound
+                        for (let i = 0; i < 5; i++) {
+                            setTimeout(() => {
+                                const osc = audioCtx.createOscillator();
+                                const gain = audioCtx.createGain();
+                                osc.connect(gain);
+                                gain.connect(audioCtx.destination);
+                                osc.frequency.setValueAtTime(523 * (1 + i * 0.2), audioCtx.currentTime);
+                                osc.type = 'sine';
+                                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                                osc.start(audioCtx.currentTime);
+                                osc.stop(audioCtx.currentTime + 0.15);
+                            }, i * 100);
+                        }
+                        return;
+                        
+                    case 'cashout':
+                        // Cashout success sound
+                        oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+                        oscillator.frequency.setValueAtTime(1100, audioCtx.currentTime + 0.1);
+                        oscillator.frequency.setValueAtTime(1320, audioCtx.currentTime + 0.2);
+                        oscillator.type = 'sine';
+                        gainNode.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                        oscillator.start(audioCtx.currentTime);
+                        oscillator.stop(audioCtx.currentTime + 0.35);
+                        break;
+                }
+            } catch (e) {
+                console.log("Sound error:", e);
+            }
+        }
+        
+        // Resume audio context on user interaction (browser requirement)
+        document.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }, { once: true });
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggle');
+            if (btn) {
+                btn.innerText = soundEnabled ? '🔊' : '🔇';
+                btn.style.opacity = soundEnabled ? '1' : '0.5';
+            }
+            if (soundEnabled) {
+                playSound('bet'); // Play a short sound to confirm
+            }
+        }
 
         // Toast Notification System
         function showToast(message, type = 'info', duration = 4000) {
@@ -1281,28 +1437,37 @@
                 
                 // Handle game results
                 if (gameType === 'dice') {
-                    if (data.won) {
-                        const payout = parseFloat(ethers.utils.formatEther(data.payout));
-                        showToast(`Rolled ${data.roll}! Payout: ${payout.toFixed(2)} VERSE`, "win", 5000);
-                    } else {
-                        showToast(`Rolled ${data.roll}. Better luck next time!`, "error");
-                    }
+                    playSound('dice');
+                    setTimeout(() => {
+                        if (data.won) {
+                            playSound('win');
+                            const payout = parseFloat(ethers.utils.formatEther(data.payout));
+                            showToast(`🎲 Rolled ${data.roll}! Payout: ${payout.toFixed(2)} VERSE`, "win", 5000);
+                        } else {
+                            playSound('lose');
+                            showToast(`🎲 Rolled ${data.roll}. Better luck next time!`, "error");
+                        }
+                    }, 400);
                     if (document.getElementById('diceVrfId')) {
                         document.getElementById('diceVrfId').innerText = "Instant Result: " + data.roll;
                     }
                 } else if (gameType === 'price') {
                     if (data.won) {
+                        playSound('win');
                         const payout = parseFloat(ethers.utils.formatEther(data.payout));
-                        showToast(`Price prediction correct! Payout: ${payout.toFixed(2)} VERSE`, "win", 5000);
+                        showToast(`📈 Price prediction correct! Payout: ${payout.toFixed(2)} VERSE`, "win", 5000);
                     } else {
-                        showToast(`Price moved against your prediction.`, "error");
+                        playSound('lose');
+                        showToast(`📉 Price moved against your prediction.`, "error");
                     }
                 } else if (gameType === 'pot') {
-                    showToast("Entered pot draw! Wait for the round to end.", "success");
+                    playSound('bet');
+                    showToast("💎 Entered pot draw! Wait for the round to end.", "success");
                     if (document.getElementById('potTxHash')) {
                         document.getElementById('potTxHash').innerText = "Entry recorded";
                     }
                 } else if (gameType === 'crash') {
+                    playSound('bet');
                     // Crash bet placed, wait for game
                     currentBet = { amount: amount, targetMultiplier: params.targetMultiplier };
                 }
@@ -1474,6 +1639,7 @@
                 
                 if (data.success) {
                     const payout = parseFloat(ethers.utils.formatEther(data.payout));
+                    playSound('cashout');
                     showToast(`Cashed out at ${data.multiplier}x! You won ${payout.toFixed(2)} VERSE!`, "win", 5000);
                     siteBalanceWei = data.balance;
                     updateBalanceDisplay();
