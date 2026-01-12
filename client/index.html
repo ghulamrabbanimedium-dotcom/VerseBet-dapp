@@ -184,23 +184,137 @@
 
         @media (max-width: 768px) {
             .navbar {
-                padding: 10px 15px;
+                padding: 8px 12px;
             }
             .main-logo {
-                font-size: 2.5rem;
-                letter-spacing: 5px;
+                font-size: 2.2rem;
+                letter-spacing: 4px;
             }
             .logo-container {
-                margin-bottom: 30px;
+                margin-bottom: 20px;
+            }
+            .subtitle {
+                font-size: 0.65rem;
+                letter-spacing: 2px;
+            }
+            .container {
+                padding: 20px 12px;
             }
             .multiplier-text {
                 font-size: 3rem;
             }
             .game-room-content {
-                padding: 20px;
+                padding: 16px;
             }
             .room-header h2 {
+                font-size: 1.5rem;
+            }
+            .room-header {
+                margin-bottom: 20px;
+            }
+            .game-grid {
+                gap: 12px;
+            }
+            .card {
+                padding: 16px;
+                border-radius: 16px;
+            }
+            .card h3 {
+                font-size: 1rem;
+                margin: 8px 0 4px;
+            }
+            .card p {
+                font-size: 0.75rem;
+                margin: 0;
+            }
+            .card span {
+                font-size: 2rem !important;
+            }
+            .btn-bet {
+                padding: 10px;
+                font-size: 0.75rem;
+                margin-top: 12px;
+            }
+            .btn-back {
+                margin-bottom: 16px;
+                padding: 6px 12px;
+                font-size: 0.7rem;
+            }
+            .crash-graph-area {
+                height: 250px;
+                border-radius: 16px;
+                margin-bottom: 16px;
+            }
+            .fairness-section {
+                padding: 12px;
+                font-size: 0.75rem;
+            }
+            .live-bettors-section {
+                margin-top: 16px;
+            }
+        }
+        
+        /* Card content wrapper */
+        .card-icon {
+            font-size: 3rem;
+        }
+        .card-content {
+            flex: 1;
+        }
+        
+        /* Extra small devices */
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 6px 10px;
+            }
+            .navbar-actions {
+                gap: 4px !important;
+            }
+            .main-logo {
                 font-size: 1.8rem;
+                letter-spacing: 3px;
+            }
+            .logo-container {
+                margin-bottom: 16px;
+            }
+            .container {
+                padding: 12px 10px;
+            }
+            .game-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .card {
+                padding: 12px 14px;
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 14px;
+                text-align: left;
+            }
+            .card-icon {
+                font-size: 2.2rem;
+                flex-shrink: 0;
+            }
+            .card-content h3 {
+                margin: 0 0 2px;
+                font-size: 1rem;
+            }
+            .card-content p {
+                margin: 0;
+                font-size: 0.7rem;
+            }
+            .card-content .btn-bet {
+                margin-top: 8px;
+                padding: 8px 16px;
+                width: auto;
+                display: inline-block;
+            }
+            .multiplier-text {
+                font-size: 2.5rem;
+            }
+            .crash-graph-area {
+                height: 200px;
             }
         }
 
@@ -581,10 +695,14 @@
                 backdrop-filter: blur(20px);
                 z-index: 100;
                 box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+                padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                border-top: 1px solid var(--glass-border);
             }
             
             .room .game-room-content {
-                padding-bottom: 180px;
+                padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
             }
         }
         
@@ -770,17 +888,16 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <nav class="navbar">
-        <div style="font-family: 'Orbitron'; color: var(--primary); font-weight: bold; cursor: pointer;" onclick="showPage('lobby')">VERSEBET</div>
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <div id="balanceDisplay" style="display: none; font-family: 'Orbitron'; font-size: 0.8rem;">
-                <span style="color: #94a3b8;">Balance:</span>
+        <div class="navbar-brand" style="font-family: 'Orbitron'; color: var(--primary); font-weight: bold; cursor: pointer; font-size: 0.9rem;" onclick="showPage('lobby')">VERSEBET</div>
+        <div class="navbar-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+            <div id="balanceDisplay" class="balance-display" style="display: none; font-family: 'Orbitron'; font-size: 0.7rem;">
                 <span id="siteBalance" style="color: #00ff88; font-weight: bold;">0.00</span>
-                <span style="color: var(--primary);">$VERSE</span>
+                <span style="color: var(--primary);">VERSE</span>
             </div>
-            <button id="depositBtn" class="btn-connect" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88;" onclick="showDepositModal()">Deposit</button>
-            <button id="withdrawBtn" class="btn-connect" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366;" onclick="showWithdrawModal()">Withdraw</button>
-            <button id="soundToggle" class="btn-connect" style="padding: 8px 12px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
-            <button class="btn-connect" id="connectBtn" onclick="connect()">Connect Wallet</button>
+            <button id="depositBtn" class="btn-connect btn-sm" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88; padding: 6px 10px; font-size: 0.6rem;" onclick="showDepositModal()">+</button>
+            <button id="withdrawBtn" class="btn-connect btn-sm" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366; padding: 6px 10px; font-size: 0.6rem;" onclick="showWithdrawModal()">-</button>
+            <button id="soundToggle" class="btn-connect btn-sm" style="padding: 6px 10px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
+            <button class="btn-connect" id="connectBtn" onclick="connect()" style="padding: 6px 12px; font-size: 0.65rem;">Connect</button>
         </div>
     </nav>
 
@@ -832,29 +949,37 @@
             </div>
 
             <div class="game-grid">
-                <div class="card">
-                    <span style="font-size: 3rem">🚀</span>
-                    <h3>Crash Pro</h3>
-                    <p style="color: #94a3b8">The ultimate multiplier game</p>
-                    <button class="btn-bet" onclick="showPage('crash-room')">Play Now</button>
+                <div class="card" data-testid="card-crash-pro">
+                    <span class="card-icon">🚀</span>
+                    <div class="card-content">
+                        <h3>Crash Pro</h3>
+                        <p style="color: #94a3b8">The ultimate multiplier game</p>
+                        <button class="btn-bet" onclick="showPage('crash-room')" data-testid="button-play-crash">Play Now</button>
+                    </div>
                 </div>
-                <div class="card">
-                    <span style="font-size: 3rem">💎</span>
-                    <h3>Lucky Pot</h3>
-                    <p style="color: #94a3b8">Grand Verse jackpot</p>
-                    <button class="btn-bet" onclick="showPage('pot-room')">Play Now</button>
+                <div class="card" data-testid="card-lucky-pot">
+                    <span class="card-icon">💎</span>
+                    <div class="card-content">
+                        <h3>Lucky Pot</h3>
+                        <p style="color: #94a3b8">Grand Verse jackpot</p>
+                        <button class="btn-bet" onclick="showPage('pot-room')" data-testid="button-play-pot">Play Now</button>
+                    </div>
                 </div>
-                <div class="card">
-                    <span style="font-size: 3rem">📈</span>
-                    <h3>Price Bet</h3>
-                    <p style="color: #94a3b8">Predict BTC movement</p>
-                    <button class="btn-bet" onclick="showPage('price-room')">Play Now</button>
+                <div class="card" data-testid="card-price-bet">
+                    <span class="card-icon">📈</span>
+                    <div class="card-content">
+                        <h3>Price Bet</h3>
+                        <p style="color: #94a3b8">Predict BTC movement</p>
+                        <button class="btn-bet" onclick="showPage('price-room')" data-testid="button-play-price">Play Now</button>
+                    </div>
                 </div>
-                <div class="card">
-                    <span style="font-size: 3rem">🎲</span>
-                    <h3>Dice Roll</h3>
-                    <p style="color: #94a3b8">Test your luck</p>
-                    <button class="btn-bet" onclick="showPage('dice-room')">Play Now</button>
+                <div class="card" data-testid="card-dice-roll">
+                    <span class="card-icon">🎲</span>
+                    <div class="card-content">
+                        <h3>Dice Roll</h3>
+                        <p style="color: #94a3b8">Test your luck</p>
+                        <button class="btn-bet" onclick="showPage('dice-room')" data-testid="button-play-dice">Play Now</button>
+                    </div>
                 </div>
             </div>
         </div>
