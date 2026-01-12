@@ -796,9 +796,14 @@
                     multiplierEl.classList.remove('crashed');
                 }
                 if (countdownEl) countdownEl.style.display = 'none';
-                if (statusEl) statusEl.innerText = "Game in Progress...";
+                if (statusEl) statusEl.innerText = "Rocket Flying!";
                 
-                // Draw canvas
+                // Play rising sound as multiplier increases (only in crash room)
+                if (currentPage === 'crash-room' && Math.random() < 0.12) {
+                    playRisingSound(data.multiplier);
+                }
+                
+                // Draw enhanced digital graph with rocket
                 if (c) {
                     const ctx = c.getContext('2d');
                     const x = (data.multiplier - 1) * (c.width / 5);
@@ -806,14 +811,93 @@
                     crashPoints.push({ x, y });
                     
                     ctx.clearRect(0, 0, c.width, c.height);
+                    
+                    // Draw digital grid background
+                    ctx.strokeStyle = 'rgba(0, 242, 255, 0.08)';
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i < c.width; i += 40) {
+                        ctx.beginPath();
+                        ctx.moveTo(i, 0);
+                        ctx.lineTo(i, c.height);
+                        ctx.stroke();
+                    }
+                    for (let i = 0; i < c.height; i += 40) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, i);
+                        ctx.lineTo(c.width, i);
+                        ctx.stroke();
+                    }
+                    
+                    // Draw gradient fill under curve
+                    if (crashPoints.length > 1) {
+                        const gradient = ctx.createLinearGradient(0, c.height, 0, 0);
+                        gradient.addColorStop(0, 'rgba(0, 242, 255, 0.0)');
+                        gradient.addColorStop(0.5, 'rgba(0, 242, 255, 0.15)');
+                        gradient.addColorStop(1, 'rgba(138, 43, 226, 0.4)');
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(0, c.height);
+                        crashPoints.forEach(p => ctx.lineTo(p.x, p.y));
+                        ctx.lineTo(crashPoints[crashPoints.length-1].x, c.height);
+                        ctx.closePath();
+                        ctx.fillStyle = gradient;
+                        ctx.fill();
+                    }
+                    
+                    // Draw glowing curve line
                     ctx.beginPath(); 
                     ctx.strokeStyle = '#00f2ff'; 
-                    ctx.lineWidth = 4;
-                    ctx.shadowBlur = 10;
+                    ctx.lineWidth = 3;
+                    ctx.shadowBlur = 15;
                     ctx.shadowColor = '#00f2ff';
                     ctx.moveTo(0, c.height); 
                     crashPoints.forEach(p => ctx.lineTo(p.x, p.y)); 
                     ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    
+                    // Draw rocket at end of curve
+                    if (crashPoints.length > 0) {
+                        const lastPoint = crashPoints[crashPoints.length - 1];
+                        const prevPoint = crashPoints.length > 1 ? crashPoints[crashPoints.length - 2] : { x: 0, y: c.height };
+                        const angle = Math.atan2(lastPoint.y - prevPoint.y, lastPoint.x - prevPoint.x);
+                        
+                        ctx.save();
+                        ctx.translate(lastPoint.x, lastPoint.y);
+                        ctx.rotate(angle);
+                        
+                        // Rocket body (purple)
+                        ctx.fillStyle = '#8b5cf6';
+                        ctx.shadowBlur = 15;
+                        ctx.shadowColor = '#8b5cf6';
+                        ctx.beginPath();
+                        ctx.moveTo(18, 0);
+                        ctx.lineTo(-8, -7);
+                        ctx.lineTo(-8, 7);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        // Rocket flame (orange)
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = '#ff6b35';
+                        ctx.fillStyle = '#ff6b35';
+                        ctx.beginPath();
+                        ctx.moveTo(-8, -4);
+                        ctx.lineTo(-22 - Math.random() * 8, 0);
+                        ctx.lineTo(-8, 4);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        // Inner flame (yellow)
+                        ctx.fillStyle = '#ffcc00';
+                        ctx.beginPath();
+                        ctx.moveTo(-8, -2);
+                        ctx.lineTo(-14 - Math.random() * 4, 0);
+                        ctx.lineTo(-8, 2);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        ctx.restore();
+                    }
                 }
                 
                 if (actionBtn && currentBet) {
@@ -1047,6 +1131,34 @@
             }
             if (soundEnabled) {
                 playSound('bet'); // Play a short sound to confirm
+            }
+        }
+        
+        // Rising pitch sound as multiplier goes up
+        function playRisingSound(multiplier) {
+            if (!soundEnabled) return;
+            
+            try {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                // Frequency increases with multiplier (200Hz base + multiplier effect)
+                const baseFreq = 300 + (multiplier * 50);
+                const freq = Math.min(baseFreq, 1200); // Cap at 1200Hz
+                
+                oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                oscillator.frequency.setValueAtTime(freq * 1.1, audioCtx.currentTime + 0.05);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.08);
+            } catch (e) {
+                // Ignore sound errors
             }
         }
 
