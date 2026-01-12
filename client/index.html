@@ -1036,6 +1036,73 @@
             text-shadow: 0 0 10px rgba(255, 51, 102, 0.5);
         }
         
+        /* Dice Main Section - Side by Side Layout */
+        .dice-main-section {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 20px;
+            align-items: stretch;
+        }
+        .dice-main-section .dice-result-container {
+            flex: 0 0 auto;
+            margin-bottom: 0;
+        }
+        .dice-bet-panel {
+            flex: 1;
+            background: rgba(10, 15, 30, 0.6);
+            border-radius: 16px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .dice-stats-row.compact {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+        .dice-stats-row.compact .dice-stat-box {
+            flex: 1;
+            padding: 8px;
+            min-width: auto;
+        }
+        .dice-stats-row.compact .dice-stat-label {
+            font-size: 0.65rem;
+        }
+        .dice-stats-row.compact .dice-stat-value {
+            font-size: 1rem;
+        }
+        .dice-bet-row {
+            display: flex;
+            gap: 8px;
+        }
+        .dice-bet-row .bet-input {
+            flex: 1;
+        }
+        .dice-win-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .dice-roll-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.1rem;
+        }
+        @media (max-width: 600px) {
+            .dice-main-section {
+                flex-direction: column;
+            }
+            .dice-bet-panel {
+                order: -1;
+            }
+        }
+        
         /* Colorful Slider */
         .dice-slider-section {
             margin-bottom: 25px;
@@ -2066,15 +2133,53 @@
                     <p style="color: #94a3b8">Provably Fair | Roll Under Target to Win</p>
                 </div>
                 
-                <!-- Dice Result Display - 3D Dice -->
-                <div class="dice-result-container" id="diceResultArea">
-                    <div class="dice-3d-wrapper" id="diceWrapper">
-                        <div class="dice-face front" id="diceFace">
-                            <div class="dice-inner-glow"></div>
-                            <span id="diceResultNumber">--</span>
+                <!-- Dice Result + Bet Controls Side by Side -->
+                <div class="dice-main-section">
+                    <!-- Dice Result Display - 3D Dice -->
+                    <div class="dice-result-container" id="diceResultArea">
+                        <div class="dice-3d-wrapper" id="diceWrapper">
+                            <div class="dice-face front" id="diceFace">
+                                <div class="dice-inner-glow"></div>
+                                <span id="diceResultNumber">--</span>
+                            </div>
                         </div>
+                        <div id="diceResultMessage" class="dice-result-message">Place a bet to roll</div>
                     </div>
-                    <div id="diceResultMessage" class="dice-result-message">Place a bet to roll</div>
+                    
+                    <!-- Bet Controls - Right Side -->
+                    <div class="dice-bet-panel">
+                        <!-- Stats Row -->
+                        <div class="dice-stats-row compact">
+                            <div class="dice-stat-box">
+                                <span class="dice-stat-label">Roll Under</span>
+                                <span class="dice-stat-value" id="diceRollUnder">50</span>
+                            </div>
+                            <div class="dice-stat-box highlight">
+                                <span class="dice-stat-label">Multiplier</span>
+                                <span class="dice-stat-value" id="diceMultiplier">1.96x</span>
+                            </div>
+                            <div class="dice-stat-box">
+                                <span class="dice-stat-label">Win Chance</span>
+                                <span class="dice-stat-value" id="diceWinChance">50%</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Bet Amount -->
+                        <div class="dice-bet-row">
+                            <input type="number" id="diceBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount" data-testid="input-dice-amount">
+                            <button class="amount-btn" onclick="adjustBetAmount('dice', 0.5)" data-testid="button-dice-half">1/2</button>
+                            <button class="amount-btn" onclick="adjustBetAmount('dice', 2)" data-testid="button-dice-double">2x</button>
+                        </div>
+                        
+                        <!-- Potential Win -->
+                        <div class="dice-win-display">
+                            <span class="target-label">Potential Win:</span>
+                            <span class="target-value" id="dicePotentialWin" style="color: #10b981;">0 VERSE</span>
+                        </div>
+                        
+                        <!-- Roll Button -->
+                        <button id="diceRollBtn" class="btn-place-bet dice-roll-btn" onclick="placeDiceBet()" data-testid="button-dice-roll">Roll Dice</button>
+                    </div>
                 </div>
                 
                 <!-- Colorful Slider Section -->
@@ -2094,40 +2199,6 @@
                         <span>0</span>
                         <span id="diceTargetValue" class="target-number">50</span>
                         <span>99</span>
-                    </div>
-                </div>
-                
-                <!-- Stats Row -->
-                <div class="dice-stats-row">
-                    <div class="dice-stat-box">
-                        <span class="dice-stat-label">Roll Under</span>
-                        <span class="dice-stat-value" id="diceRollUnder">50</span>
-                    </div>
-                    <div class="dice-stat-box highlight">
-                        <span class="dice-stat-label">Multiplier</span>
-                        <span class="dice-stat-value" id="diceMultiplier">1.96x</span>
-                    </div>
-                    <div class="dice-stat-box">
-                        <span class="dice-stat-label">Win Chance</span>
-                        <span class="dice-stat-value" id="diceWinChance">50%</span>
-                    </div>
-                </div>
-                
-                <!-- Bet Controls -->
-                <div class="bet-controls-grid">
-                    <div class="bet-amount-section">
-                        <div class="bet-amount-row">
-                            <input type="number" id="diceBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount" data-testid="input-dice-amount">
-                            <button class="amount-btn" onclick="adjustBetAmount('dice', 0.5)" data-testid="button-dice-half">1/2</button>
-                            <button class="amount-btn" onclick="adjustBetAmount('dice', 2)" data-testid="button-dice-double">2x</button>
-                        </div>
-                    </div>
-                    <div class="target-section" style="display: flex; flex-direction: column; gap: 6px;">
-                        <span class="target-label">Potential Win</span>
-                        <span class="target-value" id="dicePotentialWin" style="color: #10b981;">0 VERSE</span>
-                    </div>
-                    <div class="bet-action-row">
-                        <button id="diceRollBtn" class="btn-place-bet" onclick="placeDiceBet()" data-testid="button-dice-roll">Roll Dice</button>
                     </div>
                 </div>
                 
