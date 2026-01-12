@@ -68,3 +68,22 @@ export const insertBalanceTransactionSchema = createInsertSchema(balanceTransact
 
 export type BalanceTransaction = typeof balanceTransactions.$inferSelect;
 export type InsertBalanceTransaction = z.infer<typeof insertBalanceTransactionSchema>;
+
+// Pending withdrawals queue - admin processes manually
+export const pendingWithdrawals = pgTable("pending_withdrawals", {
+  id: serial("id").primaryKey(),
+  walletAddress: text("wallet_address").notNull(),
+  amount: text("amount").notNull(),
+  status: text("status").notNull().default("pending"), // pending, completed, cancelled
+  txHash: text("tx_hash"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  processedAt: timestamp("processed_at"),
+});
+
+export const insertPendingWithdrawalSchema = createInsertSchema(pendingWithdrawals).pick({
+  walletAddress: true,
+  amount: true,
+});
+
+export type PendingWithdrawal = typeof pendingWithdrawals.$inferSelect;
+export type InsertPendingWithdrawal = z.infer<typeof insertPendingWithdrawalSchema>;

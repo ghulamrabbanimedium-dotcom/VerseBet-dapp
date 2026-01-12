@@ -276,44 +276,71 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
-      // Check if VAULT_PRIVATE_KEY is set
-      const vaultPrivateKey = process.env.VAULT_PRIVATE_KEY;
-      if (!vaultPrivateKey) {
-        return res.status(500).json({ error: "Withdrawal system not configured. Contact admin." });
-      }
-      
       // Debit balance first
       const updated = await storage.debitBalance(walletAddress, amount, "withdraw");
       if (!updated) {
         return res.status(400).json({ error: "Insufficient balance" });
       }
       
-      try {
-        // Call vault contract to send tokens to user
-        const provider = new ethers.JsonRpcProvider(POLYGON_RPC);
-        const wallet = new ethers.Wallet(vaultPrivateKey, provider);
-        const vaultContract = new ethers.Contract(VAULT_ADDRESS, VAULT_ABI, wallet);
-        
-        console.log(`Processing withdrawal: ${amount} to ${walletAddress}`);
-        const tx = await vaultContract.withdraw(walletAddress, amount);
-        await tx.wait();
-        console.log(`Withdrawal successful: ${tx.hash}`);
-        
-        res.json({ 
-          success: true, 
-          balance: updated.balance,
-          txHash: tx.hash,
-          message: "Withdrawal complete! Tokens sent to your wallet."
-        });
-      } catch (txErr: any) {
-        // If blockchain tx fails, refund the balance
-        console.error("Blockchain withdrawal failed:", txErr);
-        await storage.creditBalance(walletAddress, amount, "refund", undefined, "withdraw_failed");
-        res.status(500).json({ error: "Withdrawal failed. Balance refunded." });
-      }
+      // Create pending withdrawal for admin to process
+      const withdrawal = await storage.createPendingWithdrawal(walletAddress, amount);
+      console.log(`Withdrawal queued: ID ${withdrawal.id}, ${amount} to ${walletAddress}`);
+      
+      res.json({ 
+        success: true, 
+        balance: updated.balance,
+        withdrawalId: withdrawal.id,
+        message: "Withdrawal request submitted! Processing within 24 hours."
+      });
     } catch (err) {
       console.error("Withdraw error:", err);
       res.status(500).json({ error: "Failed to process withdrawal" });
+    }
+  });
+
+  // Admin: Get pending withdrawals
+  app.get("/api/admin/withdrawals", async (req, res) => {
+    try {
+      const withdrawals = await storage.getPendingWithdrawals();
+      res.json({ success: true, withdrawals });
+    } catch (err) {
+      console.error("Get withdrawals error:", err);
+      res.status(500).json({ error: "Failed to get withdrawals" });
+    }
+  });
+
+  // Admin: Complete a withdrawal (after manually sending tokens)
+  app.post("/api/admin/withdrawals/:id/complete", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { txHash } = req.body;
+      
+      const updated = await storage.completeWithdrawal(id, txHash);
+      if (!updated) {
+        return res.status(404).json({ error: "Withdrawal not found or already processed" });
+      }
+      
+      res.json({ success: true, withdrawal: updated });
+    } catch (err) {
+      console.error("Complete withdrawal error:", err);
+      res.status(500).json({ error: "Failed to complete withdrawal" });
+    }
+  });
+
+  // Admin: Cancel a withdrawal (refund balance)
+  app.post("/api/admin/withdrawals/:id/cancel", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      const updated = await storage.cancelWithdrawal(id);
+      if (!updated) {
+        return res.status(404).json({ error: "Withdrawal not found or already processed" });
+      }
+      
+      res.json({ success: true, withdrawal: updated });
+    } catch (err) {
+      console.error("Cancel withdrawal error:", err);
+      res.status(500).json({ error: "Failed to cancel withdrawal" });
     }
   });
 

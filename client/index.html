@@ -941,7 +941,7 @@
                     siteBalanceWei = data.balance;
                     updateBalanceDisplay();
                     hideWithdrawModal();
-                    showToast("Withdrawal queued! Tokens will be sent to your wallet shortly.", "success");
+                    showToast("Withdrawal request submitted! Processing within 24 hours.", "success");
                 } else {
                     showToast("Withdrawal failed: " + (data.error || "Unknown error"), "error");
                 }

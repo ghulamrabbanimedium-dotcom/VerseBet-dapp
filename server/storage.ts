@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction } from "@shared/schema";
+import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal } from "@shared/schema";
 import { desc, eq, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -14,6 +14,12 @@ export interface IStorage {
   creditBalance(walletAddress: string, amount: string, type: string, txHash?: string, game?: string): Promise<UserBalance>;
   debitBalance(walletAddress: string, amount: string, type: string, game?: string): Promise<UserBalance | null>;
   getTransactions(walletAddress: string): Promise<BalanceTransaction[]>;
+  
+  // Pending withdrawals
+  createPendingWithdrawal(walletAddress: string, amount: string): Promise<PendingWithdrawal>;
+  getPendingWithdrawals(): Promise<PendingWithdrawal[]>;
+  completeWithdrawal(id: number, txHash: string): Promise<PendingWithdrawal | null>;
+  cancelWithdrawal(id: number): Promise<PendingWithdrawal | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -119,6 +125,52 @@ export class DatabaseStorage implements IStorage {
       .where(eq(balanceTransactions.walletAddress, addr))
       .orderBy(desc(balanceTransactions.id))
       .limit(50);
+  }
+
+  async createPendingWithdrawal(walletAddress: string, amount: string): Promise<PendingWithdrawal> {
+    const addr = walletAddress.toLowerCase();
+    const [withdrawal] = await db.insert(pendingWithdrawals).values({
+      walletAddress: addr,
+      amount,
+    }).returning();
+    return withdrawal;
+  }
+
+  async getPendingWithdrawals(): Promise<PendingWithdrawal[]> {
+    return await db.select().from(pendingWithdrawals)
+      .where(eq(pendingWithdrawals.status, "pending"))
+      .orderBy(desc(pendingWithdrawals.id));
+  }
+
+  async completeWithdrawal(id: number, txHash: string): Promise<PendingWithdrawal | null> {
+    const [updated] = await db.update(pendingWithdrawals)
+      .set({ 
+        status: "completed", 
+        txHash,
+        processedAt: new Date()
+      })
+      .where(eq(pendingWithdrawals.id, id))
+      .returning();
+    return updated || null;
+  }
+
+  async cancelWithdrawal(id: number): Promise<PendingWithdrawal | null> {
+    // Get withdrawal first to refund
+    const [withdrawal] = await db.select().from(pendingWithdrawals).where(eq(pendingWithdrawals.id, id));
+    if (!withdrawal || withdrawal.status !== "pending") return null;
+    
+    // Refund balance
+    await this.creditBalance(withdrawal.walletAddress, withdrawal.amount, "refund", undefined, "withdrawal_cancelled");
+    
+    // Mark as cancelled
+    const [updated] = await db.update(pendingWithdrawals)
+      .set({ 
+        status: "cancelled",
+        processedAt: new Date()
+      })
+      .where(eq(pendingWithdrawals.id, id))
+      .returning();
+    return updated || null;
   }
 }
 
