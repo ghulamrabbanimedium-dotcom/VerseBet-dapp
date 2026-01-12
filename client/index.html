@@ -1157,6 +1157,11 @@
             }
             
             currentBet = null;
+            const actionBtn = document.getElementById('crashActionBtn');
+            if (actionBtn) {
+                actionBtn.innerText = "Wait for Next Round";
+                actionBtn.disabled = true;
+            }
         }
 
         function handleCrashAction() {
@@ -1191,13 +1196,6 @@
             } else if (gameState === 'playing' && currentBet) {
                 cashOut();
             }
-        }
-
-        function cashOut() { 
-            showToast("Cashed out at " + crashMultiplier.toFixed(2) + "x!", "win", 5000);
-            currentBet = null;
-            document.getElementById('crashActionBtn').innerText = "Wait for Next Round";
-            document.getElementById('crashActionBtn').disabled = true;
         }
 
         // Initialize Global Loop
