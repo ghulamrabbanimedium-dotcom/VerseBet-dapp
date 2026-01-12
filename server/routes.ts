@@ -974,5 +974,246 @@ export async function registerRoutes(
     }
   });
 
+  // ============ PRICE BET GAME ============
+  // Real-time BTC price from Binance
+  let currentBtcPrice = "0";
+  let btcPriceHistory: { time: number; price: string }[] = [];
+  const PRICE_HISTORY_LENGTH = 300; // 5 minutes of data at 1 second intervals
+  
+  // Price Bet round state
+  let priceBetState = {
+    roundId: 0,
+    status: "betting" as "betting" | "locked" | "settling" | "settled",
+    startPrice: "0",
+    currentPrice: "0",
+    lockAt: Date.now() + 30000,
+    settleAt: Date.now() + 330000, // 5:30 total (30s betting + 5min prediction)
+    countdown: 30,
+    upBets: 0,
+    downBets: 0,
+    upStake: "0",
+    downStake: "0",
+  };
+  
+  // Fetch BTC price from Binance REST API
+  async function fetchBtcPrice(): Promise<string> {
+    try {
+      const response = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+      const data = await response.json() as { price: string };
+      return data.price;
+    } catch (err) {
+      console.error("Failed to fetch BTC price:", err);
+      return currentBtcPrice || "0";
+    }
+  }
+  
+  // Start price feed
+  async function startPriceFeed() {
+    // Initial fetch
+    currentBtcPrice = await fetchBtcPrice();
+    priceBetState.currentPrice = currentBtcPrice;
+    
+    // Fetch every second for smooth chart
+    setInterval(async () => {
+      currentBtcPrice = await fetchBtcPrice();
+      priceBetState.currentPrice = currentBtcPrice;
+      
+      // Add to history
+      btcPriceHistory.push({ time: Date.now(), price: currentBtcPrice });
+      if (btcPriceHistory.length > PRICE_HISTORY_LENGTH) {
+        btcPriceHistory.shift();
+      }
+      
+      // Broadcast to clients
+      io.emit("btc_price", { price: currentBtcPrice, time: Date.now() });
+    }, 1000);
+  }
+  
+  // Initialize first price bet round
+  async function initPriceBetRound() {
+    const now = Date.now();
+    const lockAt = new Date(now + 30000); // 30s betting window
+    const settleAt = new Date(now + 330000); // 5:30 total
+    
+    const round = await storage.createPriceBetRound(lockAt, settleAt);
+    
+    priceBetState = {
+      roundId: round.id,
+      status: "betting",
+      startPrice: "0",
+      currentPrice: currentBtcPrice,
+      lockAt: lockAt.getTime(),
+      settleAt: settleAt.getTime(),
+      countdown: 30,
+      upBets: 0,
+      downBets: 0,
+      upStake: "0",
+      downStake: "0",
+    };
+    
+    console.log(`[PRICE BET] Round #${round.id} started, betting closes in 30s`);
+    io.emit("price_bet_state", priceBetState);
+  }
+  
+  // Price bet game loop
+  async function runPriceBetLoop() {
+    const now = Date.now();
+    
+    if (priceBetState.status === "betting") {
+      const remaining = Math.max(0, Math.floor((priceBetState.lockAt - now) / 1000));
+      priceBetState.countdown = remaining;
+      priceBetState.currentPrice = currentBtcPrice;
+      
+      if (remaining <= 0) {
+        // Lock betting and record start price
+        priceBetState.status = "locked";
+        priceBetState.startPrice = currentBtcPrice;
+        await storage.lockPriceBetRound(priceBetState.roundId, currentBtcPrice);
+        console.log(`[PRICE BET] Round #${priceBetState.roundId} locked at $${parseFloat(currentBtcPrice).toFixed(2)}`);
+      }
+    } else if (priceBetState.status === "locked") {
+      const remaining = Math.max(0, Math.floor((priceBetState.settleAt - now) / 1000));
+      priceBetState.countdown = remaining;
+      priceBetState.currentPrice = currentBtcPrice;
+      
+      if (remaining <= 0) {
+        // Settle round
+        priceBetState.status = "settling";
+        const settlePrice = currentBtcPrice;
+        const startPrice = parseFloat(priceBetState.startPrice);
+        const endPrice = parseFloat(settlePrice);
+        
+        // Handle tie case (prices equal) - treat as push, refund all bets
+        const isTie = Math.abs(endPrice - startPrice) < 0.01; // Within 1 cent tolerance
+        const winDirection = isTie ? "tie" : (endPrice > startPrice ? "up" : "down");
+        
+        await storage.settlePriceBetRound(priceBetState.roundId, settlePrice, winDirection);
+        
+        // Resolve all bets
+        const bets = await storage.getPriceBetsForRound(priceBetState.roundId);
+        for (const bet of bets) {
+          if (isTie) {
+            // Tie = refund stake
+            await storage.resolvePriceBet(bet.id, "push", bet.stake);
+            await storage.creditBalance(bet.walletAddress, bet.stake, "refund", undefined, "price_bet");
+          } else {
+            const isWinner = bet.direction === winDirection;
+            const payout = isWinner ? (BigInt(bet.stake) * BigInt(195) / BigInt(100)).toString() : "0";
+            
+            await storage.resolvePriceBet(bet.id, isWinner ? "win" : "lose", payout);
+            
+            if (isWinner) {
+              await storage.creditBalance(bet.walletAddress, payout, "win", undefined, "price_bet");
+            }
+          }
+        }
+        
+        console.log(`[PRICE BET] Round #${priceBetState.roundId} settled: $${startPrice.toFixed(2)} -> $${endPrice.toFixed(2)} (${winDirection}${isTie ? ' - all refunded' : ' wins'})`);
+        
+        priceBetState.status = "settled";
+        io.emit("price_bet_result", {
+          roundId: priceBetState.roundId,
+          startPrice: priceBetState.startPrice,
+          settlePrice: settlePrice,
+          winDirection: winDirection
+        });
+        
+        // Start new round after 3 seconds
+        setTimeout(async () => {
+          await initPriceBetRound();
+        }, 3000);
+      }
+    } else if (priceBetState.status === "settling" || priceBetState.status === "settled") {
+      // Keep emitting state during settling/settled phase
+      priceBetState.currentPrice = currentBtcPrice;
+    }
+    
+    io.emit("price_bet_state", priceBetState);
+  }
+  
+  // Start price bet system
+  startPriceFeed();
+  initPriceBetRound();
+  setInterval(runPriceBetLoop, 1000);
+  
+  // Price bet API endpoints
+  app.get("/api/price-bet/state", async (_req, res) => {
+    res.json({
+      ...priceBetState,
+      priceHistory: btcPriceHistory.slice(-60) // Last 60 seconds
+    });
+  });
+  
+  app.get("/api/price-bet/history", async (_req, res) => {
+    try {
+      const history = await storage.getRecentPriceBetHistory(10);
+      res.json(history);
+    } catch (err) {
+      res.status(500).json({ error: "Failed to get history" });
+    }
+  });
+  
+  app.post("/api/price-bet/bet", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        direction: z.enum(["up", "down"]),
+        stake: z.string()
+      });
+      
+      const { walletAddress, direction, stake } = schema.parse(req.body);
+      
+      // Check if betting is open
+      if (priceBetState.status !== "betting") {
+        return res.status(400).json({ error: "Betting is closed for this round" });
+      }
+      
+      // Check if user already bet this round
+      const existingBet = await storage.getUserPriceBetForRound(priceBetState.roundId, walletAddress);
+      if (existingBet) {
+        return res.status(400).json({ error: "Already placed a bet this round" });
+      }
+      
+      const stakeBigInt = BigInt(stake);
+      if (stakeBigInt <= BigInt(0)) {
+        return res.status(400).json({ error: "Invalid stake amount" });
+      }
+      
+      // Debit balance
+      const updated = await storage.debitBalance(walletAddress, stake, "bet", "price_bet");
+      if (!updated) {
+        return res.status(400).json({ error: "Insufficient balance" });
+      }
+      
+      // Place bet
+      const bet = await storage.placePriceBet(priceBetState.roundId, walletAddress, direction, stake);
+      
+      // Update local state
+      if (direction === "up") {
+        priceBetState.upBets++;
+        priceBetState.upStake = (BigInt(priceBetState.upStake) + stakeBigInt).toString();
+      } else {
+        priceBetState.downBets++;
+        priceBetState.downStake = (BigInt(priceBetState.downStake) + stakeBigInt).toString();
+      }
+      
+      io.emit("price_bet_state", priceBetState);
+      
+      res.json({
+        success: true,
+        balance: updated.balance,
+        bet: {
+          id: bet.id,
+          direction: bet.direction,
+          stake: bet.stake,
+          potentialWin: (BigInt(stake) * BigInt(195) / BigInt(100)).toString()
+        }
+      });
+    } catch (err) {
+      console.error("Price bet error:", err);
+      res.status(500).json({ error: "Failed to place bet" });
+    }
+  });
+
   return httpServer;
 }
