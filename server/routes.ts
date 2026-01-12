@@ -763,5 +763,216 @@ export async function registerRoutes(
     });
   });
 
+  // ============ LUCKY POT GAME SYSTEM ============
+  
+  const POT_ROUND_DURATION = 60; // 60 seconds per round
+  let potState = {
+    roundId: 0,
+    totalPot: "0",
+    countdown: POT_ROUND_DURATION,
+    status: "waiting", // waiting, drawing
+    participants: [] as { address: string; amount: string; chance: number }[],
+    serverSeedHash: "",
+    lastWinner: null as { address: string; amount: string; chance: string } | null
+  };
+
+  // Initialize or get active pot round
+  async function initPotRound() {
+    let round = await storage.getActivePotRound();
+    if (!round) {
+      const serverSeed = crypto.randomBytes(32).toString('hex');
+      const serverSeedHash = crypto.createHash('sha256').update(serverSeed).digest('hex');
+      round = await storage.createPotRound(serverSeed, serverSeedHash);
+    }
+    
+    potState.roundId = round.id;
+    potState.totalPot = round.totalPot;
+    potState.serverSeedHash = round.serverSeedHash || "";
+    potState.status = "waiting";
+    potState.countdown = POT_ROUND_DURATION;
+    
+    // Load existing entries
+    const entries = await storage.getPotEntries(round.id);
+    const totalBigInt = BigInt(round.totalPot || "0");
+    
+    potState.participants = entries.map(e => ({
+      address: e.walletAddress,
+      amount: e.amount,
+      chance: totalBigInt > BigInt(0) ? Number(BigInt(e.amount) * BigInt(10000) / totalBigInt) / 100 : 0
+    }));
+    
+    console.log(`[POT] Round #${round.id} initialized with ${entries.length} entries, pot: ${round.totalPot}`);
+  }
+
+  // Pot game loop
+  async function runPotLoop() {
+    await initPotRound();
+    
+    const potInterval = setInterval(async () => {
+      potState.countdown--;
+      
+      // Broadcast pot state every second
+      io.emit("pot_state", potState);
+      
+      if (potState.countdown <= 0) {
+        // Time to draw winner
+        potState.status = "drawing";
+        io.emit("pot_state", potState);
+        
+        if (potState.participants.length > 0 && BigInt(potState.totalPot) > BigInt(0)) {
+          // Get round data
+          const round = await storage.getActivePotRound();
+          if (round && round.serverSeed) {
+            // Weighted random selection based on contribution
+            const totalBigInt = BigInt(potState.totalPot);
+            const entries = await storage.getPotEntries(round.id);
+            
+            // Create deterministic random using server seed
+            const randomHash = crypto.createHash('sha256').update(round.serverSeed + round.id.toString()).digest('hex');
+            const randomBigInt = BigInt('0x' + randomHash.substring(0, 16));
+            const winningTicket = randomBigInt % totalBigInt;
+            
+            // Find winner by walking through cumulative amounts
+            let cumulative = BigInt(0);
+            let winner = entries[0];
+            for (const entry of entries) {
+              cumulative += BigInt(entry.amount);
+              if (winningTicket < cumulative) {
+                winner = entry;
+                break;
+              }
+            }
+            
+            // Calculate winner's chance
+            const winnerChance = (Number(BigInt(winner.amount) * BigInt(10000) / totalBigInt) / 100).toFixed(2);
+            
+            // Credit winner
+            await storage.creditBalance(winner.walletAddress, potState.totalPot, "win", undefined, "pot");
+            
+            // Complete round in DB
+            await storage.completePotRound(round.id, winner.walletAddress, potState.totalPot, winnerChance);
+            
+            potState.lastWinner = {
+              address: winner.walletAddress,
+              amount: potState.totalPot,
+              chance: winnerChance
+            };
+            
+            console.log(`[POT] Winner: ${winner.walletAddress} won ${potState.totalPot} with ${winnerChance}% chance`);
+            
+            // Broadcast winner
+            io.emit("pot_winner", potState.lastWinner);
+          }
+        }
+        
+        // Start new round after short delay
+        setTimeout(async () => {
+          const serverSeed = crypto.randomBytes(32).toString('hex');
+          const serverSeedHash = crypto.createHash('sha256').update(serverSeed).digest('hex');
+          const newRound = await storage.createPotRound(serverSeed, serverSeedHash);
+          
+          potState.roundId = newRound.id;
+          potState.totalPot = "0";
+          potState.participants = [];
+          potState.serverSeedHash = serverSeedHash;
+          potState.status = "waiting";
+          potState.countdown = POT_ROUND_DURATION;
+          
+          console.log(`[POT] New round #${newRound.id} started`);
+          io.emit("pot_state", potState);
+        }, 3000);
+      }
+    }, 1000);
+  }
+
+  // Start pot game loop
+  runPotLoop();
+
+  // Get current pot state
+  app.get("/api/pot/state", async (_req, res) => {
+    res.json(potState);
+  });
+
+  // Get recent pot winners (last 5 rounds)
+  app.get("/api/pot/winners", async (_req, res) => {
+    try {
+      const winners = await storage.getRecentPotWinners(5);
+      res.json(winners.map(w => ({
+        address: w.winnerAddress,
+        amount: w.winnerAmount,
+        chance: w.winnerChance,
+        totalPot: w.totalPot,
+        endedAt: w.endedAt
+      })));
+    } catch (err) {
+      console.error("Get pot winners error:", err);
+      res.status(500).json({ error: "Failed to get winners" });
+    }
+  });
+
+  // Join pot (place bet)
+  app.post("/api/pot/join", async (req, res) => {
+    try {
+      const schema = z.object({
+        walletAddress: z.string(),
+        amount: z.string(),
+      });
+      const { walletAddress, amount } = schema.parse(req.body);
+      
+      if (!ethers.isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      const amountBigInt = BigInt(amount);
+      if (amountBigInt <= BigInt(0)) {
+        return res.status(400).json({ error: "Invalid bet amount" });
+      }
+      
+      // Debit balance
+      const updated = await storage.debitBalance(walletAddress, amount, "bet", "pot");
+      if (!updated) {
+        return res.status(400).json({ error: "Insufficient balance" });
+      }
+      
+      // Add entry to current round
+      const entry = await storage.addPotEntry(potState.roundId, walletAddress, amount);
+      
+      // Update local state
+      potState.totalPot = (BigInt(potState.totalPot) + amountBigInt).toString();
+      const totalBigInt = BigInt(potState.totalPot);
+      
+      // Recalculate all chances
+      const entries = await storage.getPotEntries(potState.roundId);
+      potState.participants = entries.map(e => ({
+        address: e.walletAddress,
+        amount: e.amount,
+        chance: Number(BigInt(e.amount) * BigInt(10000) / totalBigInt) / 100
+      }));
+      
+      // Broadcast updated state
+      io.emit("pot_state", potState);
+      io.emit("pot_entry", {
+        address: walletAddress,
+        amount: amount,
+        totalPot: potState.totalPot
+      });
+      
+      res.json({
+        success: true,
+        balance: updated.balance,
+        entry: {
+          id: entry.id,
+          amount: entry.amount,
+          chance: Number(BigInt(amount) * BigInt(10000) / totalBigInt) / 100
+        },
+        totalPot: potState.totalPot,
+        participants: potState.participants.length
+      });
+    } catch (err) {
+      console.error("Join pot error:", err);
+      res.status(500).json({ error: "Failed to join pot" });
+    }
+  });
+
   return httpServer;
 }

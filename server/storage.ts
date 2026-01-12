@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal } from "@shared/schema";
-import { desc, eq, sql } from "drizzle-orm";
+import { greetings, type InsertGreeting, type Greeting, crashHistory, type CrashHistory, type InsertCrashHistory, userBalances, type UserBalance, balanceTransactions, type BalanceTransaction, type InsertBalanceTransaction, pendingWithdrawals, type PendingWithdrawal, potRounds, type PotRound, potEntries, type PotEntry } from "@shared/schema";
+import { desc, eq, sql, and } from "drizzle-orm";
 
 export interface IStorage {
   getGreetings(): Promise<Greeting[]>;
@@ -20,6 +20,14 @@ export interface IStorage {
   getPendingWithdrawals(): Promise<PendingWithdrawal[]>;
   completeWithdrawal(id: number, txHash: string): Promise<PendingWithdrawal | null>;
   cancelWithdrawal(id: number): Promise<PendingWithdrawal | null>;
+  
+  // Lucky Pot operations
+  getActivePotRound(): Promise<PotRound | null>;
+  createPotRound(serverSeed: string, serverSeedHash: string): Promise<PotRound>;
+  addPotEntry(roundId: number, walletAddress: string, amount: string): Promise<PotEntry>;
+  getPotEntries(roundId: number): Promise<PotEntry[]>;
+  completePotRound(roundId: number, winnerAddress: string, winnerAmount: string, winnerChance: string): Promise<PotRound | null>;
+  getRecentPotWinners(limit: number): Promise<PotRound[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -171,6 +179,72 @@ export class DatabaseStorage implements IStorage {
       .where(eq(pendingWithdrawals.id, id))
       .returning();
     return updated || null;
+  }
+
+  // Lucky Pot operations
+  async getActivePotRound(): Promise<PotRound | null> {
+    const [round] = await db.select().from(potRounds)
+      .where(eq(potRounds.status, "active"))
+      .orderBy(desc(potRounds.id))
+      .limit(1);
+    return round || null;
+  }
+
+  async createPotRound(serverSeed: string, serverSeedHash: string): Promise<PotRound> {
+    const [round] = await db.insert(potRounds).values({
+      status: "active",
+      totalPot: "0",
+      serverSeed,
+      serverSeedHash,
+    }).returning();
+    return round;
+  }
+
+  async addPotEntry(roundId: number, walletAddress: string, amount: string): Promise<PotEntry> {
+    const addr = walletAddress.toLowerCase();
+    
+    // Add entry
+    const [entry] = await db.insert(potEntries).values({
+      roundId,
+      walletAddress: addr,
+      amount,
+    }).returning();
+    
+    // Update total pot
+    await db.update(potRounds)
+      .set({ 
+        totalPot: sql`(CAST(${potRounds.totalPot} AS NUMERIC) + ${amount})::TEXT`
+      })
+      .where(eq(potRounds.id, roundId));
+    
+    return entry;
+  }
+
+  async getPotEntries(roundId: number): Promise<PotEntry[]> {
+    return await db.select().from(potEntries)
+      .where(eq(potEntries.roundId, roundId))
+      .orderBy(desc(potEntries.createdAt));
+  }
+
+  async completePotRound(roundId: number, winnerAddress: string, winnerAmount: string, winnerChance: string): Promise<PotRound | null> {
+    const [updated] = await db.update(potRounds)
+      .set({ 
+        status: "completed",
+        winnerAddress: winnerAddress.toLowerCase(),
+        winnerAmount,
+        winnerChance,
+        endedAt: new Date()
+      })
+      .where(eq(potRounds.id, roundId))
+      .returning();
+    return updated || null;
+  }
+
+  async getRecentPotWinners(limit: number): Promise<PotRound[]> {
+    return await db.select().from(potRounds)
+      .where(eq(potRounds.status, "completed"))
+      .orderBy(desc(potRounds.endedAt))
+      .limit(limit);
   }
 }
 

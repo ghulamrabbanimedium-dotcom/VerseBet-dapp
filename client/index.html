@@ -928,6 +928,257 @@
             font-size: 0.8rem;
             text-align: left;
         }
+        
+        /* Lucky Pot Styles */
+        .pot-display {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, rgba(0, 242, 255, 0.1), rgba(188, 19, 254, 0.1));
+            border-radius: 20px;
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .pot-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 242, 255, 0.1) 0%, transparent 70%);
+            animation: pot-glow 3s ease-in-out infinite;
+        }
+        @keyframes pot-glow {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+        .pot-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+        }
+        .pot-amount {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            font-weight: 900;
+            background: linear-gradient(90deg, #00f2ff, #bc13fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(0, 242, 255, 0.5);
+            position: relative;
+            z-index: 1;
+        }
+        .pot-countdown {
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 30px;
+            margin-top: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+        .pot-countdown.urgent {
+            color: #ff3366;
+            border-color: rgba(255, 51, 102, 0.5);
+            animation: pulse-urgent 0.5s ease-in-out infinite;
+        }
+        @keyframes pulse-urgent {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .pot-participants {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .pot-participants-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .pot-participants-header h4 {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+        .pot-participant {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .pot-participant:last-child {
+            border-bottom: none;
+        }
+        .pot-participant-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .pot-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        .pot-participant-address {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+        }
+        .pot-participant-amount {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: #00ff88;
+        }
+        .pot-participant-chance {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: var(--primary);
+            min-width: 60px;
+            text-align: right;
+        }
+        
+        .pot-bet-controls {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .pot-quick-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .pot-quick-btn {
+            flex: 1;
+            min-width: 50px;
+            padding: 12px 8px;
+            background: rgba(0, 242, 255, 0.1);
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            border-radius: 10px;
+            color: var(--primary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .pot-quick-btn:hover {
+            background: rgba(0, 242, 255, 0.2);
+            border-color: var(--primary);
+        }
+        .pot-join-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 14px;
+            color: black;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            min-height: 56px;
+        }
+        .pot-join-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 242, 255, 0.3);
+        }
+        .pot-join-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .pot-winners-feed {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .pot-winners-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .pot-winners-header h4 {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #ffd700;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #ff3366;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .pot-winner-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .pot-winner-item:last-child {
+            border-bottom: none;
+        }
+        .pot-winner-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .pot-winner-address {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+        }
+        .pot-winner-chance {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+        .pot-winner-prize {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: #ffd700;
+        }
+        
+        .pot-no-participants {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        
         .seed-box {
             background: rgba(0, 0, 0, 0.3);
             padding: 10px;
@@ -1116,30 +1367,61 @@
 
         <!-- Pot Room -->
         <div id="pot-room" class="page room">
-            <button class="btn-back" onclick="showPage('lobby')">← Back to Lobby</button>
+            <button class="btn-back" onclick="showPage('lobby')" data-testid="button-pot-back">← Back to Lobby</button>
             <div class="game-room-content">
                 <div class="room-header">
                     <h2>Lucky Pot</h2>
-                    <p style="color: #94a3b8">Enter the grand jackpot draw. Min: 1 | Max: 1,000,000 VERSE</p>
+                    <p style="color: #94a3b8">Win the entire pot! Your chance = your contribution</p>
                 </div>
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <span style="font-size: 5rem;">💎</span>
+                
+                <!-- Glowing Pot Display -->
+                <div class="pot-display" data-testid="pot-display">
+                    <div class="pot-label">Total Pot</div>
+                    <div class="pot-amount" id="potTotalAmount" data-testid="text-pot-amount">0 VERSE</div>
+                    <div class="pot-countdown" id="potCountdown" data-testid="text-pot-countdown">Draw in 60s</div>
                 </div>
-                <div class="bet-controls-grid" style="grid-template-columns: 1fr;">
-                    <div class="bet-amount-section">
-                        <div class="bet-amount-row">
-                            <input type="number" id="potBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount">
-                            <button class="amount-btn" onclick="adjustBetAmount('pot', 0.5)">1/2</button>
-                            <button class="amount-btn" onclick="adjustBetAmount('pot', 2)">2x</button>
-                        </div>
+                
+                <!-- Live Player List -->
+                <div class="pot-participants" data-testid="pot-participants">
+                    <div class="pot-participants-header">
+                        <h4>Players in Pot</h4>
+                        <span id="potPlayerCount" style="color: #94a3b8; font-size: 0.8rem;">0 players</span>
                     </div>
-                    <div class="bet-action-row">
-                        <button class="btn-place-bet" onclick="play('pot')">Enter Draw</button>
+                    <div id="potParticipantsList">
+                        <div class="pot-no-participants">No players yet. Be the first to join!</div>
                     </div>
                 </div>
+                
+                <!-- Betting UI -->
+                <div class="pot-bet-controls">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="number" id="potBetAmount" class="bet-input" value="100" min="1" max="1000000" placeholder="Bet Amount" data-testid="input-pot-amount" style="flex: 1;">
+                        <span style="color: var(--primary); font-family: 'Orbitron'; font-size: 0.8rem;">VERSE</span>
+                    </div>
+                    <div class="pot-quick-buttons">
+                        <button class="pot-quick-btn" onclick="adjustPotAmount(0.5)" data-testid="button-pot-half">0.5x</button>
+                        <button class="pot-quick-btn" onclick="adjustPotAmount(1)" data-testid="button-pot-1x">1x</button>
+                        <button class="pot-quick-btn" onclick="adjustPotAmount(5)" data-testid="button-pot-5x">5x</button>
+                        <button class="pot-quick-btn" onclick="adjustPotAmountDelta(-100)" data-testid="button-pot-minus">-</button>
+                        <button class="pot-quick-btn" onclick="adjustPotAmountDelta(100)" data-testid="button-pot-plus">+</button>
+                    </div>
+                    <button class="pot-join-btn" id="potJoinBtn" onclick="joinPot()" data-testid="button-join-pot">JOIN POT</button>
+                </div>
+                
+                <!-- Recent Winners Feed -->
+                <div class="pot-winners-feed" data-testid="pot-winners-feed">
+                    <div class="pot-winners-header">
+                        <div class="live-dot"></div>
+                        <h4>Recent Winners</h4>
+                    </div>
+                    <div id="potWinnersList">
+                        <div class="pot-no-participants">No recent winners yet</div>
+                    </div>
+                </div>
+                
                 <div class="fairness-section">
                     <strong>PROVABLY FAIR</strong>
-                    <p>Transaction Hash: <div id="potTxHash" class="seed-box">-</div></p>
+                    <p>Server Seed Hash: <div id="potServerSeedHash" class="seed-box">-</div></p>
                 </div>
             </div>
         </div>
@@ -1426,6 +1708,9 @@
         socket.on('crash_cashout', (data) => {
             updateBettorStatus(data.address, 'won', data.payout, data.multiplier);
         });
+        
+        // ============ LUCKY POT SOCKET HANDLERS (deferred until functions loaded) ============
+        // Note: Pot handlers are attached after pot functions are defined below
 
         const config = {
             verse: "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc",
@@ -2341,6 +2626,238 @@
                 input.style.boxShadow = '';
             }, 300);
         }
+        
+        // ============ LUCKY POT GAME FUNCTIONS ============
+        let potState = {
+            roundId: 0,
+            totalPot: "0",
+            countdown: 60,
+            status: "waiting",
+            participants: [],
+            serverSeedHash: "",
+            lastWinner: null
+        };
+        let potWinners = [];
+        
+        function formatAddress(addr) {
+            if (!addr) return "???";
+            return addr.substring(0, 6) + "..." + addr.substring(addr.length - 4);
+        }
+        
+        function formatVerse(weiStr) {
+            try {
+                const wei = BigInt(weiStr || "0");
+                const verse = Number(wei) / 1e18;
+                if (verse >= 1000000) return (verse / 1000000).toFixed(2) + "M";
+                if (verse >= 1000) return (verse / 1000).toFixed(2) + "K";
+                return verse.toFixed(2);
+            } catch {
+                return "0";
+            }
+        }
+        
+        function updatePotState(data) {
+            potState = data;
+            
+            // Update pot amount display
+            const potAmountEl = document.getElementById('potTotalAmount');
+            if (potAmountEl) {
+                potAmountEl.textContent = formatVerse(data.totalPot) + " VERSE";
+            }
+            
+            // Update countdown
+            const countdownEl = document.getElementById('potCountdown');
+            if (countdownEl) {
+                countdownEl.textContent = data.status === 'drawing' ? 'Drawing Winner...' : `Draw in ${data.countdown}s`;
+                countdownEl.classList.toggle('urgent', data.countdown <= 10 && data.status !== 'drawing');
+            }
+            
+            // Update player count
+            const playerCountEl = document.getElementById('potPlayerCount');
+            if (playerCountEl) {
+                playerCountEl.textContent = `${data.participants.length} player${data.participants.length !== 1 ? 's' : ''}`;
+            }
+            
+            // Update participants list
+            const participantsListEl = document.getElementById('potParticipantsList');
+            if (participantsListEl) {
+                if (data.participants.length === 0) {
+                    participantsListEl.innerHTML = '<div class="pot-no-participants">No players yet. Be the first to join!</div>';
+                } else {
+                    participantsListEl.innerHTML = data.participants.map(p => `
+                        <div class="pot-participant">
+                            <div class="pot-participant-info">
+                                <div class="pot-avatar">${p.address.substring(2, 4).toUpperCase()}</div>
+                                <span class="pot-participant-address">${formatAddress(p.address)}</span>
+                            </div>
+                            <span class="pot-participant-amount">${formatVerse(p.amount)} VERSE</span>
+                            <span class="pot-participant-chance">${p.chance.toFixed(2)}%</span>
+                        </div>
+                    `).join('');
+                }
+            }
+            
+            // Update server seed hash
+            const seedHashEl = document.getElementById('potServerSeedHash');
+            if (seedHashEl && data.serverSeedHash) {
+                seedHashEl.textContent = data.serverSeedHash.substring(0, 32) + '...';
+            }
+        }
+        
+        function showPotWinner(data) {
+            playSound('win');
+            showToast(`Winner: ${formatAddress(data.address)} won ${formatVerse(data.amount)} VERSE with ${data.chance}% chance!`, 'win');
+            
+            // Add to winners list
+            potWinners.unshift(data);
+            if (potWinners.length > 5) potWinners.pop();
+            updatePotWinnersList();
+        }
+        
+        function updatePotWinnersList() {
+            const winnersListEl = document.getElementById('potWinnersList');
+            if (!winnersListEl) return;
+            
+            if (potWinners.length === 0) {
+                winnersListEl.innerHTML = '<div class="pot-no-participants">No recent winners yet</div>';
+            } else {
+                winnersListEl.innerHTML = potWinners.map(w => `
+                    <div class="pot-winner-item">
+                        <div class="pot-winner-info">
+                            <span class="pot-winner-address">${formatAddress(w.address)}</span>
+                            <span class="pot-winner-chance">Won with ${w.chance}% chance</span>
+                        </div>
+                        <span class="pot-winner-prize">${formatVerse(w.amount)} VERSE</span>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function adjustPotAmount(multiplier) {
+            const input = document.getElementById('potBetAmount');
+            if (!input) return;
+            
+            let currentAmount = parseFloat(input.value) || 100;
+            let newAmount = currentAmount * multiplier;
+            newAmount = Math.max(1, Math.min(1000000, parseFloat(newAmount.toFixed(2))));
+            input.value = newAmount;
+            
+            // Visual feedback
+            input.style.borderColor = 'var(--primary)';
+            input.style.boxShadow = '0 0 15px rgba(0, 255, 255, 0.4)';
+            setTimeout(() => {
+                input.style.borderColor = '';
+                input.style.boxShadow = '';
+            }, 300);
+        }
+        
+        function adjustPotAmountDelta(delta) {
+            const input = document.getElementById('potBetAmount');
+            if (!input) return;
+            
+            let currentAmount = parseFloat(input.value) || 100;
+            let newAmount = currentAmount + delta;
+            newAmount = Math.max(1, Math.min(1000000, parseFloat(newAmount.toFixed(2))));
+            input.value = newAmount;
+            
+            // Visual feedback
+            input.style.borderColor = 'var(--primary)';
+            input.style.boxShadow = '0 0 15px rgba(0, 255, 255, 0.4)';
+            setTimeout(() => {
+                input.style.borderColor = '';
+                input.style.boxShadow = '';
+            }, 300);
+        }
+        
+        async function joinPot() {
+            if (!userWalletAddress) {
+                return showToast("Please connect wallet first!", "warning");
+            }
+            
+            const input = document.getElementById('potBetAmount');
+            const amount = parseFloat(input?.value || "100");
+            
+            if (isNaN(amount) || amount < 1 || amount > 1000000) {
+                return showToast("Bet amount must be between 1 and 1,000,000 VERSE", "warning");
+            }
+            
+            const amountWei = ethers.utils.parseUnits(amount.toString(), 18).toString();
+            
+            // Check site balance
+            if (BigInt(amountWei) > BigInt(siteBalanceWei)) {
+                return showToast("Insufficient site balance! Please deposit more VERSE.", "error");
+            }
+            
+            const joinBtn = document.getElementById('potJoinBtn');
+            if (joinBtn) {
+                joinBtn.disabled = true;
+                joinBtn.textContent = 'JOINING...';
+            }
+            
+            try {
+                const response = await fetch('/api/pot/join', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        walletAddress: userWalletAddress,
+                        amount: amountWei
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    playSound('bet');
+                    showToast(`Joined pot with ${amount} VERSE! Your chance: ${result.entry.chance.toFixed(2)}%`, 'success');
+                    
+                    // Update local balance
+                    siteBalanceWei = result.balance;
+                    updateBalanceDisplay();
+                } else {
+                    showToast(result.error || "Failed to join pot", "error");
+                }
+            } catch (err) {
+                console.error("Join pot error:", err);
+                showToast("Error joining pot. Please try again.", "error");
+            } finally {
+                if (joinBtn) {
+                    joinBtn.disabled = false;
+                    joinBtn.textContent = 'JOIN POT';
+                }
+            }
+        }
+        
+        // Load pot winners on page load
+        async function loadPotWinners() {
+            try {
+                const response = await fetch('/api/pot/winners');
+                const winners = await response.json();
+                potWinners = winners.map(w => ({
+                    address: w.address || w.winnerAddress,
+                    amount: w.amount || w.winnerAmount,
+                    chance: w.chance || w.winnerChance
+                }));
+                updatePotWinnersList();
+            } catch (err) {
+                console.error("Failed to load pot winners:", err);
+            }
+        }
+        
+        // Initialize pot game
+        loadPotWinners();
+        
+        // Attach pot socket handlers now that functions are defined
+        socket.on('pot_state', (data) => {
+            updatePotState(data);
+        });
+        
+        socket.on('pot_winner', (data) => {
+            showPotWinner(data);
+        });
+        
+        socket.on('pot_entry', (data) => {
+            // Entry broadcast handled by pot_state update
+        });
         
         function updateTargetDisplay(game) {
             if (game === 'crash') {
