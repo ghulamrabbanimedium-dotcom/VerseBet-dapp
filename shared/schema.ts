@@ -1,4 +1,4 @@
-import { pgTable, text, serial } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, numeric, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -29,3 +29,42 @@ export const insertCrashHistorySchema = createInsertSchema(crashHistory).pick({
 
 export type CrashHistory = typeof crashHistory.$inferSelect;
 export type InsertCrashHistory = z.infer<typeof insertCrashHistorySchema>;
+
+// User balances for internal wallet system
+export const userBalances = pgTable("user_balances", {
+  id: serial("id").primaryKey(),
+  walletAddress: text("wallet_address").notNull().unique(),
+  balance: text("balance").notNull().default("0"), // Store as string for large numbers
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertUserBalanceSchema = createInsertSchema(userBalances).pick({
+  walletAddress: true,
+  balance: true,
+});
+
+export type UserBalance = typeof userBalances.$inferSelect;
+export type InsertUserBalance = z.infer<typeof insertUserBalanceSchema>;
+
+// Balance transactions for audit trail
+export const balanceTransactions = pgTable("balance_transactions", {
+  id: serial("id").primaryKey(),
+  walletAddress: text("wallet_address").notNull(),
+  type: text("type").notNull(), // deposit, withdraw, bet, win
+  amount: text("amount").notNull(),
+  txHash: text("tx_hash"),
+  game: text("game"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertBalanceTransactionSchema = createInsertSchema(balanceTransactions).pick({
+  walletAddress: true,
+  type: true,
+  amount: true,
+  txHash: true,
+  game: true,
+});
+
+export type BalanceTransaction = typeof balanceTransactions.$inferSelect;
+export type InsertBalanceTransaction = z.infer<typeof insertBalanceTransactionSchema>;
