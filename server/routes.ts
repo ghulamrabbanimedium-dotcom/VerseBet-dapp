@@ -46,6 +46,26 @@ export async function registerRoutes(
   const history = await storage.getCrashHistory();
   gameState.history = history.map(h => ({ multiplier: h.multiplier, timestamp: h.timestamp }));
 
+  // Generate crash point using proper probability (house edge 3%)
+  // Formula: crashPoint = (1 - houseEdge) / random
+  // This creates exponential distribution:
+  // - 50% crash before 2x
+  // - 80% crash before 5x
+  // - 90% crash before 10x
+  // - ~3% instant bust at 1.0x
+  function generateCrashPoint(): number {
+    const houseEdge = 0.03; // 3% house edge
+    const random = Math.random();
+    
+    // Prevent division by zero and ensure minimum 1.0
+    if (random === 0) return 1.0;
+    
+    const crashPoint = (1 - houseEdge) / random;
+    
+    // Cap at 100x max, minimum 1.0
+    return Math.min(100, Math.max(1.0, crashPoint));
+  }
+  
   function startCrashLoop() {
     gameState.status = "waiting";
     gameState.countdown = 5;
@@ -57,7 +77,7 @@ export async function registerRoutes(
       if (gameState.countdown <= 0) {
         clearInterval(waitInterval);
         gameState.status = "playing";
-        const target = 1.05 + Math.random() * 9;
+        const target = generateCrashPoint();
         
         const gameInterval = setInterval(async () => {
           gameState.multiplier += 0.003 + (gameState.multiplier * 0.001);
