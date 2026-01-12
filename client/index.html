@@ -806,6 +806,110 @@
             font-size: 0.8rem;
             font-family: 'Orbitron';
         }
+        .history-badge.low { background: rgba(255, 51, 102, 0.2); color: #ff3366; }
+        .history-badge.high { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+
+        /* Collapsible History Section */
+        .history-collapsible {
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+        .history-collapsible-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+        }
+        .history-collapsible-header:hover {
+            background: rgba(0, 255, 255, 0.05);
+        }
+        .history-collapsible-header h4 {
+            margin: 0;
+            font-family: 'Orbitron';
+            font-size: 0.9rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .history-chevron {
+            transition: transform 0.3s;
+            color: #94a3b8;
+            font-size: 1.2rem;
+        }
+        .history-collapsible.open .history-chevron {
+            transform: rotate(180deg);
+        }
+        .history-collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .history-collapsible.open .history-collapsible-content {
+            max-height: 500px;
+        }
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 8px;
+            padding: 16px;
+        }
+        .history-grid-item {
+            text-align: center;
+            padding: 8px 4px;
+            border-radius: 10px;
+            font-family: 'Orbitron';
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: default;
+        }
+        .history-grid-item.low {
+            background: rgba(255, 51, 102, 0.15);
+            color: #ff3366;
+            border: 1px solid rgba(255, 51, 102, 0.3);
+        }
+        .history-grid-item.medium {
+            background: rgba(255, 170, 0, 0.15);
+            color: #ffaa00;
+            border: 1px solid rgba(255, 170, 0, 0.3);
+        }
+        .history-grid-item.high {
+            background: rgba(0, 255, 136, 0.15);
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+        .history-grid-item.jackpot {
+            background: linear-gradient(135deg, rgba(0, 242, 255, 0.2), rgba(188, 19, 254, 0.2));
+            color: var(--primary);
+            border: 1px solid rgba(0, 242, 255, 0.4);
+            animation: jackpot-glow 2s infinite alternate;
+        }
+        @keyframes jackpot-glow {
+            from { box-shadow: 0 0 5px rgba(0, 242, 255, 0.3); }
+            to { box-shadow: 0 0 15px rgba(188, 19, 254, 0.5); }
+        }
+        .history-loading {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+        }
+        @media (max-width: 480px) {
+            .history-grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 6px;
+                padding: 12px;
+            }
+            .history-grid-item {
+                padding: 6px 2px;
+                font-size: 0.65rem;
+            }
+        }
 
         /* Live Bettors Section */
         .live-bettors-section {
@@ -1940,6 +2044,22 @@
                 </div>
                 <div style="text-align: center;" id="crashHistory"></div>
 
+                <!-- Collapsible Last 50 Rounds -->
+                <div class="history-collapsible" id="historyCollapsible" data-testid="crash-history-collapsible">
+                    <div class="history-collapsible-header" onclick="toggleHistoryCollapsible()" data-testid="button-toggle-history">
+                        <h4>
+                            <span style="font-size: 1.2rem;">📊</span>
+                            Last 50 Rounds
+                        </h4>
+                        <span class="history-chevron">▼</span>
+                    </div>
+                    <div class="history-collapsible-content">
+                        <div id="historyGrid" class="history-grid">
+                            <div class="history-loading">Loading history...</div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Live Bettors Section -->
                 <div class="live-bettors-section">
                     <div class="live-bettors-header">
@@ -2426,6 +2546,11 @@
                     `<div class="history-badge ${parseFloat(h.multiplier) < 2 ? 'low' : 'high'}">${h.multiplier}x</div>`
                 ).join('');
             }
+            
+            // Refresh collapsible history if open
+            if (data.status === 'crashed') {
+                setTimeout(refreshCrashHistory, 500);
+            }
         });
         
         // Listen for other players' bets
@@ -2610,6 +2735,57 @@
             }
             if (soundEnabled) {
                 playSound('bet'); // Play a short sound to confirm
+            }
+        }
+
+        // ============ COLLAPSIBLE HISTORY FUNCTIONS ============
+        
+        function toggleHistoryCollapsible() {
+            const collapsible = document.getElementById('historyCollapsible');
+            if (collapsible) {
+                collapsible.classList.toggle('open');
+                if (collapsible.classList.contains('open')) {
+                    fetchCrashHistory();
+                }
+            }
+        }
+        
+        async function fetchCrashHistory() {
+            const historyGrid = document.getElementById('historyGrid');
+            if (!historyGrid) return;
+            
+            historyGrid.innerHTML = '<div class="history-loading">Loading history...</div>';
+            
+            try {
+                const res = await fetch('/api/crash/history');
+                const data = await res.json();
+                
+                if (!data || data.length === 0) {
+                    historyGrid.innerHTML = '<div class="history-loading">No history yet</div>';
+                    return;
+                }
+                
+                const first50 = data.slice(0, 50);
+                historyGrid.innerHTML = first50.map(entry => {
+                    const mult = parseFloat(entry.multiplier);
+                    let colorClass = 'low';
+                    if (mult >= 10) colorClass = 'jackpot';
+                    else if (mult >= 3) colorClass = 'high';
+                    else if (mult >= 1.5) colorClass = 'medium';
+                    
+                    return `<div class="history-grid-item ${colorClass}" title="Game #${entry.id}">${mult.toFixed(2)}x</div>`;
+                }).join('');
+            } catch (e) {
+                console.error('Failed to fetch crash history:', e);
+                historyGrid.innerHTML = '<div class="history-loading">Failed to load history</div>';
+            }
+        }
+        
+        // Fetch history on page load for crash room
+        function refreshCrashHistory() {
+            const collapsible = document.getElementById('historyCollapsible');
+            if (collapsible && collapsible.classList.contains('open')) {
+                fetchCrashHistory();
             }
         }
         
