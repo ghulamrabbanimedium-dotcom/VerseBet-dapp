@@ -995,14 +995,21 @@ export async function registerRoutes(
     downStake: "0",
   };
   
-  // Fetch BTC price from Binance REST API
+  // Fetch BTC price from CoinGecko API (Binance blocked in some regions)
+  // CoinGecko free tier: 10-30 requests/minute, so we cache aggressively
   async function fetchBtcPrice(): Promise<string> {
     try {
-      const response = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
-      const data = await response.json() as { price: string };
-      return data.price;
+      const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+      if (!response.ok) {
+        return currentBtcPrice || "0";
+      }
+      const data = await response.json() as { bitcoin?: { usd?: number } };
+      if (data.bitcoin?.usd) {
+        return data.bitcoin.usd.toString();
+      }
+      return currentBtcPrice || "0";
     } catch (err) {
-      console.error("Failed to fetch BTC price:", err);
+      // Silent fail - use cached price
       return currentBtcPrice || "0";
     }
   }
@@ -1012,11 +1019,15 @@ export async function registerRoutes(
     // Initial fetch
     currentBtcPrice = await fetchBtcPrice();
     priceBetState.currentPrice = currentBtcPrice;
+    console.log(`[PRICE BET] Initial BTC price: $${currentBtcPrice}`);
     
-    // Fetch every second for smooth chart
+    // Fetch every 5 seconds to respect CoinGecko rate limits
     setInterval(async () => {
-      currentBtcPrice = await fetchBtcPrice();
-      priceBetState.currentPrice = currentBtcPrice;
+      const newPrice = await fetchBtcPrice();
+      if (newPrice && newPrice !== "0") {
+        currentBtcPrice = newPrice;
+        priceBetState.currentPrice = currentBtcPrice;
+      }
       
       // Add to history
       btcPriceHistory.push({ time: Date.now(), price: currentBtcPrice });
@@ -1026,14 +1037,14 @@ export async function registerRoutes(
       
       // Broadcast to clients
       io.emit("btc_price", { price: currentBtcPrice, time: Date.now() });
-    }, 1000);
+    }, 5000); // Every 5 seconds to stay within rate limits
   }
   
   // Initialize first price bet round
   async function initPriceBetRound() {
     const now = Date.now();
-    const lockAt = new Date(now + 30000); // 30s betting window
-    const settleAt = new Date(now + 330000); // 5:30 total
+    const lockAt = new Date(now + 15000); // 15s betting window (fast rounds like pro casinos)
+    const settleAt = new Date(now + 75000); // 1:15 total (15s bet + 60s wait)
     
     const round = await storage.createPriceBetRound(lockAt, settleAt);
     
@@ -1044,14 +1055,14 @@ export async function registerRoutes(
       currentPrice: currentBtcPrice,
       lockAt: lockAt.getTime(),
       settleAt: settleAt.getTime(),
-      countdown: 30,
+      countdown: 15,
       upBets: 0,
       downBets: 0,
       upStake: "0",
       downStake: "0",
     };
     
-    console.log(`[PRICE BET] Round #${round.id} started, betting closes in 30s`);
+    console.log(`[PRICE BET] Round #${round.id} started, betting closes in 15s`);
     io.emit("price_bet_state", priceBetState);
   }
   
@@ -1065,11 +1076,18 @@ export async function registerRoutes(
       priceBetState.currentPrice = currentBtcPrice;
       
       if (remaining <= 0) {
-        // Lock betting and record start price
-        priceBetState.status = "locked";
-        priceBetState.startPrice = currentBtcPrice;
-        await storage.lockPriceBetRound(priceBetState.roundId, currentBtcPrice);
-        console.log(`[PRICE BET] Round #${priceBetState.roundId} locked at $${parseFloat(currentBtcPrice).toFixed(2)}`);
+        // Lock betting only if we have a valid price from Binance
+        if (!currentBtcPrice || currentBtcPrice === "0" || isNaN(parseFloat(currentBtcPrice))) {
+          // No valid price - extend countdown by 1 second and retry
+          priceBetState.lockAt = Date.now() + 1000;
+          priceBetState.settleAt = priceBetState.settleAt + 1000;
+          console.log(`[PRICE BET] Waiting for valid BTC price...`);
+        } else {
+          priceBetState.status = "locked";
+          priceBetState.startPrice = currentBtcPrice;
+          await storage.lockPriceBetRound(priceBetState.roundId, currentBtcPrice);
+          console.log(`[PRICE BET] Round #${priceBetState.roundId} locked at $${parseFloat(currentBtcPrice).toFixed(2)}`);
+        }
       }
     } else if (priceBetState.status === "locked") {
       const remaining = Math.max(0, Math.floor((priceBetState.settleAt - now) / 1000));
