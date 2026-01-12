@@ -6,9 +6,16 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { ethers } from "ethers";
 
-// Vault contract address - UPDATE THIS after deploying VerseVault.sol
-const VAULT_ADDRESS = "0x0000000000000000000000000000000000000000";
+// Vault contract address on Polygon
+const VAULT_ADDRESS = "0xb737E5048928CC0d749b6AD3142C43FC9eC9Da02";
 const VERSE_TOKEN = "0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc";
+const POLYGON_RPC = "https://polygon-rpc.com";
+
+// Vault ABI for withdraw function
+const VAULT_ABI = [
+  "function withdraw(address to, uint256 amount) external",
+  "function getVaultBalance() external view returns (uint256)"
+];
 
 // Active bets tracking for crash game
 const activeBets = new Map<string, { amount: string; targetMultiplier: number }>();
@@ -269,19 +276,41 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
-      // Debit balance
+      // Check if VAULT_PRIVATE_KEY is set
+      const vaultPrivateKey = process.env.VAULT_PRIVATE_KEY;
+      if (!vaultPrivateKey) {
+        return res.status(500).json({ error: "Withdrawal system not configured. Contact admin." });
+      }
+      
+      // Debit balance first
       const updated = await storage.debitBalance(walletAddress, amount, "withdraw");
       if (!updated) {
         return res.status(400).json({ error: "Insufficient balance" });
       }
       
-      // In production, this would trigger the vault contract withdrawal
-      // For now, return success and the user's new balance
-      res.json({ 
-        success: true, 
-        balance: updated.balance,
-        message: "Withdrawal queued. Please wait for processing."
-      });
+      try {
+        // Call vault contract to send tokens to user
+        const provider = new ethers.JsonRpcProvider(POLYGON_RPC);
+        const wallet = new ethers.Wallet(vaultPrivateKey, provider);
+        const vaultContract = new ethers.Contract(VAULT_ADDRESS, VAULT_ABI, wallet);
+        
+        console.log(`Processing withdrawal: ${amount} to ${walletAddress}`);
+        const tx = await vaultContract.withdraw(walletAddress, amount);
+        await tx.wait();
+        console.log(`Withdrawal successful: ${tx.hash}`);
+        
+        res.json({ 
+          success: true, 
+          balance: updated.balance,
+          txHash: tx.hash,
+          message: "Withdrawal complete! Tokens sent to your wallet."
+        });
+      } catch (txErr: any) {
+        // If blockchain tx fails, refund the balance
+        console.error("Blockchain withdrawal failed:", txErr);
+        await storage.creditBalance(walletAddress, amount, "refund", undefined, "withdraw_failed");
+        res.status(500).json({ error: "Withdrawal failed. Balance refunded." });
+      }
     } catch (err) {
       console.error("Withdraw error:", err);
       res.status(500).json({ error: "Failed to process withdrawal" });
