@@ -14,7 +14,8 @@ const metadata = {
   name: 'VerseBet',
   description: 'Elite Crypto Casino on Polygon',
   url: CANONICAL_URL,
-  icons: ['https://avatars.githubusercontent.com/u/37784886']
+  icons: ['https://avatars.githubusercontent.com/u/37784886'],
+  verifyId: '5d831ec9e37d9aca512a614cebc15bb8'
 };
 
 const themeVariables = {
@@ -22,7 +23,8 @@ const themeVariables = {
   '--w3m-color-mix': '#8b5cf6',
   '--w3m-color-mix-strength': 20,
   '--w3m-border-radius-master': '2px',
-  '--w3m-font-family': 'Orbitron, Inter, sans-serif'
+  '--w3m-font-family': 'Orbitron, Inter, sans-serif',
+  '--w3m-z-index': 99999
 };
 
 async function initModal() {
