@@ -3,12 +3,13 @@ import { EthersAdapter } from '@reown/appkit-adapter-ethers';
 import { polygon } from '@reown/appkit/networks';
 
 let modal = null;
-let projectId = '';
+let isInitializing = false;
+let initPromise = null;
 
 const metadata = {
   name: 'VerseBet',
   description: 'Elite Crypto Casino on Polygon',
-  url: window.location.origin,
+  url: typeof window !== 'undefined' ? window.location.origin : 'https://versebet.app',
   icons: ['https://avatars.githubusercontent.com/u/37784886']
 };
 
@@ -21,41 +22,72 @@ const themeVariables = {
 };
 
 async function initModal() {
-  if (modal) return modal;
-  
-  try {
-    const response = await fetch('/api/config');
-    const config = await response.json();
-    projectId = config.reownProjectId;
-    
-    // Fallback project ID for testing if environment variable is missing
-    const finalProjectId = projectId || '5d831ec9e37d9aca512a614cebc15bb8';
-    console.log("Initializing AppKit with Project ID:", finalProjectId);
-    
-    modal = createAppKit({
-      adapters: [new EthersAdapter()],
-      networks: [polygon],
-      defaultNetwork: polygon,
-      metadata,
-      projectId: finalProjectId,
-      allowUnsupportedChain: true,
-      themeMode: 'dark',
-      themeVariables,
-      features: {
-        analytics: true,
-        email: false,
-        socials: false,
-        onramp: false,
-        swaps: false
-      }
-    });
-    
+  // Return existing modal if already initialized
+  if (modal) {
+    console.log("AppKit already initialized, returning existing modal");
     return modal;
-  } catch (e) {
-    console.error('Failed to initialize AppKit:', e);
-    return null;
   }
+  
+  // If initialization is in progress, wait for it
+  if (isInitializing && initPromise) {
+    console.log("AppKit initialization in progress, waiting...");
+    return initPromise;
+  }
+  
+  isInitializing = true;
+  
+  initPromise = (async () => {
+    try {
+      // Fetch project ID from server
+      let projectId = '5d831ec9e37d9aca512a614cebc15bb8'; // Default fallback
+      
+      try {
+        const response = await fetch('/api/config');
+        if (response.ok) {
+          const config = await response.json();
+          if (config.reownProjectId) {
+            projectId = config.reownProjectId;
+          }
+        }
+      } catch (fetchError) {
+        console.warn("Could not fetch config, using default project ID");
+      }
+      
+      console.log("Initializing AppKit with Project ID:", projectId);
+      
+      modal = createAppKit({
+        adapters: [new EthersAdapter()],
+        networks: [polygon],
+        defaultNetwork: polygon,
+        metadata,
+        projectId,
+        allowUnsupportedChain: true,
+        themeMode: 'dark',
+        themeVariables,
+        features: {
+          analytics: true,
+          email: false,
+          socials: false,
+          onramp: false,
+          swaps: false
+        }
+      });
+      
+      console.log("AppKit modal created successfully");
+      return modal;
+    } catch (e) {
+      console.error('Failed to initialize AppKit:', e);
+      isInitializing = false;
+      initPromise = null;
+      return null;
+    }
+  })();
+  
+  return initPromise;
 }
 
-export { initModal, polygon };
-export { modal };
+function getModal() {
+  return modal;
+}
+
+export { initModal, getModal, polygon };

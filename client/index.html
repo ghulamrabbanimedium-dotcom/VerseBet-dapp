@@ -1923,7 +1923,7 @@
             <button id="depositBtn" class="btn-connect btn-sm" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88; padding: 6px 10px; font-size: 0.6rem;" onclick="showDepositModal()">+</button>
             <button id="withdrawBtn" class="btn-connect btn-sm" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366; padding: 6px 10px; font-size: 0.6rem;" onclick="showWithdrawModal()">-</button>
             <button id="soundToggle" class="btn-connect btn-sm" style="padding: 6px 10px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
-            <button class="btn-connect" id="connectBtn" onclick="connect()" style="padding: 6px 12px; font-size: 0.65rem;">Connect</button>
+            <button class="btn-connect" id="connectBtn" onclick="console.log('Button onclick triggered'); connect();" style="padding: 6px 12px; font-size: 0.65rem; position: relative; z-index: 9999;">Connect</button>
         </div>
     </nav>
 
@@ -2859,17 +2859,31 @@
         }
 
         async function initAppKit() {
-            if (appKitModal) return;
+            if (appKitModal) {
+                console.log("AppKit already initialized in page");
+                return appKitModal;
+            }
+            
+            console.log("Starting AppKit initialization...");
             
             try {
-                // Use a direct path for the module
                 const module = await import('./src/walletConfig.js');
-                const initModal = module.initModal;
-                appKitModal = await initModal();
+                
+                // Check if modal already exists in module (from previous init)
+                if (module.getModal && module.getModal()) {
+                    appKitModal = module.getModal();
+                    console.log("Using existing AppKit modal from module");
+                } else if (module.initModal) {
+                    appKitModal = await module.initModal();
+                    console.log("AppKit modal initialized:", !!appKitModal);
+                } else {
+                    console.error("initModal function not found in module");
+                    return null;
+                }
                 
                 if (!appKitModal) {
-                    console.warn("AppKit not initialized");
-                    return;
+                    console.error("AppKit modal is null after initialization");
+                    return null;
                 }
                 
                 // Subscribe to state changes for address updates
@@ -2958,6 +2972,12 @@
 
         async function connect() {
             console.log("Connect button clicked!");
+            const btn = document.getElementById('connectBtn');
+            const originalText = btn.innerText;
+            
+            // Show loading state
+            btn.innerText = "Loading...";
+            btn.disabled = true;
             
             try {
                 if (!appKitModal) {
@@ -2967,13 +2987,19 @@
                 
                 if (!appKitModal) {
                     console.error("AppKit modal not initialized after initAppKit()");
-                    showToast("Wallet modal failed to load. Please refresh.", "error");
+                    showToast("Wallet service unavailable. Please refresh the page.", "error");
+                    btn.innerText = originalText;
+                    btn.disabled = false;
                     return;
                 }
                 
                 // Check if already connected
                 const currentAddress = appKitModal.getAddress();
                 console.log("Current address:", currentAddress);
+                
+                // Restore button state before opening modal
+                btn.innerText = originalText;
+                btn.disabled = false;
                 
                 if (currentAddress) {
                     // Already connected, open account view
@@ -2986,7 +3012,9 @@
                 }
             } catch (e) {
                 console.error("Connection failed:", e);
-                showToast("Connection failed: " + e.message, "error");
+                showToast("Connection failed: " + (e.message || "Unknown error"), "error");
+                btn.innerText = originalText;
+                btn.disabled = false;
             }
         }
 
@@ -4347,7 +4375,16 @@
         // ========== END DICE ROLL GAME ==========
         
         // Add event listener for stake input
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Initialize AppKit early on page load
+            console.log("Page loaded, initializing AppKit...");
+            try {
+                await initAppKit();
+                console.log("AppKit initialized on page load");
+            } catch (e) {
+                console.error("Failed to initialize AppKit on page load:", e);
+            }
+            
             const stakeInput = document.getElementById('priceBetAmount');
             if (stakeInput) {
                 stakeInput.addEventListener('input', updatePricePotentialWin);
