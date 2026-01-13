@@ -7,12 +7,12 @@ let isInitializing = false;
 let initPromise = null;
 
 // Force canonical URL for Reown domain verification
-const CANONICAL_URL = 'web-canvas--rabbani231ghula.replit.app';
+const CANONICAL_URL = 'versebet.live';
 
 const metadata = {
   name: 'VerseBet',
   description: 'Elite Crypto Casino on Polygon',
-  url: window.location.origin.includes('replit.dev') ? window.location.origin : CANONICAL_URL,
+  url: window.location.origin.includes('replit.dev') ? window.location.origin : (window.location.origin.includes('versebet.live') ? 'https://versebet.live' : 'https://web-canvas--rabbani231ghula.replit.app'),
   icons: ['https://avatars.githubusercontent.com/u/37784886'],
   verifyId: '5d831ec9e37d9aca512a614cebc15bb8'
 };
