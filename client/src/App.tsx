@@ -1,22 +1,13 @@
-import '@rainbow-me/rainbowkit/styles.css';
-import { getDefaultConfig, RainbowKitProvider, ConnectButton, darkTheme } from '@rainbow-me/rainbowkit';
-import { WagmiProvider } from 'wagmi';
-import { polygon } from 'wagmi/chains';
-import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { Switch, Route, Link, useLocation } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useEffect, useState } from "react";
+import { initModal } from "./walletConfig";
 import CrashGame from "@/pages/CrashGame";
 import NotFound from "@/pages/not-found";
 import { Rocket, Dices, TrendingUp, Coins } from "lucide-react";
-
-const config = getDefaultConfig({
-  appName: 'VerseBet',
-  projectId: '5d831ec9e37d9aca512a614cebc15bb8',
-  chains: [polygon],
-});
-
-const queryClient = new QueryClient();
 
 const games = [
   { path: "/", name: "Crash Pro", icon: Rocket },
@@ -24,6 +15,14 @@ const games = [
   { path: "/price", name: "Price Bet", icon: TrendingUp },
   { path: "/pot", name: "Lucky Pot", icon: Coins },
 ];
+
+function WalletButton() {
+  return (
+    <div className="flex items-center gap-2">
+      <appkit-button />
+    </div>
+  );
+}
 
 function NavBar() {
   const [location] = useLocation();
@@ -61,7 +60,7 @@ function NavBar() {
           </div>
         </div>
         
-        <ConnectButton />
+        <WalletButton />
       </div>
       
       <div className="md:hidden flex items-center justify-around py-2 border-t border-white/5">
@@ -108,24 +107,28 @@ function ComingSoon({ name }: { name: string }) {
   );
 }
 
-export default function App() {
+function App() {
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  useEffect(() => {
+    initModal().then(() => setIsInitialized(true));
+  }, []);
+
   return (
-    <WagmiProvider config={config}>
-      <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={darkTheme({ accentColor: '#00f2ff' })}>
-          <TooltipProvider>
-            <div className="min-h-screen">
-              <NavBar />
-              <main className="pt-28 md:pt-20 pb-8 px-4">
-                <div className="max-w-7xl mx-auto">
-                  <Router />
-                </div>
-              </main>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <div className="min-h-screen">
+          <NavBar />
+          <main className="pt-28 md:pt-20 pb-8 px-4">
+            <div className="max-w-7xl mx-auto">
+              <Router />
             </div>
-            <Toaster />
-          </TooltipProvider>
-        </RainbowKitProvider>
-      </QueryClientProvider>
-    </WagmiProvider>
+          </main>
+        </div>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 }
+
+export default App;

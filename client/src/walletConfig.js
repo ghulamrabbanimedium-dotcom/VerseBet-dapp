@@ -1,155 +1,93 @@
-import { createConfig, http, connect, disconnect, getAccount, watchAccount, reconnect } from '@wagmi/core';
-import { polygon } from '@wagmi/core/chains';
-import { injected, walletConnect } from '@wagmi/connectors';
-
-const projectId = '5d831ec9e37d9aca512a614cebc15bb8';
-
-const wagmiConfig = createConfig({
-  chains: [polygon],
-  connectors: [
-    injected(),
-    walletConnect({ 
-      projectId,
-      metadata: {
-        name: 'VerseBet',
-        description: 'Elite Crypto Casino on Polygon',
-        url: window.location.origin,
-        icons: ['https://avatars.githubusercontent.com/u/37784886']
-      },
-      showQrModal: true
-    }),
-  ],
-  transports: {
-    [polygon.id]: http('https://polygon-rpc.com'),
-  },
-});
+import { createAppKit } from '@reown/appkit';
+import { EthersAdapter } from '@reown/appkit-adapter-ethers';
+import { polygon } from '@reown/appkit/networks';
 
 let modal = null;
-let stateCallbacks = [];
-let accountCallbacks = [];
+let isInitializing = false;
+let initPromise = null;
+
+const metadata = {
+  name: 'VerseBet',
+  description: 'Elite Crypto Casino on Polygon',
+  url: window.location.origin,
+  icons: ['https://avatars.githubusercontent.com/u/37784886']
+};
+
+const themeVariables = {
+  '--w3m-accent': '#00f2ff',
+  '--w3m-color-mix': '#8b5cf6',
+  '--w3m-color-mix-strength': 20,
+  '--w3m-border-radius-master': '2px',
+  '--w3m-font-family': 'Orbitron, Inter, sans-serif',
+  '--w3m-z-index': 99999
+};
 
 async function initModal() {
   if (modal) {
-    console.log("Wallet already initialized, returning existing modal");
+    console.log("AppKit already initialized, returning existing modal");
     return modal;
   }
   
-  try {
-    await reconnect(wagmiConfig);
-    console.log("Wagmi reconnect completed");
-  } catch (e) {
-    console.warn("Reconnect failed (probably no previous session):", e);
+  if (isInitializing && initPromise) {
+    console.log("AppKit initialization in progress, waiting...");
+    return initPromise;
   }
   
-  watchAccount(wagmiConfig, {
-    onChange: (account) => {
-      console.log("Wagmi account changed:", account);
-      accountCallbacks.forEach(cb => {
-        try {
-          cb({
-            address: account.address,
-            isConnected: account.isConnected,
-            status: account.status,
-            allAccounts: []
-          });
-        } catch (e) {
-          console.error("Account callback error:", e);
-        }
-      });
-    }
-  });
+  isInitializing = true;
   
-  modal = {
-    open: async (options) => {
-      const account = getAccount(wagmiConfig);
-      
-      if (options?.view === 'Account' && account.isConnected) {
-        const shouldDisconnect = confirm("You are connected as " + account.address.substring(0, 6) + "..." + account.address.substring(38) + "\n\nDo you want to disconnect?");
-        if (shouldDisconnect) {
-          await disconnect(wagmiConfig);
-        }
-        return;
-      }
+  initPromise = (async () => {
+    try {
+      let projectId = '5d831ec9e37d9aca512a614cebc15bb8';
       
       try {
-        const connectorToUse = wagmiConfig.connectors.find(c => c.name === 'MetaMask') || wagmiConfig.connectors[0];
-        
-        const result = await connect(wagmiConfig, { 
-          connector: connectorToUse
-        });
-        
-        stateCallbacks.forEach(cb => {
-          try { cb({ open: false }); } catch (e) {}
-        });
-        
-        return result;
-      } catch (e) {
-        console.error('Connection failed:', e);
-        stateCallbacks.forEach(cb => {
-          try { cb({ open: false }); } catch (e2) {}
-        });
-        throw e;
-      }
-    },
-    
-    disconnect: async () => {
-      await disconnect(wagmiConfig);
-    },
-    
-    getAddress: () => {
-      const account = getAccount(wagmiConfig);
-      return account.address || null;
-    },
-    
-    getIsConnected: () => {
-      const account = getAccount(wagmiConfig);
-      return account.isConnected;
-    },
-    
-    getWalletProvider: async () => {
-      const account = getAccount(wagmiConfig);
-      if (account.connector) {
-        try {
-          return await account.connector.getProvider();
-        } catch (e) {
-          console.warn("Could not get provider:", e);
+        const response = await fetch('/api/config');
+        if (response.ok) {
+          const config = await response.json();
+          if (config.reownProjectId) {
+            projectId = config.reownProjectId;
+          }
         }
+      } catch (fetchError) {
+        console.warn("Could not fetch config, using default project ID");
       }
+      
+      console.log("Initializing AppKit with Project ID:", projectId);
+      
+      modal = createAppKit({
+        adapters: [new EthersAdapter()],
+        networks: [polygon],
+        defaultNetwork: polygon,
+        metadata,
+        projectId,
+        allowUnsupportedChain: true,
+        themeMode: 'dark',
+        themeVariables,
+        enableWalletConnect: true,
+        enableInjected: true,
+        features: {
+          analytics: true,
+          email: false,
+          socials: false,
+          onramp: false,
+          swaps: false
+        }
+      });
+      
+      console.log("AppKit modal created successfully");
+      return modal;
+    } catch (e) {
+      console.error('Failed to initialize AppKit:', e);
+      isInitializing = false;
+      initPromise = null;
       return null;
-    },
-    
-    subscribeState: (callback) => {
-      stateCallbacks.push(callback);
-      return () => {
-        stateCallbacks = stateCallbacks.filter(cb => cb !== callback);
-      };
-    },
-    
-    subscribeAccount: (callback) => {
-      accountCallbacks.push(callback);
-      const account = getAccount(wagmiConfig);
-      if (account.address) {
-        setTimeout(() => {
-          callback({
-            address: account.address,
-            isConnected: account.isConnected,
-            status: account.status,
-            allAccounts: []
-          });
-        }, 100);
-      }
-      return () => {
-        accountCallbacks = accountCallbacks.filter(cb => cb !== callback);
-      };
     }
-  };
+  })();
   
-  console.log("Wagmi wallet modal created successfully");
-  return modal;
+  return initPromise;
 }
 
 function getModal() {
   return modal;
 }
 
-export { initModal, getModal, polygon, wagmiConfig };
+export { initModal, getModal, polygon };
