@@ -1,15 +1,22 @@
-import { Switch, Route, Link, useLocation } from "wouter";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { WagmiProvider } from 'wagmi';
-import { RainbowKitProvider, ConnectButton, darkTheme } from '@rainbow-me/rainbowkit';
 import '@rainbow-me/rainbowkit/styles.css';
-import { config } from './lib/wagmi';
+import { getDefaultConfig, RainbowKitProvider, ConnectButton, darkTheme } from '@rainbow-me/rainbowkit';
+import { WagmiProvider } from 'wagmi';
+import { polygon } from 'wagmi/chains';
+import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
+import { Switch, Route, Link, useLocation } from "wouter";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import CrashGame from "@/pages/CrashGame";
 import NotFound from "@/pages/not-found";
 import { Rocket, Dices, TrendingUp, Coins } from "lucide-react";
+
+const config = getDefaultConfig({
+  appName: 'VerseBet',
+  projectId: '5d831ec9e37d9aca512a614cebc15bb8',
+  chains: [polygon],
+});
+
+const queryClient = new QueryClient();
 
 const games = [
   { path: "/", name: "Crash Pro", icon: Rocket },
@@ -17,19 +24,6 @@ const games = [
   { path: "/price", name: "Price Bet", icon: TrendingUp },
   { path: "/pot", name: "Lucky Pot", icon: Coins },
 ];
-
-function WalletButton() {
-  return (
-    <ConnectButton 
-      chainStatus="icon"
-      showBalance={false}
-      accountStatus={{
-        smallScreen: 'avatar',
-        largeScreen: 'full',
-      }}
-    />
-  );
-}
 
 function NavBar() {
   const [location] = useLocation();
@@ -67,7 +61,7 @@ function NavBar() {
           </div>
         </div>
         
-        <WalletButton />
+        <ConnectButton />
       </div>
       
       <div className="md:hidden flex items-center justify-around py-2 border-t border-white/5">
@@ -114,17 +108,11 @@ function ComingSoon({ name }: { name: string }) {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider 
-          theme={darkTheme({
-            accentColor: '#00f2ff',
-            accentColorForeground: 'black',
-            borderRadius: 'medium',
-          })}
-        >
+        <RainbowKitProvider theme={darkTheme({ accentColor: '#00f2ff' })}>
           <TooltipProvider>
             <div className="min-h-screen">
               <NavBar />
@@ -141,5 +129,3 @@ function App() {
     </WagmiProvider>
   );
 }
-
-export default App;
