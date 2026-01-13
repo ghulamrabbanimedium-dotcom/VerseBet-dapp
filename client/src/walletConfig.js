@@ -13,7 +13,7 @@ const CANONICAL_URL = 'https://web-canvas--rabbani231ghula.replit.app';
 const metadata = {
   name: 'VerseBet',
   description: 'Elite Crypto Casino on Polygon',
-  url: CANONICAL_URL,
+  url: 'https://versebet.app', // Using a generic app URL often helps Reown stability
   icons: ['https://avatars.githubusercontent.com/u/37784886'],
   verifyId: '5d831ec9e37d9aca512a614cebc15bb8'
 };
@@ -70,6 +70,8 @@ async function initModal() {
         allowUnsupportedChain: true,
         themeMode: 'dark',
         themeVariables,
+        enableWalletConnect: true,
+        enableInjected: true,
         features: {
           analytics: true,
           email: false,
