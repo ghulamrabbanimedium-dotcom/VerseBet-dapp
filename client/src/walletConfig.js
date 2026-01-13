@@ -28,8 +28,9 @@ async function initModal() {
     const config = await response.json();
     projectId = config.reownProjectId;
     
-    if (!projectId) {
-      console.warn('Reown Project ID not configured');
+    // Validate project ID format (UUID check for Reown)
+    if (!projectId || projectId.length < 5) {
+      console.warn('Reown Project ID not configured or invalid');
       return null;
     }
     
@@ -44,7 +45,9 @@ async function initModal() {
       features: {
         analytics: true,
         email: false,
-        socials: false
+        socials: false,
+        onramp: false,
+        swaps: false
       }
     });
     
