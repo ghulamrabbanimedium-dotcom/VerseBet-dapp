@@ -1,101 +1,85 @@
-import { createAppKit } from '@reown/appkit';
-import { EthersAdapter } from '@reown/appkit-adapter-ethers';
-import { polygon } from '@reown/appkit/networks';
-
-let modal = null;
-let isInitializing = false;
-let initPromise = null;
-
-// Force canonical URL for Reown domain verification
-// This bypasses CDN origin mismatch issues on deployed Replit apps
-const CANONICAL_URL = 'https://web-canvas--rabbani231ghula.replit.app';
-
-const metadata = {
-  name: 'VerseBet',
-  description: 'Elite Crypto Casino on Polygon',
-  url: typeof window !== 'undefined' ? window.location.origin : 'https://web-canvas--rabbani231ghula.replit.app',
-  icons: ['https://avatars.githubusercontent.com/u/37784886'],
-  verifyId: '5d831ec9e37d9aca512a614cebc15bb8'
+// Custom Ethers.js Wallet Connection Utility
+const polygon = {
+    chainId: 137,
+    name: 'Polygon',
+    rpcUrl: 'https://polygon-rpc.com',
+    explorerUrl: 'https://polygonscan.com',
+    currency: 'MATIC'
 };
 
-const themeVariables = {
-  '--w3m-accent': '#00f2ff',
-  '--w3m-color-mix': '#8b5cf6',
-  '--w3m-color-mix-strength': 20,
-  '--w3m-border-radius-master': '2px',
-  '--w3m-font-family': 'Orbitron, Inter, sans-serif',
-  '--w3m-z-index': 99999
-};
+let provider = null;
+let signer = null;
+let userAddress = null;
 
 async function initModal() {
-  // Return existing modal if already initialized
-  if (modal) {
-    console.log("AppKit already initialized, returning existing modal");
-    return modal;
-  }
-  
-  // If initialization is in progress, wait for it
-  if (isInitializing && initPromise) {
-    console.log("AppKit initialization in progress, waiting...");
-    return initPromise;
-  }
-  
-  isInitializing = true;
-  
-  initPromise = (async () => {
-    try {
-      // Fetch project ID from server
-      let projectId = '5d831ec9e37d9aca512a614cebc15bb8'; // Default fallback
-      
-      try {
-        const response = await fetch('/api/config');
-        if (response.ok) {
-          const config = await response.json();
-          if (config.reownProjectId) {
-            projectId = config.reownProjectId;
-          }
+    // This is now a simplified initialization for our custom logic
+    console.log("Custom Wallet UI initialized");
+    return {
+        open: async () => {
+            const modal = document.getElementById('customWalletModal');
+            if (modal) modal.style.display = 'flex';
         }
-      } catch (fetchError) {
-        console.warn("Could not fetch config, using default project ID");
-      }
-      
-      console.log("Initializing AppKit with Project ID:", projectId);
-      
-      modal = createAppKit({
-        adapters: [new EthersAdapter()],
-        networks: [polygon],
-        defaultNetwork: polygon,
-        metadata,
-        projectId,
-        allowUnsupportedChain: true,
-        themeMode: 'dark',
-        themeVariables,
-        enableWalletConnect: true,
-        enableInjected: true,
-        features: {
-          analytics: true,
-          email: false,
-          socials: false,
-          onramp: false,
-          swaps: false
-        }
-      });
-      
-      console.log("AppKit modal created successfully");
-      return modal;
-    } catch (e) {
-      console.error('Failed to initialize AppKit:', e);
-      isInitializing = false;
-      initPromise = null;
-      return null;
+    };
+}
+
+async function connectWallet() {
+    if (!window.ethereum) {
+        alert("Please install MetaMask or another Web3 wallet.");
+        return null;
     }
-  })();
-  
-  return initPromise;
+
+    try {
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        
+        // Request account access
+        const accounts = await provider.send("eth_requestAccounts", []);
+        userAddress = accounts[0];
+        signer = provider.getSigner();
+
+        // Check if on Polygon
+        const network = await provider.getNetwork();
+        if (network.chainId !== 137) {
+            try {
+                await window.ethereum.request({
+                    method: 'wallet_switchEthereumChain',
+                    params: [{ chainId: '0x89' }], // 137 in hex
+                });
+            } catch (switchError) {
+                // This error code indicates that the chain has not been added to MetaMask.
+                if (switchError.code === 4902) {
+                    await window.ethereum.request({
+                        method: 'wallet_addEthereumChain',
+                        params: [{
+                            chainId: '0x89',
+                            chainName: 'Polygon Mainnet',
+                            rpcUrls: ['https://polygon-rpc.com'],
+                            nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
+                            blockExplorerUrls: ['https://polygonscan.com']
+                        }]
+                    });
+                }
+            }
+        }
+
+        console.log("Connected to", userAddress);
+        
+        // Dispatch custom event for UI updates
+        window.dispatchEvent(new CustomEvent('walletConnected', { detail: { address: userAddress } }));
+        
+        return { address: userAddress, signer };
+    } catch (error) {
+        console.error("Wallet connection failed:", error);
+        return null;
+    }
 }
 
 function getModal() {
-  return modal;
+    return {
+        open: async () => {
+            const modal = document.getElementById('customWalletModal');
+            if (modal) modal.style.display = 'flex';
+        }
+    };
 }
 
-export { initModal, getModal, polygon };
+export { initModal, getModal, connectWallet, polygon };
