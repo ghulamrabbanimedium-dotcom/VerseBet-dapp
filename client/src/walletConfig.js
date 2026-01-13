@@ -7,7 +7,7 @@ let isInitializing = false;
 let initPromise = null;
 
 // Force canonical URL for Reown domain verification
-const CANONICAL_URL = 'versebet.live';
+const CANONICAL_URL = 'https://versebet.live';
 
 const metadata = {
   name: 'VerseBet',
