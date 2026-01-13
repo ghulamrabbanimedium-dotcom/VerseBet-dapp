@@ -2915,9 +2915,9 @@
         async function handleWalletConnected(address) {
             userWalletAddress = address;
             
-            // Get provider from AppKit
+            // Get provider from wallet (now using wagmi)
             try {
-                const walletProvider = appKitModal.getWalletProvider();
+                const walletProvider = await appKitModal.getWalletProvider();
                 if (walletProvider) {
                     provider = new ethers.providers.Web3Provider(walletProvider);
                     signer = provider.getSigner();

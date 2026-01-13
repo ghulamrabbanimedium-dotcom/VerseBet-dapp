@@ -4,7 +4,8 @@ import { Server as SocketServer } from "socket.io";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { ethers } from "ethers";
+import { isAddress } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import crypto from "crypto";
 
 // Vault contract address on Polygon (V3 - signed voucher withdrawals)
@@ -422,7 +423,7 @@ export async function registerRoutes(
   app.get("/api/balance/:walletAddress", async (req, res) => {
     try {
       const { walletAddress } = req.params;
-      if (!walletAddress || !ethers.isAddress(walletAddress)) {
+      if (!walletAddress || !isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       const balance = await storage.getBalance(walletAddress);
@@ -443,7 +444,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount, txHash } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -466,7 +467,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount, game, params } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -615,7 +616,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -675,9 +676,17 @@ export async function registerRoutes(
           expiry: expiry
         };
         
-        // Sign the message
-        const wallet = new ethers.Wallet(privateKey);
-        const signature = await wallet.signTypedData(domain, types, message);
+        // Sign the message with viem
+        const account = privateKeyToAccount(privateKey as `0x${string}`);
+        const signature = await account.signTypedData({
+          domain: {
+            ...domain,
+            verifyingContract: VAULT_ADDRESS as `0x${string}`
+          },
+          types,
+          primaryType: 'Withdraw',
+          message
+        });
         
         console.log(`Withdrawal voucher signed: ${amount} for ${walletAddress}, nonce: ${nonce}`);
         
@@ -719,7 +728,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount, nonce } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -792,7 +801,7 @@ export async function registerRoutes(
     socket.emit("crash_state", gameState);
     
     socket.on("get_balance", async (walletAddress: string) => {
-      if (walletAddress && ethers.isAddress(walletAddress)) {
+      if (walletAddress && isAddress(walletAddress)) {
         const balance = await storage.getBalance(walletAddress);
         socket.emit("balance_update", { balance });
       }
@@ -955,7 +964,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
