@@ -96,6 +96,16 @@ export async function registerRoutes(
     });
   });
 
+  // Status endpoint for testing
+  app.get("/api/status", (req, res) => {
+    res.json({
+      status: "ok",
+      serverTime: new Date().toISOString(),
+      version: "1.0.0",
+      env: process.env.NODE_ENV || "development"
+    });
+  });
+
   // Load history from DB
   const history = await storage.getCrashHistory();
   gameState.history = history.map(h => ({ 
