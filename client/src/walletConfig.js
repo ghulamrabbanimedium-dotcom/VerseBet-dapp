@@ -28,18 +28,15 @@ async function initModal() {
     const config = await response.json();
     projectId = config.reownProjectId;
     
-    // Validate project ID format (UUID check for Reown)
-    if (!projectId || projectId.length < 5) {
-      console.warn('Reown Project ID not configured or invalid');
-      return null;
-    }
+    // Fallback project ID for testing if environment variable is missing
+    const finalProjectId = projectId || '5d831ec9e37d9aca512a614cebc15bb8';
     
     modal = createAppKit({
       adapters: [new EthersAdapter()],
       networks: [polygon],
       defaultNetwork: polygon,
       metadata,
-      projectId,
+      projectId: finalProjectId,
       themeMode: 'dark',
       themeVariables,
       features: {

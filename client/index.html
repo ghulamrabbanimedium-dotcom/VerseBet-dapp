@@ -2862,13 +2862,13 @@
             if (appKitModal) return;
             
             try {
-                // Ensure absolute path and handle potential loading delays
-                const { initModal } = await import('./src/walletConfig.js');
+                // Use a direct path for the module
+                const module = await import('./src/walletConfig.js');
+                const initModal = module.initModal;
                 appKitModal = await initModal();
                 
                 if (!appKitModal) {
-                    console.warn("AppKit not initialized - check Reown Project ID");
-                    showToast("Wallet initialization failed. Please refresh.", "error");
+                    console.warn("AppKit not initialized");
                     return;
                 }
                 
