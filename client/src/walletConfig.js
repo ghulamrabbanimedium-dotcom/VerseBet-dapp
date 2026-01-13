@@ -30,6 +30,7 @@ async function initModal() {
     
     // Fallback project ID for testing if environment variable is missing
     const finalProjectId = projectId || '5d831ec9e37d9aca512a614cebc15bb8';
+    console.log("Initializing AppKit with Project ID:", finalProjectId);
     
     modal = createAppKit({
       adapters: [new EthersAdapter()],
@@ -37,6 +38,7 @@ async function initModal() {
       defaultNetwork: polygon,
       metadata,
       projectId: finalProjectId,
+      allowUnsupportedChain: true,
       themeMode: 'dark',
       themeVariables,
       features: {

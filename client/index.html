@@ -2957,13 +2957,20 @@
         }
 
         async function connect() {
+            console.log("Connect button clicked, initializing AppKit...");
             if (!appKitModal) await initAppKit();
             
             try {
-                // Open AppKit modal
-                await appKitModal.open();
+                if (appKitModal) {
+                    console.log("Opening AppKit modal...");
+                    await appKitModal.open();
+                } else {
+                    console.error("AppKit modal not initialized after initAppKit()");
+                    showToast("Wallet modal failed to load. Please refresh.", "error");
+                }
             } catch (e) {
                 console.error("Connection failed", e);
+                showToast("Connection failed: " + e.message, "error");
             }
         }
 
