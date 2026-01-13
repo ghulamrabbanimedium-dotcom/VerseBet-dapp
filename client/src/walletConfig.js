@@ -7,7 +7,7 @@ let isInitializing = false;
 let initPromise = null;
 
 // Force canonical URL for Reown domain verification
-const CANONICAL_URL = 'https://web-canvas--rabbani231ghula.replit.app';
+const CANONICAL_URL = 'web-canvas--rabbani231ghula.replit.app';
 
 const metadata = {
   name: 'VerseBet',
