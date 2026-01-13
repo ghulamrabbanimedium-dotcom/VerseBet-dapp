@@ -2957,19 +2957,35 @@
         }
 
         async function connect() {
-            console.log("Connect button clicked, initializing AppKit...");
-            if (!appKitModal) await initAppKit();
+            console.log("Connect button clicked!");
             
             try {
-                if (appKitModal) {
-                    console.log("Opening AppKit modal...");
-                    await appKitModal.open();
-                } else {
+                if (!appKitModal) {
+                    console.log("AppKit not initialized, initializing now...");
+                    await initAppKit();
+                }
+                
+                if (!appKitModal) {
                     console.error("AppKit modal not initialized after initAppKit()");
                     showToast("Wallet modal failed to load. Please refresh.", "error");
+                    return;
+                }
+                
+                // Check if already connected
+                const currentAddress = appKitModal.getAddress();
+                console.log("Current address:", currentAddress);
+                
+                if (currentAddress) {
+                    // Already connected, open account view
+                    console.log("Already connected, opening account view...");
+                    await appKitModal.open({ view: 'Account' });
+                } else {
+                    // Not connected, open connect view
+                    console.log("Not connected, opening connect view...");
+                    await appKitModal.open({ view: 'Connect' });
                 }
             } catch (e) {
-                console.error("Connection failed", e);
+                console.error("Connection failed:", e);
                 showToast("Connection failed: " + e.message, "error");
             }
         }
