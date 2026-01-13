@@ -6,10 +6,14 @@ let modal = null;
 let isInitializing = false;
 let initPromise = null;
 
+// Force canonical URL for Reown domain verification
+// This bypasses CDN origin mismatch issues on deployed Replit apps
+const CANONICAL_URL = 'https://web-canvas--rabbani231ghula.replit.app';
+
 const metadata = {
   name: 'VerseBet',
   description: 'Elite Crypto Casino on Polygon',
-  url: typeof window !== 'undefined' ? window.location.origin : 'https://versebet.app',
+  url: CANONICAL_URL,
   icons: ['https://avatars.githubusercontent.com/u/37784886']
 };
 
