@@ -13,7 +13,7 @@ const CANONICAL_URL = 'https://web-canvas--rabbani231ghula.replit.app';
 const metadata = {
   name: 'VerseBet',
   description: 'Elite Crypto Casino on Polygon',
-  url: 'https://web-canvas--rabbani231ghula.replit.app', // Explicitly matching your deployed URL
+  url: typeof window !== 'undefined' ? window.location.origin : 'https://web-canvas--rabbani231ghula.replit.app',
   icons: ['https://avatars.githubusercontent.com/u/37784886'],
   verifyId: '5d831ec9e37d9aca512a614cebc15bb8'
 };
