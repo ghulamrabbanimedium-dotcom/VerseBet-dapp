@@ -685,8 +685,9 @@ export async function registerRoutes(
           expiry: expiry
         };
         
-        // Sign the message with viem
-        const account = privateKeyToAccount(privateKey as `0x${string}`);
+        // Sign the message with viem - ensure 0x prefix
+        const formattedKey = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
+        const account = privateKeyToAccount(formattedKey as `0x${string}`);
         const signature = await account.signTypedData({
           domain: {
             ...domain,
