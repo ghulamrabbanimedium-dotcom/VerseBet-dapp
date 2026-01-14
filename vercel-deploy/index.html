@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
+    <script>
+        // Backend API URL - points to Replit backend
+        const API_BASE_URL = 'https://2976ffb4-b2e2-4644-b8cb-70d20def24c0-00-3skv5nkhtelci.spock.replit.dev';
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script type="module" src="/src/walletConfig.js" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -2756,7 +2760,7 @@
             historyGrid.innerHTML = '<div class="history-loading">Loading history...</div>';
             
             try {
-                const res = await fetch('/api/crash/history');
+                const res = await fetch(API_BASE_URL + '/api/crash/history');
                 const data = await res.json();
                 
                 if (!data || data.length === 0) {
@@ -3189,7 +3193,7 @@
         async function fetchSiteBalance() {
             if (!userWalletAddress) return;
             try {
-                const res = await fetch(`/api/balance/${userWalletAddress}`);
+                const res = await fetch(`${API_BASE_URL}/api/balance/${userWalletAddress}`);
                 const data = await res.json();
                 siteBalanceWei = data.balance || "0";
                 updateBalanceDisplay();
@@ -3263,7 +3267,7 @@
                 await depositTx.wait();
                 
                 // Credit balance on server
-                const res = await fetch('/api/deposit', {
+                const res = await fetch(API_BASE_URL + '/api/deposit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -3309,7 +3313,7 @@
                 showToast("Requesting withdrawal voucher...", "info");
                 
                 // Step 1: Get signed voucher from server
-                const res = await fetch('/api/withdraw', {
+                const res = await fetch(API_BASE_URL + '/api/withdraw', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -3354,7 +3358,7 @@
                 if (data && data.voucher) {
                     try {
                         showToast("Transaction failed. Refunding balance...", "warning");
-                        const refundRes = await fetch('/api/withdraw/refund', {
+                        const refundRes = await fetch(API_BASE_URL + '/api/withdraw/refund', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
@@ -3521,7 +3525,7 @@
                 }
                 
                 // INSTANT bet via API (no wallet popup!)
-                const res = await fetch('/api/bet', {
+                const res = await fetch(API_BASE_URL + '/api/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -3690,7 +3694,7 @@
             if(!currentBet || !userWalletAddress) return;
             
             try {
-                const res = await fetch('/api/cashout', {
+                const res = await fetch(API_BASE_URL + '/api/cashout', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -3916,7 +3920,7 @@
             }
             
             try {
-                const response = await fetch('/api/pot/join', {
+                const response = await fetch(API_BASE_URL + '/api/pot/join', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -3951,7 +3955,7 @@
         // Load pot winners on page load
         async function loadPotWinners() {
             try {
-                const response = await fetch('/api/pot/winners');
+                const response = await fetch(API_BASE_URL + '/api/pot/winners');
                 const winners = await response.json();
                 potWinners = winners.map(w => ({
                     address: w.address || w.winnerAddress,
@@ -4161,7 +4165,7 @@
             const stakeWei = BigInt(Math.floor(stake * 1e18)).toString();
             
             try {
-                const response = await fetch('/api/price-bet/bet', {
+                const response = await fetch(API_BASE_URL + '/api/price-bet/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -4213,7 +4217,7 @@
         // Load price bet history
         async function loadPriceBetHistory() {
             try {
-                const response = await fetch('/api/price-bet/history');
+                const response = await fetch(API_BASE_URL + '/api/price-bet/history');
                 const history = await response.json();
                 
                 const listEl = document.getElementById('priceBetHistoryList');
@@ -4306,7 +4310,7 @@
             }
             
             try {
-                const res = await fetch('/api/dice/seed', {
+                const res = await fetch(API_BASE_URL + '/api/dice/seed', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ walletAddress: userWalletAddress, clientSeed })
@@ -4327,7 +4331,7 @@
             if (!userWalletAddress) return showToast("Connect wallet first", "warning");
             
             try {
-                const res = await fetch('/api/dice/rotate', {
+                const res = await fetch(API_BASE_URL + '/api/dice/rotate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ walletAddress: userWalletAddress })
@@ -4390,7 +4394,7 @@
             if (typeof playSound === 'function') playSound('countdown');
             
             try {
-                const res = await fetch('/api/dice/bet', {
+                const res = await fetch(API_BASE_URL + '/api/dice/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -4511,7 +4515,7 @@
                     return;
                 }
                 
-                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress));
+                const res = await fetch(API_BASE_URL + '/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress));
                 const history = await res.json();
                 
                 if (!history || history.length === 0) {
