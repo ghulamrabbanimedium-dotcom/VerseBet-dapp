@@ -1911,6 +1911,429 @@
             font-size: 0.7rem;
             font-family: 'Orbitron';
         }
+        
+        /* Balance Display Styles */
+        .balance-display {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 20px;
+            max-width: 150px;
+            overflow: hidden;
+        }
+        .balance-display #siteBalance {
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* Mobile Navbar Improvements */
+        @media (max-width: 480px) {
+            .balance-display {
+                padding: 4px 8px;
+                max-width: 100px;
+                font-size: 0.6rem !important;
+            }
+            .balance-display #siteBalance {
+                max-width: 50px;
+            }
+            .navbar-actions .btn-connect {
+                padding: 5px 8px;
+                font-size: 0.55rem;
+            }
+            #depositBtn, #withdrawBtn {
+                padding: 4px 8px !important;
+                font-size: 0.55rem !important;
+                min-width: 24px;
+            }
+            #soundToggle {
+                padding: 4px 6px !important;
+                font-size: 0.8rem;
+            }
+        }
+        
+        /* Very small screens - stack navbar */
+        @media (max-width: 360px) {
+            .navbar {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 6px;
+            }
+            .navbar-brand {
+                width: 100%;
+                text-align: center;
+                font-size: 0.9rem;
+            }
+            .navbar-actions {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+            .balance-display {
+                order: -1;
+                max-width: 120px;
+            }
+        }
+        
+        /* Betting History Section */
+        .betting-history-section {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+        .betting-history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+            background: rgba(188, 19, 254, 0.05);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .betting-history-header:hover {
+            background: rgba(188, 19, 254, 0.1);
+        }
+        .betting-history-header h4 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .betting-history-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .betting-history-section.open .betting-history-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .betting-history-section.open .history-chevron {
+            transform: rotate(180deg);
+        }
+        .bet-history-list {
+            padding: 0;
+        }
+        .bet-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 10px;
+        }
+        .bet-history-item:last-child {
+            border-bottom: none;
+        }
+        .bet-history-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .bet-game-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+        .bet-game-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .bet-game-details {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .bet-game-type {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+        .bet-amount {
+            font-size: 0.8rem;
+            color: #e2e8f0;
+        }
+        .bet-result {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+        }
+        .bet-payout {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .bet-payout.win {
+            color: #00ff88;
+        }
+        .bet-payout.lose {
+            color: #ff3366;
+        }
+        .bet-time {
+            font-size: 0.65rem;
+            color: #64748b;
+        }
+        .bet-status-badge {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .bet-status-badge.win {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        .bet-status-badge.lose {
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+        }
+        .bet-history-empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        @media (max-width: 480px) {
+            .betting-history-header {
+                padding: 12px 14px;
+            }
+            .betting-history-header h4 {
+                font-size: 0.8rem;
+            }
+            .bet-history-item {
+                padding: 10px 12px;
+                flex-wrap: wrap;
+            }
+            .bet-game-type {
+                font-size: 0.65rem;
+            }
+            .bet-amount {
+                font-size: 0.7rem;
+            }
+            .bet-payout {
+                font-size: 0.75rem;
+            }
+        }
+        
+        /* Transaction History Section */
+        .transaction-history-section {
+            margin-top: 16px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+        .transaction-history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+            background: rgba(0, 255, 136, 0.05);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .transaction-history-header:hover {
+            background: rgba(0, 255, 136, 0.1);
+        }
+        .transaction-history-header h4 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .transaction-history-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .transaction-history-section.open .transaction-history-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .transaction-history-section.open .history-chevron {
+            transform: rotate(180deg);
+        }
+        .tx-history-list {
+            padding: 0;
+        }
+        .tx-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 10px;
+        }
+        .tx-history-item:last-child {
+            border-bottom: none;
+        }
+        .tx-history-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .tx-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+        .tx-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .tx-icon.deposit {
+            background: rgba(0, 255, 136, 0.15);
+            color: #00ff88;
+        }
+        .tx-icon.withdraw {
+            background: rgba(255, 51, 102, 0.15);
+            color: #ff3366;
+        }
+        .tx-details {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .tx-type {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+        .tx-type.deposit {
+            color: #00ff88;
+        }
+        .tx-type.withdraw {
+            color: #ff3366;
+        }
+        .tx-amount {
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            font-weight: bold;
+        }
+        .tx-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+        }
+        .tx-status {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .tx-status.success {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        .tx-status.pending {
+            background: rgba(255, 170, 0, 0.2);
+            color: #ffaa00;
+        }
+        .tx-status.failed {
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+        }
+        .tx-time {
+            font-size: 0.65rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .tx-hash {
+            font-size: 0.6rem;
+            color: #94a3b8;
+            font-family: monospace;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tx-hash a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        .tx-hash a:hover {
+            text-decoration: underline;
+        }
+        .tx-history-empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        @media (max-width: 480px) {
+            .transaction-history-header {
+                padding: 12px 14px;
+            }
+            .transaction-history-header h4 {
+                font-size: 0.8rem;
+            }
+            .tx-history-item {
+                padding: 10px 12px;
+            }
+            .tx-type {
+                font-size: 0.65rem;
+            }
+            .tx-amount {
+                font-size: 0.75rem;
+            }
+        }
+        
+        /* Price chart responsive */
+        .price-chart-container {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        
+        /* Dice slider touch support */
+        .dice-slider {
+            -webkit-appearance: none;
+            touch-action: manipulation;
+        }
+        .dice-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+        }
+        
+        /* Game cards overflow fix */
+        .game-grid {
+            overflow-x: hidden;
+            width: 100%;
+        }
+        .card {
+            max-width: 100%;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body>
@@ -2009,6 +2432,40 @@
                         <h3>Dice Roll</h3>
                         <p style="color: #94a3b8">Test your luck</p>
                         <button class="btn-bet" onclick="showPage('dice-room')" data-testid="button-play-dice">Play Now</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Bets Section -->
+            <div class="betting-history-section" id="bettingHistorySection" data-testid="betting-history-section">
+                <div class="betting-history-header" onclick="toggleBettingHistory()" data-testid="button-toggle-betting-history">
+                    <h4>
+                        <span style="font-size: 1.2rem;">📜</span>
+                        Recent Bets
+                        <span id="betHistoryCount" style="font-size: 0.7rem; color: #64748b; font-weight: normal;">(0)</span>
+                    </h4>
+                    <span class="history-chevron">▼</span>
+                </div>
+                <div class="betting-history-content">
+                    <div id="betHistoryList" class="bet-history-list">
+                        <div class="bet-history-empty">No bets yet. Play a game to see your history!</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Transaction History Section -->
+            <div class="transaction-history-section" id="transactionHistorySection" data-testid="transaction-history-section">
+                <div class="transaction-history-header" onclick="toggleTransactionHistory()" data-testid="button-toggle-transaction-history">
+                    <h4>
+                        <span style="font-size: 1.2rem;">&#128179;</span>
+                        Transaction History
+                        <span id="txHistoryCount" style="font-size: 0.7rem; color: #64748b; font-weight: normal;">(0)</span>
+                    </h4>
+                    <span class="history-chevron">&#9660;</span>
+                </div>
+                <div class="transaction-history-content">
+                    <div id="txHistoryList" class="tx-history-list">
+                        <div class="tx-history-empty">No transactions yet. Deposit or withdraw to see your history!</div>
                     </div>
                 </div>
             </div>
@@ -2357,6 +2814,224 @@
         let liveBettors = [];
         let currentPage = 'lobby';
         
+        // Betting History System
+        let bettingHistory = [];
+        const MAX_BET_HISTORY = 20;
+        
+        function addBetToHistory(gameType, amount, isWin, payout, details = '') {
+            const bet = {
+                id: Date.now(),
+                gameType,
+                amount,
+                isWin,
+                payout,
+                details,
+                timestamp: new Date()
+            };
+            bettingHistory.unshift(bet);
+            if (bettingHistory.length > MAX_BET_HISTORY) {
+                bettingHistory.pop();
+            }
+            saveBettingHistory();
+            renderBettingHistory();
+        }
+        
+        function saveBettingHistory() {
+            try {
+                localStorage.setItem('verseBetHistory', JSON.stringify(bettingHistory));
+            } catch (e) {
+                console.error('Failed to save betting history:', e);
+            }
+        }
+        
+        function loadBettingHistory() {
+            try {
+                const saved = localStorage.getItem('verseBetHistory');
+                if (saved) {
+                    bettingHistory = JSON.parse(saved);
+                    renderBettingHistory();
+                }
+            } catch (e) {
+                console.error('Failed to load betting history:', e);
+                bettingHistory = [];
+            }
+        }
+        
+        function renderBettingHistory() {
+            const listEl = document.getElementById('betHistoryList');
+            const countEl = document.getElementById('betHistoryCount');
+            
+            if (!listEl) return;
+            
+            if (countEl) countEl.textContent = `(${bettingHistory.length})`;
+            
+            if (bettingHistory.length === 0) {
+                listEl.innerHTML = '<div class="bet-history-empty">No bets yet. Play a game to see your history!</div>';
+                return;
+            }
+            
+            const gameIcons = {
+                'crash': '🚀',
+                'dice': '🎲',
+                'price': '📈',
+                'pot': '💎'
+            };
+            
+            const gameNames = {
+                'crash': 'Crash',
+                'dice': 'Dice',
+                'price': 'Price Bet',
+                'pot': 'Lucky Pot'
+            };
+            
+            listEl.innerHTML = bettingHistory.map(bet => {
+                const timeAgo = getTimeAgo(bet.timestamp);
+                const icon = gameIcons[bet.gameType] || '🎮';
+                const gameName = gameNames[bet.gameType] || bet.gameType;
+                const resultClass = bet.isWin ? 'win' : 'lose';
+                const payoutDisplay = bet.isWin ? `+${bet.payout.toFixed(2)}` : `-${bet.amount.toFixed(2)}`;
+                
+                return `
+                    <div class="bet-history-item" data-testid="bet-history-item-${bet.id}">
+                        <div class="bet-game-info">
+                            <span class="bet-game-icon">${icon}</span>
+                            <div class="bet-game-details">
+                                <span class="bet-game-type">${gameName}</span>
+                                <span class="bet-amount">${bet.amount.toFixed(2)} VERSE ${bet.details ? '• ' + bet.details : ''}</span>
+                            </div>
+                        </div>
+                        <div class="bet-result">
+                            <span class="bet-payout ${resultClass}">${payoutDisplay} VERSE</span>
+                            <span class="bet-time">${timeAgo}</span>
+                            <span class="bet-status-badge ${resultClass}">${bet.isWin ? 'WIN' : 'LOSS'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function getTimeAgo(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            return `${diffDays}d ago`;
+        }
+        
+        function toggleBettingHistory() {
+            const section = document.getElementById('bettingHistorySection');
+            if (section) {
+                section.classList.toggle('open');
+            }
+        }
+        
+        // Transaction History System
+        let transactionHistory = [];
+        const MAX_TX_HISTORY = 50;
+        
+        function addTransactionToHistory(type, amount, txHash, status) {
+            const tx = {
+                id: Date.now(),
+                type,
+                amount,
+                txHash: txHash || null,
+                status,
+                timestamp: new Date()
+            };
+            transactionHistory.unshift(tx);
+            if (transactionHistory.length > MAX_TX_HISTORY) {
+                transactionHistory.pop();
+            }
+            saveTransactionHistory();
+            renderTransactionHistory();
+        }
+        
+        function saveTransactionHistory() {
+            try {
+                localStorage.setItem('verseBetTransactions', JSON.stringify(transactionHistory));
+            } catch (e) {
+                console.error('Failed to save transaction history:', e);
+            }
+        }
+        
+        function loadTransactionHistory() {
+            try {
+                const saved = localStorage.getItem('verseBetTransactions');
+                if (saved) {
+                    transactionHistory = JSON.parse(saved);
+                    renderTransactionHistory();
+                }
+            } catch (e) {
+                console.error('Failed to load transaction history:', e);
+                transactionHistory = [];
+            }
+        }
+        
+        function renderTransactionHistory() {
+            const listEl = document.getElementById('txHistoryList');
+            const countEl = document.getElementById('txHistoryCount');
+            
+            if (!listEl) return;
+            
+            if (countEl) countEl.textContent = `(${transactionHistory.length})`;
+            
+            if (transactionHistory.length === 0) {
+                listEl.innerHTML = '<div class="tx-history-empty">No transactions yet. Deposit or withdraw to see your history!</div>';
+                return;
+            }
+            
+            listEl.innerHTML = transactionHistory.map(tx => {
+                const timeAgo = getTimeAgo(tx.timestamp);
+                const isDeposit = tx.type === 'deposit';
+                const typeClass = isDeposit ? 'deposit' : 'withdraw';
+                const typeLabel = isDeposit ? 'Deposit' : 'Withdraw';
+                const typeIcon = isDeposit ? '+' : '-';
+                const amountDisplay = parseFloat(tx.amount) >= 1e18 
+                    ? (parseFloat(tx.amount) / 1e18).toFixed(2) 
+                    : parseFloat(tx.amount).toFixed(2);
+                
+                const txHashDisplay = tx.txHash 
+                    ? `<a href="https://polygonscan.com/tx/${tx.txHash}" target="_blank" rel="noopener">${tx.txHash.slice(0, 6)}...${tx.txHash.slice(-4)}</a>`
+                    : '-';
+                
+                return `
+                    <div class="tx-history-item" data-testid="tx-history-item-${tx.id}">
+                        <div class="tx-info">
+                            <div class="tx-icon ${typeClass}">${typeIcon}</div>
+                            <div class="tx-details">
+                                <span class="tx-type ${typeClass}">${typeLabel}</span>
+                                <span class="tx-amount">${amountDisplay} VERSE</span>
+                            </div>
+                        </div>
+                        <div class="tx-meta">
+                            <span class="tx-status ${tx.status}">${tx.status.toUpperCase()}</span>
+                            <span class="tx-time">${timeAgo}</span>
+                            <span class="tx-hash">${txHashDisplay}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function toggleTransactionHistory() {
+            const section = document.getElementById('transactionHistorySection');
+            if (section) {
+                section.classList.toggle('open');
+            }
+        }
+        
+        // Load betting history on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadBettingHistory();
+            loadTransactionHistory();
+        });
+        
         const socket = io();
         socket.on('connect_error', (err) => {
             console.error('Socket connection error:', err);
@@ -2553,6 +3228,9 @@
                 // Update real user status if they had a bet
                 if (currentBet && userWalletAddress) {
                     updateBettorStatus(userWalletAddress, 'lost');
+                    // Add crash loss to betting history
+                    const betAmount = parseFloat(ethers.utils.formatEther(currentBet.stake));
+                    addBetToHistory('crash', betAmount, false, 0, `Crashed @ ${data.multiplier.toFixed(2)}x`);
                 }
                 
                 currentBet = null;
@@ -3358,6 +4036,7 @@
                     updateBalanceDisplay();
                     hideDepositModal();
                     showToast("Deposit successful! Your site balance has been updated.", "success");
+                    addTransactionToHistory('deposit', amount, depositTx.hash, 'success');
                 } else {
                     showToast("Deposit failed: " + (data.error || "Unknown error"), "error");
                 }
@@ -3428,6 +4107,7 @@
                 const receipt = await tx.wait();
                 hideWithdrawModal();
                 showToast("Withdrawal successful! Tokens sent to your wallet.", "win");
+                addTransactionToHistory('withdraw', amount, tx.hash, 'pending');
                 
             } catch (e) {
                 console.error("Withdraw error:", e);
@@ -3905,6 +4585,11 @@
                     if (userWalletAddress) {
                         updateBettorStatus(userWalletAddress, 'won');
                     }
+                    // Add to betting history
+                    if (currentBet) {
+                        const betAmount = parseFloat(ethers.utils.formatEther(currentBet.stake));
+                        addBetToHistory('crash', betAmount, true, payout, `${data.multiplier}x`);
+                    }
                 } else {
                     showToast("Cash out failed: " + (data.error || "Unknown error"), "error");
                 }
@@ -4028,6 +4713,12 @@
             potWinners.unshift(data);
             if (potWinners.length > 5) potWinners.pop();
             updatePotWinnersList();
+            
+            // Add to betting history if current user won
+            if (userWalletAddress && data.address && data.address.toLowerCase() === userWalletAddress.toLowerCase()) {
+                const winAmount = parseFloat(formatVerse(data.amount));
+                addBetToHistory('pot', 0, true, winAmount, `${data.chance}% chance`);
+            }
         }
         
         function updatePotWinnersList() {
@@ -4332,7 +5023,7 @@
             if (downBtn) downBtn.disabled = !canBet;
         }
         
-        // Place price bet
+        // Place price bet - uses round-based system, result comes via Socket.IO
         async function placePriceBet(direction) {
             if (!userWalletAddress) {
                 return showToast("Connect wallet to play", "warning");
@@ -4355,22 +5046,26 @@
             
             const stakeWei = BigInt(Math.floor(stake * 1e18)).toString();
             
+            // Check balance before placing bet
+            if (BigInt(stakeWei) > BigInt(siteBalanceWei)) {
+                return showToast("Insufficient balance! Please deposit more VERSE.", "error");
+            }
+            
             try {
-                // Use the generic /api/bet endpoint
-                const response = await fetch('/api/bet', {
+                // Use the proper round-based /api/price-bet/bet endpoint
+                const response = await fetch('/api/price-bet/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         walletAddress: userWalletAddress,
-                        amount: stakeWei,
-                        game: 'price',
-                        params: { predictUp: direction === 'up' }
+                        direction: direction,
+                        stake: stakeWei
                     })
                 });
                 
                 const data = await response.json();
                 
-                if (!data.success) {
+                if (!response.ok || !data.success) {
                     return showToast(data.error || "Failed to place bet", "error");
                 }
                 
@@ -4380,20 +5075,13 @@
                     updateBalanceDisplay();
                 }
                 
-                // Handle instant result
-                if (data.won !== undefined) {
-                    if (data.won) {
-                        const payout = parseFloat(ethers.utils.formatEther(data.payout));
-                        showToast(`You won! Payout: ${payout.toFixed(2)} VERSE`, "success");
-                    } else {
-                        showToast(`You lost. Better luck next time!`, "error");
-                    }
-                } else {
-                    userPriceBet = { direction, stake: stakeWei };
-                    showToast(`Bet placed: ${direction.toUpperCase()} for ${stake} VERSE!`, "success");
-                }
+                // Store bet - result will come via Socket.IO price_bet_result event
+                userPriceBet = { direction, stake: stakeWei, roundId: priceBetState.roundId };
                 
-                // Disable buttons
+                const potentialWin = data.bet?.potentialWin ? parseFloat(ethers.utils.formatEther(data.bet.potentialWin)).toFixed(2) : (stake * 1.95).toFixed(2);
+                showToast(`Bet placed! ${direction.toUpperCase()} for ${stake} VERSE. Potential win: ${potentialWin} VERSE`, "success");
+                
+                // Disable buttons until round ends
                 const upBtn = document.getElementById('priceUpBtn');
                 const downBtn = document.getElementById('priceDownBtn');
                 if (upBtn) upBtn.disabled = true;
@@ -4409,10 +5097,14 @@
         function handlePriceBetResult(result) {
             if (userPriceBet) {
                 const won = userPriceBet.direction === result.winDirection;
+                const stake = parseFloat(ethers.utils.formatEther(userPriceBet.stake));
                 if (won) {
                     showToast(`You won! BTC went ${result.winDirection.toUpperCase()}`, "success");
+                    const payout = stake * 1.95;
+                    addBetToHistory('price', stake, true, payout, `${userPriceBet.direction.toUpperCase()} won`);
                 } else {
                     showToast(`You lost. BTC went ${result.winDirection.toUpperCase()}`, "error");
+                    addBetToHistory('price', stake, false, 0, `${userPriceBet.direction.toUpperCase()} lost`);
                 }
                 userPriceBet = null;
                 updateBalance();
@@ -4601,25 +5293,32 @@
             // Play rolling sound
             if (typeof playSound === 'function') playSound('countdown');
             
+            // Check balance before placing bet
+            if (BigInt(stakeWei) > BigInt(siteBalanceWei)) {
+                diceIsRolling = false;
+                if (rollBtn) {
+                    rollBtn.innerText = "Roll Dice";
+                    rollBtn.disabled = false;
+                }
+                if (diceWrapper) diceWrapper.classList.remove('rolling');
+                return showToast("Insufficient balance! Please deposit more VERSE.", "error");
+            }
+            
             try {
-                // IMPORTANT: Use the generic /api/bet endpoint for all games
-                const res = await fetch('/api/bet', {
+                // Use the proper provably fair /api/dice/bet endpoint
+                const res = await fetch('/api/dice/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         walletAddress: userWalletAddress,
-                        amount: stakeWei,
-                        game: 'dice',
-                        params: {
-                            target: diceTarget,
-                            rollUnder: true // Dice game logic uses rollUnder
-                        }
+                        stake: stakeWei,
+                        target: diceTarget
                     })
                 });
                 
                 const data = await res.json();
                 
-                if (!data.success) {
+                if (!res.ok || !data.success) {
                     diceIsRolling = false;
                     if (rollBtn) {
                         rollBtn.innerText = "Roll Dice";
@@ -4637,8 +5336,8 @@
                     updateBalanceDisplay();
                 }
                 
-                // /api/bet returns 'roll' not 'diceResult'
-                const rollResult = data.roll || data.diceResult || 50;
+                // /api/dice/bet returns diceResult with full provably fair data
+                const rollResult = data.diceResult;
                 
                 // Animate result reveal
                 await animateDiceResult(rollResult, data.won, diceTarget);
@@ -4671,6 +5370,17 @@
                     marker.className = 'dice-slider-marker ' + (data.won ? 'win' : 'lose');
                 }
                 
+                // Update fairness section with revealed seed data
+                const serverSeedEl = document.getElementById('diceRevealedSeed');
+                const clientSeedEl = document.getElementById('diceUsedClientSeed');
+                const nonceEl = document.getElementById('diceUsedNonce');
+                const hashEl = document.getElementById('diceServerSeedHash');
+                
+                if (serverSeedEl) serverSeedEl.innerText = data.serverSeed || 'N/A';
+                if (clientSeedEl) clientSeedEl.innerText = data.clientSeed || 'N/A';
+                if (nonceEl) nonceEl.innerText = data.nonce !== undefined ? data.nonce : 'N/A';
+                if (hashEl) hashEl.innerText = data.serverSeedHash || 'N/A';
+                
                 // Show verification section with revealed seed
                 const fairnessSection = document.getElementById('diceFairnessSection');
                 const revealedSeedEl = document.getElementById('diceRevealedSeed');
@@ -4689,6 +5399,15 @@
                 
                 // Reload history
                 loadDiceHistory();
+                
+                // Add to betting history
+                const betStake = stake;
+                if (data.won) {
+                    const payoutVerse = Math.floor(Number(BigInt(data.payout)) / 1e18);
+                    addBetToHistory('dice', betStake, true, payoutVerse, `Roll ${data.diceResult} < ${diceTarget}`);
+                } else {
+                    addBetToHistory('dice', betStake, false, 0, `Roll ${data.diceResult} >= ${diceTarget}`);
+                }
                 
             } catch (err) {
                 console.error("Dice bet error:", err);
