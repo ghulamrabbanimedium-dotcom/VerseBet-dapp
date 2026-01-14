@@ -3964,13 +3964,13 @@
                 });
                 const data = await res.json();
                 
-                if (data && data.balance !== undefined) {
-                    siteBalanceWei = data.balance;
-                    console.log("fetchSiteBalance success:", siteBalanceWei);
+                if (data && (data.balance !== undefined || data.verse_balance !== undefined)) {
+                    siteBalanceWei = data.balance || data.verse_balance;
+                    console.log("fetchSiteBalance success! Raw balance data:", siteBalanceWei);
                     updateBalanceDisplay();
                     window.dispatchEvent(new CustomEvent('balance_updated', { detail: { balance: siteBalanceWei } }));
                 } else {
-                    console.error("fetchSiteBalance: Invalid response format", data);
+                    console.error("fetchSiteBalance: Invalid response format. Expected 'balance' or 'verse_balance'. Got:", data);
                 }
             } catch (e) {
                 console.error("Failed to fetch balance:", e);
@@ -3979,9 +3979,11 @@
 
         function updateBalanceDisplay() {
             const balanceEl = document.getElementById('siteBalance');
-            console.log("updateBalanceDisplay: siteBalanceWei =", siteBalanceWei);
+            console.log("updateBalanceDisplay: siteBalanceWei =", siteBalanceWei, "Type:", typeof siteBalanceWei);
             if (balanceEl) {
-                const balanceVerse = parseFloat(ethers.utils.formatEther(siteBalanceWei));
+                // Ensure we're working with a string for ethers.utils.formatEther
+                const balanceStr = String(siteBalanceWei);
+                const balanceVerse = parseFloat(ethers.utils.formatEther(balanceStr));
                 console.log("updateBalanceDisplay: Formatted balance =", balanceVerse);
                 balanceEl.innerText = balanceVerse.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             } else {
