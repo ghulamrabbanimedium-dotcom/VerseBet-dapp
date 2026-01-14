@@ -90,7 +90,6 @@ export async function registerRoutes(
   // Config endpoint for frontend (serves non-sensitive config)
   app.get("/api/config", (req, res) => {
     res.json({
-      reownProjectId: process.env.REOWN_PROJECT_ID || "",
       chainId: 137,
       chainName: "Polygon"
     });
