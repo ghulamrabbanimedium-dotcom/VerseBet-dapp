@@ -3955,8 +3955,13 @@
             try {
                 const addr = userWalletAddress.toLowerCase().trim();
                 console.log("fetchSiteBalance: Fetching for normalized address", addr);
-                // Force fresh fetch with timestamp
-                const res = await fetch(`/api/balance/${addr}?t=${Date.now()}`);
+                // Force fresh fetch with timestamp and cache-busting headers
+                const res = await fetch(`/api/balance/${addr}?t=${Date.now()}`, {
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
                 const data = await res.json();
                 
                 if (data && data.balance !== undefined) {
@@ -4040,12 +4045,12 @@
                 const depositTx = await vaultContract.deposit(amountWei);
                 await depositTx.wait();
                 
-                // Credit balance on server
+                // Credit balance on server (lowercase address for consistency)
                 const res = await fetch('/api/deposit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei.toString(),
                         txHash: depositTx.hash
                     })
@@ -4090,12 +4095,12 @@
             try {
                 showToast("Requesting withdrawal voucher...", "info");
                 
-                // Step 1: Get signed voucher from server
+                // Step 1: Get signed voucher from server (lowercase address)
                 const res = await fetch('/api/withdraw', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei.toString()
                     })
                 });
@@ -4141,7 +4146,7 @@
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
-                                walletAddress: userWalletAddress,
+                                walletAddress: userWalletAddress.toLowerCase(),
                                 amount: voucherData.voucher.amount,
                                 nonce: voucherData.voucher.nonce
                             })
@@ -4371,7 +4376,8 @@
         async function play(gameType, param) {
             if(!userWalletAddress) return showToast("Please connect wallet first!", "warning");
             
-            // Critical: Re-fetch balance before playing to prevent stale checks
+            // CRITICAL: Force fresh balance fetch before every play to ensure sync with backend
+            console.log("play(): Syncing balance before bet...");
             await fetchSiteBalance();
             
             let amountInput;
@@ -4425,11 +4431,12 @@
                 }
                 
                 // INSTANT bet via API (no wallet popup!)
+                // Always use lowercase address to match database format
                 const res = await fetch('/api/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei.toString(),
                         game: gameType,
                         params
@@ -4835,7 +4842,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei
                     })
                 });
@@ -5086,7 +5093,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         direction: direction,
                         stake: stakeWei
                     })
@@ -5242,7 +5249,7 @@
                 const res = await fetch('/api/dice/seed', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ walletAddress: userWalletAddress, clientSeed })
+                    body: JSON.stringify({ walletAddress: userWalletAddress.toLowerCase(), clientSeed })
                 });
                 
                 if (res.ok) {
@@ -5263,7 +5270,7 @@
                 const res = await fetch('/api/dice/rotate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ walletAddress: userWalletAddress })
+                    body: JSON.stringify({ walletAddress: userWalletAddress.toLowerCase() })
                 });
                 
                 const data = await res.json();
@@ -5339,7 +5346,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         stake: stakeWei,
                         target: diceTarget
                     })
