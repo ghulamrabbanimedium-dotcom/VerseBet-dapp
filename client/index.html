@@ -2813,6 +2813,7 @@
         let countdownTimer = null;
         let liveBettors = [];
         let currentPage = 'lobby';
+        let isSubmitting = false; // Debounce flag for bet requests
         
         // Betting History System
         let bettingHistory = [];
@@ -3258,6 +3259,36 @@
         // Listen for other players' cashouts
         socket.on('crash_cashout', (data) => {
             updateBettorStatus(data.address, 'won', data.payout, data.multiplier);
+            
+            // Handle auto-cashout for current user (server-side triggered)
+            if (data.autoCashout && userWalletAddress && 
+                data.address.toLowerCase() === userWalletAddress.toLowerCase()) {
+                // Save bet amount before clearing
+                const betAmount = currentBet ? currentBet.amount : 0;
+                
+                // Update balance and clear bet
+                const payoutVerse = parseFloat(ethers.utils.formatEther(data.payout));
+                showToast(`Auto-Cashout! Won ${payoutVerse.toFixed(2)} VERSE @ ${data.multiplier}x`, "win", 5000);
+                playSound('win');
+                
+                // Add to betting history BEFORE clearing current bet
+                if (betAmount > 0) {
+                    addBetToHistory('crash', betAmount, true, payoutVerse, `Auto-Cashed @ ${data.multiplier}x`);
+                }
+                
+                // Refresh balance from server
+                fetchSiteBalance();
+                
+                // Clear current bet
+                currentBet = null;
+                
+                // Update button state
+                const actionBtn = document.getElementById('crashActionBtn');
+                if (actionBtn) {
+                    actionBtn.innerText = "Place Bet";
+                    actionBtn.disabled = false;
+                }
+            }
         });
         
         // ============ LUCKY POT SOCKET HANDLERS (deferred until functions loaded) ============
@@ -4396,6 +4427,13 @@
         async function play(gameType, param) {
             if(!userWalletAddress) return showToast("Please connect wallet first!", "warning");
             
+            // DEBOUNCE: Prevent multiple simultaneous bet requests
+            if (isSubmitting) {
+                console.log("play(): Already submitting, ignoring duplicate request");
+                return;
+            }
+            isSubmitting = true;
+            
             // CRITICAL: Force fresh balance fetch before every play to ensure sync with backend
             console.log("play(): Syncing balance before bet...");
             await fetchSiteBalance();
@@ -4515,6 +4553,9 @@
                 console.error("Bet Error:", e);
                 showToast("Bet failed: " + (e.message || "Unknown error"), "error");
                 throw e; 
+            } finally {
+                // DEBOUNCE: Reset submitting flag
+                isSubmitting = false;
             }
         }
 
@@ -5213,6 +5254,7 @@
         // ========== DICE ROLL GAME ==========
         let diceTarget = 50;
         let diceIsRolling = false;
+        let diceIsSubmitting = false; // Separate debounce for dice
         
         // Calculate multiplier: (99 / target) * 0.99 (1% house edge)
         function calculateDiceMultiplier(target) {
@@ -5310,9 +5352,15 @@
         
         // Place dice bet
         async function placeDiceBet() {
-            if (diceIsRolling) return;
+            // DEBOUNCE: Prevent multiple API requests from rapid clicks
+            if (diceIsRolling || diceIsSubmitting) {
+                console.log("placeDiceBet(): Already submitting, ignoring duplicate request");
+                return;
+            }
+            diceIsSubmitting = true;
             
             if (!userWalletAddress) {
+                diceIsSubmitting = false;
                 return showToast("Connect wallet to play", "warning");
             }
             
@@ -5467,9 +5515,13 @@
                 
             } catch (err) {
                 console.error("Dice bet error:", err);
-                showToast("Failed to place bet", "error");
+                // Only show error toast if not already shown
+                if (!diceIsSubmitting) {
+                    showToast("Failed to place bet", "error");
+                }
             } finally {
                 diceIsRolling = false;
+                diceIsSubmitting = false; // Reset debounce flag
                 if (rollBtn) {
                     rollBtn.innerText = "Roll Dice";
                     rollBtn.disabled = false;
@@ -5512,7 +5564,7 @@
                     return;
                 }
                 
-                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress));
+                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress.toLowerCase()));
                 const history = await res.json();
                 
                 if (!history || history.length === 0) {

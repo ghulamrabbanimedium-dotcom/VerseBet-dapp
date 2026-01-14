@@ -257,6 +257,36 @@ export async function registerRoutes(
           const growthRate = CRASH_CONFIG.GROWTH_RATE_BASE + (gameState.multiplier * CRASH_CONFIG.GROWTH_RATE_SCALE);
           gameState.multiplier += growthRate;
           
+          // SERVER-SIDE AUTO-CASHOUT: Check all active bets for target multiplier
+          // This prevents latency-induced losses by processing cashouts on server
+          for (const [addr, bet] of activeBets.entries()) {
+            if (bet.targetMultiplier) {
+              const targetMult = bet.targetMultiplier / 100; // Convert from int (200 = 2.00x)
+              if (gameState.multiplier >= targetMult) {
+                // Auto-cashout triggered server-side
+                const multiplier = Math.floor(gameState.multiplier * 100);
+                const winAmount = (BigInt(bet.amount) * BigInt(multiplier) / BigInt(100)).toString();
+                
+                try {
+                  await storage.creditBalance(addr, winAmount, "win", undefined, "crash");
+                  activeBets.delete(addr);
+                  
+                  // Notify client of auto-cashout
+                  io.emit("crash_cashout", {
+                    address: addr,
+                    multiplier: gameState.multiplier.toFixed(2),
+                    payout: winAmount,
+                    autoCashout: true
+                  });
+                  
+                  console.log(`[CRASH] Auto-cashout for ${addr} at ${gameState.multiplier.toFixed(2)}x (target: ${targetMult}x)`);
+                } catch (e) {
+                  console.error(`[CRASH] Auto-cashout failed for ${addr}:`, e);
+                }
+              }
+            }
+          }
+          
           io.emit("crash_state", gameState);
           
           if (gameState.multiplier >= target) {
@@ -1400,7 +1430,8 @@ export async function registerRoutes(
     try {
       const walletAddress = req.query.wallet as string;
       if (walletAddress) {
-        const bets = await storage.getRecentDiceBets(walletAddress, 20);
+        // NORMALIZE: Always use lowercase for address queries
+        const bets = await storage.getRecentDiceBets(walletAddress.toLowerCase(), 20);
         res.json(bets);
       } else {
         const bets = await storage.getAllRecentDiceBets(20);
