@@ -11,55 +11,18 @@
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script type="module" src="/src/walletConfig.js" defer></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #00FFFF;
-            --secondary: #FF00FF;
-            --bg: #050505;
-            --glass: rgba(20, 20, 30, 0.7);
+            --primary: #00f2ff;
+            --secondary: #bc13fe;
+            --bg: #05070a;
+            --glass: rgba(30, 35, 41, 0.6);
             --glass-border: rgba(255, 255, 255, 0.1);
-            --danger: #FF00FF;
-            --success: #00FFFF;
-            --warning: #FFD700;
-            --yellow: #FFD700;
+            --danger: #ff3366;
+            --success: #00ff88;
+            --warning: #ffaa00;
         }
-        
-        /* Cyberpunk Animations */
-        @keyframes glow-cyan {
-            0%, 100% { text-shadow: 0 0 5px #00FFFF, 0 0 10px #00FFFF; }
-            50% { text-shadow: 0 0 10px #00FFFF, 0 0 20px #00FFFF; }
-        }
-        @keyframes glow-magenta {
-            0%, 100% { text-shadow: 0 0 5px #FF00FF, 0 0 10px #FF00FF; }
-            50% { text-shadow: 0 0 10px #FF00FF, 0 0 20px #FF00FF; }
-        }
-        @keyframes rocket-pulse {
-            0% { transform: translateY(0) scale(1); }
-            50% { transform: translateY(-5px) scale(1.02); }
-            100% { transform: translateY(0) scale(1); }
-        }
-        @keyframes cyber-glow {
-            0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 255, 0.3); }
-            50% { box-shadow: 0 0 25px rgba(0, 255, 255, 0.5); }
-        }
-        
-        .font-orbitron { font-family: 'Orbitron', sans-serif; }
-        .font-rajdhani { font-family: 'Rajdhani', sans-serif; }
-        
-        .glass {
-            background: var(--glass);
-            backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border);
-        }
-        .neon-border-cyan { border: 1px solid #00FFFF; box-shadow: 0 0 10px rgba(0, 255, 255, 0.3); }
-        .neon-border-magenta { border: 1px solid #FF00FF; box-shadow: 0 0 10px rgba(255, 0, 255, 0.3); }
-        
-        /* Custom scrollbar */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
 
         /* Custom Toast Notifications */
         .toast-container {
@@ -198,8 +161,11 @@
         }
 
         body {
-            font-family: 'Rajdhani', sans-serif;
+            font-family: 'Inter', sans-serif;
             background: var(--bg);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 242, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(188, 19, 254, 0.05) 0%, transparent 40%);
             color: white;
             margin: 0;
             padding: 0;
@@ -211,118 +177,35 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 20px;
-            background: var(--glass);
-            backdrop-filter: blur(20px);
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
             position: sticky;
             top: 0;
             z-index: 100;
             border-bottom: 1px solid var(--glass-border);
-            gap: 12px;
-            height: 70px;
+            gap: 10px;
         }
         
         .navbar-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        
-        .navbar-brand .brand-icon {
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            border-radius: 12px;
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
-        }
-        
-        .navbar-brand .brand-icon span {
             font-family: 'Orbitron', sans-serif;
-            font-weight: 900;
-            font-size: 1.4rem;
-            color: white;
-            font-style: italic;
-        }
-        
-        .navbar-brand .brand-text {
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .navbar-brand .brand-text h1 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 900;
-            margin: 0;
-            letter-spacing: -1px;
-            color: white;
-        }
-        
-        .navbar-brand .brand-text h1 span {
             color: var(--primary);
-        }
-        
-        .navbar-brand .brand-text .brand-sub {
-            font-size: 0.55rem;
-            color: rgba(255,255,255,0.4);
-            font-weight: 700;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.2rem;
             letter-spacing: 3px;
-            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         
         .navbar-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: nowrap;
             justify-content: flex-end;
             flex-shrink: 1;
             min-width: 0;
-        }
-        
-        .navbar-hud {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            background: var(--glass);
-            padding: 8px 16px;
-            border-radius: 16px;
-            border: 1px solid var(--glass-border);
-        }
-        
-        .navbar-balance {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-width: 80px;
-        }
-        
-        .navbar-balance .balance-label {
-            font-size: 0.55rem;
-            color: rgba(255,255,255,0.5);
-            font-weight: 700;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-        
-        .navbar-balance .balance-value {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 900;
-            color: white;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-        
-        .navbar-balance .balance-value .verse-icon {
-            color: var(--primary);
-            font-size: 0.9rem;
         }
 
         @media (max-width: 768px) {
@@ -482,31 +365,21 @@
             background: transparent;
             color: var(--primary);
             border: 2px solid var(--primary);
-            padding: 10px 20px;
-            border-radius: 12px;
-            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-weight: bold;
             cursor: pointer;
             transition: 0.3s all;
             text-transform: uppercase;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             white-space: nowrap;
-            letter-spacing: 1px;
-        }
-        
-        .btn-connect:hover {
-            background: rgba(0, 255, 255, 0.1);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
         }
 
         .btn-connect.connected {
-            color: #050505;
-            border-color: var(--primary);
-            background: var(--primary);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
-        }
-        
-        .btn-connect.connected:hover {
-            box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+            color: #00ff88;
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
         }
 
         .container {
@@ -556,113 +429,38 @@
             border-color: var(--primary);
         }
 
-        /* Lobby Styles - Cyberpunk Theme */
-        .lobby-stats-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-            background: var(--glass);
-            padding: 20px 30px;
-            border-radius: 24px;
-            border: 1px solid var(--glass-border);
-            margin-bottom: 40px;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .lobby-stats-bar::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--primary), transparent);
-            opacity: 0.7;
-        }
-        
-        .stat-item {
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .stat-item .stat-label {
-            font-size: 0.55rem;
-            color: rgba(255,255,255,0.4);
-            font-weight: 700;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            margin-bottom: 4px;
-        }
-        
-        .stat-item .stat-value {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.8rem;
-            font-weight: 900;
-            color: white;
-        }
-        
-        .stat-item .stat-value .verse-icon {
-            color: var(--primary);
-            animation: glow-cyan 2s infinite;
-        }
-        
-        .online-indicator {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .online-indicator .pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--primary);
-            animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(1.2); }
-        }
-        
+        /* Lobby Styles */
         .logo-container {
             text-align: center;
-            margin-bottom: 50px;
+            margin-bottom: 60px;
             padding: 0 10px;
             overflow: hidden;
         }
         .main-logo {
             font-family: 'Orbitron', sans-serif;
-            font-size: clamp(2rem, 10vw, 4rem);
+            font-size: clamp(2rem, 12vw, 5rem);
             font-weight: 900;
             text-transform: uppercase;
-            letter-spacing: clamp(2px, 2vw, 10px);
-            color: white;
-            text-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            letter-spacing: clamp(2px, 2vw, 15px);
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 20px rgba(0, 242, 255, 0.5));
+            animation: logo-glow 2s ease-in-out infinite alternate;
             max-width: 100%;
             word-break: break-word;
         }
-        
-        .main-logo span {
-            color: var(--primary);
-        }
-        
-        .subtitle {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.7rem;
-            letter-spacing: 5px;
-            color: rgba(255, 255, 255, 0.4);
-            text-transform: uppercase;
-            margin-top: 10px;
+
+        @keyframes logo-glow {
+            from { filter: drop-shadow(0 0 10px rgba(0, 242, 255, 0.3)); }
+            to { filter: drop-shadow(0 0 25px rgba(188, 19, 254, 0.6)); }
         }
 
         .game-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
         }
 
         .card {
@@ -672,103 +470,25 @@
             border-radius: 24px;
             padding: 30px;
             text-align: center;
-            transition: all 0.3s;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
+            transition: 0.3s;
         }
-        
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-        
         .card:hover {
             transform: translateY(-5px);
             border-color: var(--primary);
-            box-shadow: 0 10px 40px rgba(0, 255, 255, 0.2);
-        }
-        
-        .card:hover::before {
-            opacity: 1;
-        }
-        
-        .card-icon {
-            width: 70px;
-            height: 70px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 16px;
-            background: rgba(0, 0, 0, 0.4);
-            border-radius: 20px;
-            font-size: 2rem;
-            transition: all 0.3s;
-        }
-        
-        .card:hover .card-icon {
-            transform: scale(1.1);
-            box-shadow: 0 0 20px currentColor;
-        }
-        
-        .card.crash-card .card-icon { color: var(--primary); }
-        .card.dice-card .card-icon { color: var(--secondary); }
-        .card.pot-card .card-icon { color: var(--yellow); }
-        .card.price-card .card-icon { color: white; }
-        
-        .card h3 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.8rem;
-            font-weight: 700;
-            letter-spacing: 3px;
-            margin: 0 0 8px;
-            color: rgba(255, 255, 255, 0.6);
-            text-transform: uppercase;
-            transition: color 0.3s;
-        }
-        
-        .card:hover h3 {
-            color: white;
-        }
-        
-        .card p {
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.5);
-            margin: 0;
         }
 
         .btn-bet {
             font-family: 'Orbitron', sans-serif;
             width: 100%;
-            padding: 14px;
-            background: var(--primary);
-            color: #050505;
+            padding: 12px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: black;
             border: none;
-            border-radius: 16px;
+            border-radius: 12px;
             font-weight: 800;
-            font-size: 1rem;
             cursor: pointer;
             text-transform: uppercase;
             margin-top: 20px;
-            letter-spacing: 2px;
-            transition: all 0.3s;
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
-        }
-        
-        .btn-bet:hover {
-            box-shadow: 0 0 40px rgba(0, 255, 255, 0.6);
-            transform: translateY(-2px);
-        }
-        
-        .btn-bet:active {
-            transform: scale(0.98);
         }
 
         /* Room Styles */
@@ -796,212 +516,67 @@
             color: var(--primary);
         }
 
-        /* Crash Pro Room specific - Cyberpunk Theme */
+        /* Crash Pro Room specific */
         .crash-graph-area {
             position: relative;
-            height: 400px;
-            background: #050505;
-            border-radius: 32px;
+            height: 350px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 24px;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 2px solid var(--glass-border);
-            margin-bottom: 24px;
+            border: 1px solid var(--glass-border);
+            margin-bottom: 30px;
         }
-        
-        .crash-graph-area::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--primary), transparent);
-            opacity: 0.5;
-        }
-        
-        .crash-grid-bg {
-            position: absolute;
-            inset: 0;
-            background: 
-                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 40px 40px;
-            opacity: 0.5;
-        }
-        
-        .crash-vignette {
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 50% 50%, transparent 30%, rgba(0,0,0,0.8) 100%);
-            pointer-events: none;
-        }
-        
         #crashCanvas {
             position: absolute;
             width: 100%;
             height: 100%;
         }
-        
-        .crash-status-badge {
-            position: absolute;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 20;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            background: var(--glass);
-            border-radius: 20px;
-            border: 1px solid rgba(0, 255, 255, 0.3);
-        }
-        
-        .crash-status-badge .pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--primary);
-            animation: pulse 1.5s infinite;
-        }
-        
-        .crash-status-badge .status-text {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--primary);
-            text-transform: uppercase;
-        }
-        
-        .multiplier-container {
+        .multiplier-text {
             position: relative;
             z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .multiplier-text {
             font-family: 'Orbitron', sans-serif;
-            font-size: clamp(4rem, 15vw, 7rem);
+            font-size: 5rem;
             font-weight: 900;
-            color: white;
-            text-shadow: 0 0 60px rgba(0, 255, 255, 0.6);
-            letter-spacing: -2px;
-        }
-        
-        .multiplier-text.running {
             color: var(--primary);
-            text-shadow: 0 0 60px rgba(0, 255, 255, 0.8);
-            animation: glow-cyan 0.5s infinite;
         }
-        
-        .multiplier-text.crashed { 
-            color: var(--secondary); 
-            text-shadow: 0 0 60px rgba(255, 0, 255, 0.8);
-            animation: glow-magenta 0.3s infinite;
-        }
-        
-        .multiplier-x {
-            font-size: 0.5em;
-            margin-left: 8px;
-            opacity: 0.8;
-        }
-        
-        /* Rocket Visual */
-        .rocket-visual {
-            position: absolute;
-            bottom: 100px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 50px;
-            height: 80px;
-            z-index: 5;
-            animation: rocket-pulse 2s ease-in-out infinite;
-        }
-        
-        .rocket-body {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(to top, #666, white, white);
-            border-radius: 50% 50% 30% 30%;
-            border: 2px solid rgba(0, 255, 255, 0.5);
-            position: relative;
-        }
-        
-        .rocket-window {
-            position: absolute;
-            top: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 20px;
-            height: 25px;
-            background: rgba(0, 255, 255, 0.4);
-            border-radius: 50%;
-            box-shadow: 0 0 10px rgba(0, 255, 255, 0.6);
-        }
-        
-        .rocket-flame {
-            position: absolute;
-            bottom: -40px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 30px;
-            height: 60px;
-            background: linear-gradient(to top, transparent, var(--primary), white);
-            border-radius: 50%;
-            filter: blur(8px);
-            opacity: 0.8;
-            animation: flame-flicker 0.2s infinite;
-        }
-        
-        @keyframes flame-flicker {
-            0%, 100% { transform: translateX(-50%) scaleY(1); opacity: 0.8; }
-            50% { transform: translateX(-50%) scaleY(1.1); opacity: 0.9; }
-        }
-        
-        .rocket-visual.crashed .rocket-flame {
-            background: linear-gradient(to top, transparent, var(--secondary), rgba(255,0,255,0.5));
-            animation: none;
-            opacity: 0.3;
-        }
+        .multiplier-text.crashed { color: var(--danger); }
 
-        /* Betting Controls Grid - Cyberpunk Theme */
+        /* Betting Controls Grid */
         .bet-controls-grid {
             display: grid;
             grid-template-columns: 1fr auto;
-            gap: 16px;
-            max-width: 600px;
-            margin: 0 auto 24px;
-            padding: 20px;
-            background: var(--glass);
-            border-radius: 24px;
+            gap: 12px;
+            max-width: 500px;
+            margin: 0 auto 20px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
             border: 1px solid var(--glass-border);
         }
         
         .bet-amount-section {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
         
         .bet-amount-row {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
         }
         
         .bet-input {
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(255, 255, 255, 0.05);
             border: 2px solid var(--glass-border);
-            border-radius: 16px;
-            padding: 16px 14px;
+            border-radius: 12px;
+            padding: 14px 12px;
             color: white;
             font-family: 'Orbitron', sans-serif;
-            font-size: 1.2rem;
+            font-size: 1.1rem;
             flex: 1;
             min-width: 0;
             text-align: center;
@@ -1011,17 +586,17 @@
         .bet-input:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4), inset 0 0 10px rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4), inset 0 0 10px rgba(0, 255, 255, 0.1);
         }
         
         .amount-btn {
             background: rgba(0, 255, 255, 0.1);
             border: 1px solid rgba(0, 255, 255, 0.3);
-            border-radius: 12px;
-            padding: 12px 16px;
+            border-radius: 8px;
+            padding: 10px 14px;
             color: var(--primary);
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             font-weight: bold;
             cursor: pointer;
             backdrop-filter: blur(10px);
@@ -1031,7 +606,7 @@
         
         .amount-btn:hover {
             background: rgba(0, 255, 255, 0.2);
-            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
         }
         
         .amount-btn:active {
@@ -1043,53 +618,52 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 16px;
-            background: rgba(255, 0, 255, 0.08);
-            border: 1px solid rgba(255, 0, 255, 0.3);
-            border-radius: 16px;
-            min-width: 130px;
+            padding: 12px;
+            background: rgba(138, 43, 226, 0.1);
+            border: 1px solid rgba(138, 43, 226, 0.3);
+            border-radius: 12px;
+            min-width: 120px;
         }
         
         .target-label {
-            font-size: 0.65rem;
-            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.7rem;
+            color: #94a3b8;
             text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 6px;
-            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
         }
         
         .target-value {
             font-family: 'Orbitron', sans-serif;
-            font-size: 2rem;
+            font-size: 1.8rem;
             font-weight: 900;
             color: var(--secondary);
-            text-shadow: 0 0 15px rgba(255, 0, 255, 0.5);
+            text-shadow: 0 0 10px rgba(138, 43, 226, 0.5);
         }
         
         .target-input-row {
             display: flex;
             align-items: center;
             gap: 6px;
-            margin-top: 8px;
+            margin-top: 6px;
         }
         
         .target-input {
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(255, 0, 255, 0.4);
-            border-radius: 8px;
-            padding: 8px 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(138, 43, 226, 0.4);
+            border-radius: 6px;
+            padding: 6px 8px;
             color: white;
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.9rem;
-            width: 80px;
+            font-size: 0.8rem;
+            width: 70px;
             text-align: center;
         }
         
         .target-input:focus {
             outline: none;
             border-color: var(--secondary);
-            box-shadow: 0 0 15px rgba(255, 0, 255, 0.4);
+            box-shadow: 0 0 10px rgba(138, 43, 226, 0.4);
         }
         
         .bet-action-row {
@@ -1099,43 +673,41 @@
         }
         
         .btn-place-bet {
-            background: var(--primary);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             border: none;
-            border-radius: 16px;
-            padding: 18px 50px;
-            color: #050505;
+            border-radius: 12px;
+            padding: 16px 40px;
+            color: white;
             font-family: 'Orbitron', sans-serif;
-            font-size: 1.2rem;
-            font-weight: 900;
+            font-size: 1.1rem;
+            font-weight: bold;
             cursor: pointer;
             width: 100%;
-            max-width: 350px;
+            max-width: 300px;
             transition: all 0.3s;
             text-transform: uppercase;
-            letter-spacing: 3px;
-            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+            letter-spacing: 2px;
         }
         
         .btn-place-bet:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 0 50px rgba(0, 255, 255, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 255, 255, 0.3);
         }
         
         .btn-place-bet:disabled {
-            opacity: 0.4;
+            opacity: 0.5;
             cursor: not-allowed;
             transform: none;
-            box-shadow: none;
         }
         
         .btn-place-bet.cashout {
-            background: linear-gradient(135deg, var(--primary), #00cc88);
+            background: linear-gradient(135deg, #00ff88, #00cc66);
             animation: pulse-btn 1s infinite;
         }
         
         @keyframes pulse-btn {
-            0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 255, 0.4); }
-            50% { box-shadow: 0 0 40px rgba(0, 255, 255, 0.7); }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4); }
+            50% { box-shadow: 0 0 20px 5px rgba(0, 255, 136, 0.3); }
         }
         
         /* Mobile responsive betting controls */
@@ -1636,56 +1208,53 @@
             }
         }
         
-        /* Colorful Slider - Cyberpunk Theme */
+        /* Colorful Slider */
         .dice-slider-section {
             margin-bottom: 25px;
-            padding: 24px;
-            background: var(--glass);
-            border-radius: 24px;
-            border: 1px solid var(--glass-border);
+            padding: 20px;
+            background: rgba(10, 15, 30, 0.6);
+            border-radius: 16px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
         }
         .dice-slider-labels {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         .slider-label-win {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 700;
-            color: var(--primary);
+            color: #00ff88;
             text-transform: uppercase;
-            letter-spacing: 2px;
+            letter-spacing: 1px;
         }
         .slider-label-lose {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 700;
-            color: var(--secondary);
+            color: #ff3366;
             text-transform: uppercase;
-            letter-spacing: 2px;
+            letter-spacing: 1px;
         }
         .dice-slider-wrapper {
             position: relative;
-            height: 50px;
-            margin-bottom: 12px;
+            height: 40px;
+            margin-bottom: 10px;
         }
         .dice-slider-track {
             position: absolute;
             top: 50%;
             left: 0;
             right: 0;
-            height: 20px;
+            height: 16px;
             transform: translateY(-50%);
             background: linear-gradient(90deg, 
-                var(--primary) 0%,
-                var(--primary) var(--fill-percent, 50%),
-                var(--secondary) var(--fill-percent, 50%),
-                var(--secondary) 100%
+                #00ff88 0%,
+                #00ff88 var(--fill-percent, 50%),
+                #ff3366 var(--fill-percent, 50%),
+                #ff3366 100%
             );
-            border-radius: 10px;
+            border-radius: 8px;
             overflow: hidden;
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
         }
         .dice-slider-fill {
             position: absolute;
@@ -1693,30 +1262,30 @@
             top: 0;
             height: 100%;
             width: 50%;
-            background: linear-gradient(90deg, var(--primary), #00cccc);
-            border-radius: 10px 0 0 10px;
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+            border-radius: 8px 0 0 8px;
             transition: width 0.15s ease;
         }
         .dice-slider-marker {
             position: absolute;
             top: 50%;
             transform: translate(-50%, -50%);
-            width: 28px;
-            height: 28px;
-            background: white;
-            border: 4px solid var(--primary);
+            width: 24px;
+            height: 24px;
+            background: #fff;
+            border: 3px solid #00d4ff;
             border-radius: 50%;
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.8);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.8);
             z-index: 5;
             transition: left 0.3s ease;
         }
         .dice-slider-marker.win {
-            border-color: var(--primary);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.9);
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.8);
         }
         .dice-slider-marker.lose {
-            border-color: var(--secondary);
-            box-shadow: 0 0 20px rgba(255, 0, 255, 0.9);
+            border-color: #ff3366;
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.8);
         }
         .dice-slider {
             position: absolute;
@@ -1731,21 +1300,19 @@
         .dice-slider-numbers {
             display: flex;
             justify-content: space-between;
-            font-size: 0.9rem;
-            color: rgba(255,255,255,0.5);
-            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: #64748b;
         }
         .target-number {
-            font-weight: 900;
-            color: var(--primary);
-            font-size: 1.2rem;
-            background: rgba(0, 255, 255, 0.15);
-            padding: 4px 16px;
-            border-radius: 12px;
-            border: 1px solid rgba(0, 255, 255, 0.3);
+            font-weight: 700;
+            color: #00d4ff;
+            font-size: 1.1rem;
+            background: rgba(0, 212, 255, 0.15);
+            padding: 2px 12px;
+            border-radius: 8px;
         }
         
-        /* Dice Stats Row - Cyberpunk Theme */
+        /* Dice Stats Row */
         .dice-stats-row {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
@@ -1753,44 +1320,40 @@
             margin-bottom: 20px;
         }
         .dice-stat-box {
-            background: var(--glass);
-            border: 1px solid var(--glass-border);
-            border-radius: 16px;
-            padding: 14px;
+            background: rgba(10, 15, 30, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px;
             text-align: center;
         }
         .dice-stat-box.highlight {
-            border-color: rgba(0, 255, 255, 0.5);
-            background: rgba(0, 255, 255, 0.05);
-            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+            border-color: rgba(0, 212, 255, 0.5);
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(139, 92, 246, 0.1));
         }
         .dice-stat-label {
             display: block;
-            font-size: 0.6rem;
-            color: rgba(255,255,255,0.5);
+            font-size: 0.7rem;
+            color: #64748b;
             text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 6px;
-            font-weight: 700;
+            margin-bottom: 4px;
         }
         .dice-stat-value {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.4rem;
-            font-weight: 900;
+            font-family: 'Space Grotesk', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
             color: #fff;
         }
         .dice-stat-box.highlight .dice-stat-value {
-            color: var(--primary);
-            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+            color: #00d4ff;
         }
         
-        /* Dice History - Cyberpunk Theme */
+        /* Dice History */
         .dice-history-section {
-            background: var(--glass);
-            border-radius: 20px;
-            padding: 20px;
+            background: rgba(10, 15, 30, 0.6);
+            border-radius: 12px;
+            padding: 15px;
             margin-bottom: 20px;
-            border: 1px solid var(--glass-border);
+            border: 1px solid rgba(0, 212, 255, 0.15);
         }
         .dice-history-list {
             display: flex;
@@ -2778,27 +2341,16 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <nav class="navbar">
-        <div class="navbar-brand" onclick="showPage('lobby')">
-            <div class="brand-icon"><span>V</span></div>
-            <div class="brand-text">
-                <h1>VERSE<span>BET</span></h1>
-                <span class="brand-sub">Polygon Network</span>
-            </div>
-        </div>
+        <div class="navbar-brand" onclick="showPage('lobby')">VERSEBET</div>
         <div class="navbar-actions">
-            <div id="balanceDisplay" class="navbar-hud" style="display: none;">
-                <div class="navbar-balance">
-                    <span class="balance-label">Balance</span>
-                    <span class="balance-value">
-                        <span class="verse-icon">V</span>
-                        <span id="siteBalance">0.00</span>
-                    </span>
-                </div>
-                <button id="depositBtn" class="btn-connect" style="padding: 8px 12px; font-size: 0.65rem; background: rgba(0, 255, 255, 0.1); border-color: var(--primary);" onclick="showDepositModal()">+</button>
-                <button id="withdrawBtn" class="btn-connect" style="padding: 8px 12px; font-size: 0.65rem; background: rgba(255, 0, 255, 0.1); border-color: var(--secondary); color: var(--secondary);" onclick="showWithdrawModal()">-</button>
+            <div id="balanceDisplay" class="balance-display" style="display: none; font-family: 'Orbitron'; font-size: 0.7rem;">
+                <span id="siteBalance" style="color: #00ff88; font-weight: bold;">0.00</span>
+                <span style="color: var(--primary);">VERSE</span>
             </div>
-            <button id="soundToggle" class="btn-connect" style="padding: 8px 12px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">&#128266;</button>
-            <button class="btn-connect" id="connectBtn" onclick="console.log('Button onclick triggered'); connect();" data-testid="button-connect-wallet">Connect</button>
+            <button id="depositBtn" class="btn-connect btn-sm" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88; padding: 6px 10px; font-size: 0.6rem;" onclick="showDepositModal()">+</button>
+            <button id="withdrawBtn" class="btn-connect btn-sm" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366; padding: 6px 10px; font-size: 0.6rem;" onclick="showWithdrawModal()">-</button>
+            <button id="soundToggle" class="btn-connect btn-sm" style="padding: 6px 10px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
+            <button class="btn-connect" id="connectBtn" onclick="console.log('Button onclick triggered'); connect();" style="padding: 6px 12px; font-size: 0.65rem; position: relative; z-index: 9999;">Connect</button>
         </div>
     </nav>
 
@@ -2844,54 +2396,42 @@
     <div class="container">
         <!-- Lobby Page -->
         <div id="lobby" class="page active">
-            <!-- Stats Bar -->
-            <div class="lobby-stats-bar">
-                <div class="stat-item">
-                    <span class="stat-label">Cumulative Verse Vol.</span>
-                    <span class="stat-value"><span class="verse-icon">V</span><span id="totalVolume">12,480K</span></span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label online-indicator"><span class="pulse-dot"></span> Grid Nodes Online</span>
-                    <span class="stat-value" id="onlineUsers">2,847</span>
-                </div>
-                <div class="stat-item" style="display: none;" id="highestWinStat">
-                    <span class="stat-label">Highest Yield (24h)</span>
-                    <span class="stat-value" style="color: var(--yellow);">425K V</span>
-                </div>
-            </div>
-            
             <div class="logo-container">
-                <h1 class="main-logo">VERSE<span>BET</span></h1>
-                <p class="subtitle">Interface With The Grid</p>
+                <h1 class="main-logo">VerseBet</h1>
+                <p style="color: #94a3b8; letter-spacing: 4px; text-transform: uppercase; font-size: 0.7rem">Decentralized Elite Gaming</p>
             </div>
 
             <div class="game-grid">
-                <div class="card crash-card" data-testid="card-crash-pro" onclick="showPage('crash-room')">
-                    <div class="card-icon">&#128640;</div>
+                <div class="card" data-testid="card-crash-pro">
+                    <span class="card-icon">🚀</span>
                     <div class="card-content">
-                        <h3>The Rocket</h3>
-                        <p>Stake your VERSE and navigate the multiplier before system crash</p>
+                        <h3>Crash Pro</h3>
+                        <p style="color: #94a3b8">The ultimate multiplier game</p>
+                        <button class="btn-bet" onclick="showPage('crash-room')" data-testid="button-play-crash">Play Now</button>
                     </div>
                 </div>
-                <div class="card dice-card" data-testid="card-dice-roll" onclick="showPage('dice-room')">
-                    <div class="card-icon">&#127922;</div>
+                <div class="card" data-testid="card-lucky-pot">
+                    <span class="card-icon">💎</span>
                     <div class="card-content">
-                        <h3>Neon Dice</h3>
-                        <p>Provably fair dice with custom targets</p>
+                        <h3>Lucky Pot</h3>
+                        <p style="color: #94a3b8">Grand Verse jackpot</p>
+                        <button class="btn-bet" onclick="showPage('pot-room')" data-testid="button-play-pot">Play Now</button>
                     </div>
                 </div>
-                <div class="card pot-card" data-testid="card-lucky-pot" onclick="showPage('pot-room')">
-                    <div class="card-icon">&#127942;</div>
+                <div class="card" data-testid="card-price-bet">
+                    <span class="card-icon">📈</span>
                     <div class="card-content">
-                        <h3>Verse Pot</h3>
-                        <p>Grand jackpot lottery with live draws</p>
+                        <h3>Price Bet</h3>
+                        <p style="color: #94a3b8">Predict BTC movement</p>
+                        <button class="btn-bet" onclick="showPage('price-room')" data-testid="button-play-price">Play Now</button>
                     </div>
                 </div>
-                <div class="card price-card" data-testid="card-price-bet" onclick="showPage('price-room')">
-                    <div class="card-icon">&#128200;</div>
+                <div class="card" data-testid="card-dice-roll">
+                    <span class="card-icon">🎲</span>
                     <div class="card-content">
-                        <h3>BTC Predict</h3>
-                        <p>Predict Bitcoin price movement</p>
+                        <h3>Dice Roll</h3>
+                        <p style="color: #94a3b8">Test your luck</p>
+                        <button class="btn-bet" onclick="showPage('dice-room')" data-testid="button-play-dice">Play Now</button>
                     </div>
                 </div>
             </div>
@@ -2933,33 +2473,16 @@
 
         <!-- Crash Room -->
         <div id="crash-room" class="page room">
-            <button class="btn-back" onclick="showPage('lobby')">&#8592; Back to Grid</button>
+            <button class="btn-back" onclick="showPage('lobby')">← Back to Lobby</button>
             <div class="game-room-content">
                 <div class="room-header">
-                    <h2 style="display: flex; align-items: center; justify-content: center; gap: 12px;">
-                        <span style="font-size: 2rem;">&#128640;</span>
-                        ROCKET <span style="color: var(--primary);">PRO</span>
-                    </h2>
-                    <p id="crashStatus" style="color: rgba(255,255,255,0.5); font-size: 0.9rem; letter-spacing: 2px;">Interface with the grid</p>
+                    <h2>Crash Pro</h2>
+                    <p id="crashStatus" style="color: #94a3b8">Waiting for next round...</p>
                 </div>
                 <div class="crash-graph-area">
-                    <div class="crash-grid-bg"></div>
                     <canvas id="crashCanvas"></canvas>
-                    <div class="crash-vignette"></div>
-                    <div class="crash-status-badge" id="crashStatusBadge">
-                        <span class="pulse-dot"></span>
-                        <span class="status-text" id="crashStatusText">Mission Ready</span>
-                    </div>
-                    <div class="rocket-visual" id="rocketVisual">
-                        <div class="rocket-body">
-                            <div class="rocket-window"></div>
-                        </div>
-                        <div class="rocket-flame"></div>
-                    </div>
-                    <div class="multiplier-container">
-                        <div id="multiplier" class="multiplier-text">1.00<span class="multiplier-x">x</span></div>
-                    </div>
-                    <div id="countdown" style="position: absolute; bottom: 30px; font-family: 'Orbitron'; font-size: 1.5rem; color: var(--primary); display: none; background: var(--glass); padding: 8px 20px; border-radius: 20px; border: 1px solid rgba(0,255,255,0.3);">Next Round in: <span id="countdownValue">5</span></div>
+                    <div id="multiplier" class="multiplier-text">1.00x</div>
+                    <div id="countdown" style="position: absolute; font-family: 'Orbitron'; font-size: 2rem; color: var(--primary); display: none;">Next Round in: 5</div>
                 </div>
                 <div class="bet-controls-grid">
                     <div class="bet-amount-section">
@@ -3181,14 +2704,11 @@
 
         <!-- Dice Room -->
         <div id="dice-room" class="page room">
-            <button class="btn-back" onclick="showPage('lobby')">&#8592; Back to Grid</button>
+            <button class="btn-back" onclick="showPage('lobby')">← Back to Lobby</button>
             <div class="game-room-content">
                 <div class="room-header">
-                    <h2 style="display: flex; align-items: center; justify-content: center; gap: 12px;">
-                        <span style="font-size: 2rem;">&#127922;</span>
-                        NEON <span style="color: var(--secondary);">DICE</span>
-                    </h2>
-                    <p style="color: rgba(255,255,255,0.5); font-size: 0.9rem; letter-spacing: 2px;">Provably Fair Protocol | Roll Under Target</p>
+                    <h2>Dice Roll</h2>
+                    <p style="color: #94a3b8">Provably Fair | Roll Under Target to Win</p>
                 </div>
                 
                 <!-- Dice Result + Bet Controls Side by Side -->
