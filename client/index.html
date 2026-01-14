@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
+    <script type="module">
+      import { Buffer } from 'buffer';
+      window.global = window;
+      window.process = { env: {} };
+      window.Buffer = Buffer;
+    </script>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script type="module" src="/src/walletConfig.js" defer></script>
