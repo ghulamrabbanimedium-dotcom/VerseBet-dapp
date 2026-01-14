@@ -432,11 +432,15 @@ export async function registerRoutes(
   app.get("/api/balance/:walletAddress", async (req, res) => {
     try {
       const { walletAddress } = req.params;
+      console.log(`[BALANCE_REQUEST] Received for: ${walletAddress} from origin: ${req.headers.origin}`);
+      
       if (!walletAddress || !isAddress(walletAddress)) {
+        console.error(`[BALANCE_ERROR] Invalid address: ${walletAddress}`);
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       const balance = await storage.getBalance(walletAddress);
       console.log(`[BALANCE_FETCH] Wallet: ${walletAddress.toLowerCase()} | Balance: ${balance}`);
+      
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');

@@ -3954,15 +3954,33 @@
             }
             try {
                 const addr = userWalletAddress.toLowerCase().trim();
-                console.log("fetchSiteBalance: Fetching for normalized address", addr);
-                // Force fresh fetch with timestamp and cache-busting headers
-                const res = await fetch(`/api/balance/${addr}?t=${Date.now()}`, {
+                console.log("fetchSiteBalance: Domain =", window.location.hostname, "Fetching for", addr);
+                
+                // Use absolute path with a fallback mechanism
+                const fetchUrl = `/api/balance/${addr}?t=${Date.now()}`;
+                console.log("fetchSiteBalance: Attempting fetch from", fetchUrl);
+                
+                let res = await fetch(fetchUrl, {
                     headers: {
                         'Cache-Control': 'no-cache',
                         'Pragma': 'no-cache'
                     }
                 });
+                
+                // Fallback for custom domains if relative path fails or returns 404
+                if (!res.ok || res.status === 404) {
+                   const fallbackUrl = window.location.origin + `/api/balance/${addr}?t=${Date.now()}`;
+                   console.log("fetchSiteBalance: Relative fetch failed/404, trying fallback:", fallbackUrl);
+                   res = await fetch(fallbackUrl, {
+                        headers: {
+                            'Cache-Control': 'no-cache',
+                            'Pragma': 'no-cache'
+                        }
+                   });
+                }
+                
                 const data = await res.json();
+                console.log("fetchSiteBalance API Response:", data);
                 
                 if (data && (data.balance !== undefined || data.verse_balance !== undefined)) {
                     siteBalanceWei = data.balance || data.verse_balance;
@@ -3970,7 +3988,7 @@
                     updateBalanceDisplay();
                     window.dispatchEvent(new CustomEvent('balance_updated', { detail: { balance: siteBalanceWei } }));
                 } else {
-                    console.error("fetchSiteBalance: Invalid response format. Expected 'balance' or 'verse_balance'. Got:", data);
+                    console.error("fetchSiteBalance: Invalid response format. Got:", data);
                 }
             } catch (e) {
                 console.error("Failed to fetch balance:", e);
