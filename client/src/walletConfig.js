@@ -1,15 +1,12 @@
-// Simple wallet connection using ethers.js and window.ethereum
-// Works with MetaMask, Trust Wallet, Coinbase Wallet, etc.
+import { EthereumProvider } from '@walletconnect/ethereum-provider';
 
 let provider = null;
 let signer = null;
 let userAddress = null;
+let walletConnectProvider = null;
 
-const polygon = {
-  chainId: 137,
-  name: 'Polygon',
-  rpcUrl: 'https://polygon-rpc.com'
-};
+const POLYGON_CHAIN_ID = 137;
+const PROJECT_ID = '5d831ec9e37d9aca512a614cebc15bb8';
 
 async function initModal() {
   if (document.readyState === 'loading') {
@@ -18,7 +15,6 @@ async function initModal() {
     setupWalletButton();
   }
   
-  // Check if already connected
   if (window.ethereum && window.ethereum.selectedAddress) {
     try {
       provider = new ethers.providers.Web3Provider(window.ethereum);
@@ -36,21 +32,30 @@ async function initModal() {
 function setupWalletButton() {
   const btn = document.getElementById('walletConnectBtn');
   if (btn) {
-    btn.onclick = connectWallet;
+    btn.onclick = showWalletOptions;
   }
 }
 
-async function connectWallet() {
+function updateButtonState(address) {
   const btn = document.getElementById('walletConnectBtn');
-  
+  if (btn && address) {
+    btn.innerText = address.substring(0, 6) + '...' + address.substring(38);
+    btn.classList.add('connected');
+  }
+}
+
+function showWalletOptions() {
+  console.log("Wallet options requested");
+}
+
+async function connectMetaMask() {
   if (typeof window.ethereum === 'undefined') {
-    alert('Please install MetaMask or another Web3 wallet!\n\nDownload: https://metamask.io/download/');
+    alert('MetaMask not installed! Please install it.');
     window.open('https://metamask.io/download/', '_blank');
     return null;
   }
   
   try {
-    // Request account access
     const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
     
     if (accounts.length > 0) {
@@ -58,9 +63,6 @@ async function connectWallet() {
       provider = new ethers.providers.Web3Provider(window.ethereum);
       signer = provider.getSigner();
       
-      updateButtonState(userAddress);
-      
-      // Switch to Polygon if not already
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
@@ -81,10 +83,6 @@ async function connectWallet() {
         }
       }
       
-      // Refresh balance
-      if (window.updateBalance) window.updateBalance();
-      
-      // Listen for account changes
       window.ethereum.on('accountsChanged', (accounts) => {
         if (accounts.length > 0) {
           userAddress = accounts[0];
@@ -95,7 +93,6 @@ async function connectWallet() {
         }
       });
       
-      // Listen for chain changes
       window.ethereum.on('chainChanged', () => {
         window.location.reload();
       });
@@ -103,32 +100,73 @@ async function connectWallet() {
       return { provider, signer, address: userAddress };
     }
   } catch (error) {
-    console.error('Connection failed:', error);
-    if (error.code === 4001) {
-      console.log('User rejected connection');
+    console.error('MetaMask connection failed:', error);
+    throw error;
+  }
+  
+  return null;
+}
+
+async function connectWalletConnect() {
+  try {
+    walletConnectProvider = await EthereumProvider.init({
+      projectId: PROJECT_ID,
+      chains: [POLYGON_CHAIN_ID],
+      showQrModal: true,
+      optionalMethods: ['eth_sendTransaction', 'personal_sign', 'eth_signTypedData_v4'],
+      rpcMap: {
+        137: 'https://polygon-rpc.com'
+      }
+    });
+    
+    await walletConnectProvider.connect();
+    
+    const accounts = walletConnectProvider.accounts;
+    if (accounts.length > 0) {
+      userAddress = accounts[0];
+      provider = new ethers.providers.Web3Provider(walletConnectProvider);
+      signer = provider.getSigner();
+      
+      walletConnectProvider.on('accountsChanged', (accounts) => {
+        if (accounts.length > 0) {
+          userAddress = accounts[0];
+          updateButtonState(userAddress);
+          if (window.updateBalance) window.updateBalance();
+        } else {
+          disconnectWallet();
+        }
+      });
+      
+      walletConnectProvider.on('disconnect', () => {
+        disconnectWallet();
+      });
+      
+      return { provider, signer, address: userAddress };
     }
+  } catch (error) {
+    console.error('WalletConnect failed:', error);
+    throw error;
   }
   
   return null;
 }
 
 function disconnectWallet() {
-  const btn = document.getElementById('walletConnectBtn');
+  if (walletConnectProvider) {
+    try {
+      walletConnectProvider.disconnect();
+    } catch (e) {}
+    walletConnectProvider = null;
+  }
+  
   provider = null;
   signer = null;
   userAddress = null;
   
+  const btn = document.getElementById('walletConnectBtn');
   if (btn) {
     btn.innerText = "Connect Wallet";
     btn.classList.remove('connected');
-  }
-}
-
-function updateButtonState(address) {
-  const btn = document.getElementById('walletConnectBtn');
-  if (btn && address) {
-    btn.innerText = address.substring(0, 6) + '...' + address.substring(38);
-    btn.classList.add('connected');
   }
 }
 
@@ -144,12 +182,29 @@ function getProvider() {
   return provider;
 }
 
-function getModal() {
-  return null;
+function getWalletConnectProvider() {
+  return walletConnectProvider;
 }
 
-// Auto-init on script load
 initModal();
 
-// Export for module usage
-export { initModal, connectWallet, disconnectWallet, getAddress, getSigner, getProvider, getModal, polygon };
+window.walletModule = {
+  connectMetaMask,
+  connectWalletConnect,
+  disconnectWallet,
+  getAddress,
+  getSigner,
+  getProvider,
+  getWalletConnectProvider
+};
+
+export { 
+  initModal, 
+  connectMetaMask, 
+  connectWalletConnect, 
+  disconnectWallet, 
+  getAddress, 
+  getSigner, 
+  getProvider, 
+  getWalletConnectProvider 
+};

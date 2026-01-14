@@ -3060,26 +3060,18 @@
             btn.disabled = true;
             
             try {
-                // Dynamic import for WalletConnect v2
-                const { EthereumProvider } = await import('@walletconnect/ethereum-provider');
+                // Use the bundled walletModule from walletConfig.js
+                if (!window.walletModule) {
+                    throw new Error("Wallet module not loaded. Please refresh the page.");
+                }
                 
-                walletConnectProvider = await EthereumProvider.init({
-                    projectId: '5d831ec9e37d9aca512a614cebc15bb8',
-                    chains: [137],
-                    showQrModal: true,
-                    optionalMethods: ['eth_sendTransaction', 'personal_sign', 'eth_signTypedData_v4'],
-                    rpcMap: {
-                        137: 'https://polygon-rpc.com'
-                    }
-                });
+                const result = await window.walletModule.connectWalletConnect();
                 
-                await walletConnectProvider.connect();
-                
-                const accounts = walletConnectProvider.accounts;
-                if (accounts.length > 0) {
-                    userWalletAddress = accounts[0];
-                    provider = new ethers.providers.Web3Provider(walletConnectProvider);
-                    signer = provider.getSigner();
+                if (result && result.address) {
+                    userWalletAddress = result.address;
+                    provider = result.provider;
+                    signer = result.signer;
+                    walletConnectProvider = window.walletModule.getWalletConnectProvider();
                     
                     btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
                     btn.classList.add('connected');
@@ -3090,18 +3082,6 @@
                     document.getElementById('withdrawBtn').style.display = 'block';
                     
                     await fetchSiteBalance();
-                    
-                    walletConnectProvider.on('accountsChanged', async (accounts) => {
-                        if (accounts.length > 0) {
-                            await handleWalletConnected(accounts[0]);
-                        } else {
-                            handleWalletDisconnected();
-                        }
-                    });
-                    
-                    walletConnectProvider.on('disconnect', () => {
-                        handleWalletDisconnected();
-                    });
                     
                     showToast("WalletConnect connected!", "success");
                 }
