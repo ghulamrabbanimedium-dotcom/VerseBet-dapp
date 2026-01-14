@@ -3302,6 +3302,9 @@
                 return showToast("Insufficient site balance", "error");
             }
             
+            // Declare data outside try block so it's accessible in catch
+            let voucherData = null;
+            
             try {
                 showToast("Requesting withdrawal voucher...", "info");
                 
@@ -3315,13 +3318,13 @@
                     })
                 });
                 
-                const data = await res.json();
-                if (!data.success || !data.voucher) {
-                    return showToast("Withdrawal failed: " + (data.error || "Unknown error"), "error");
+                voucherData = await res.json();
+                if (!voucherData.success || !voucherData.voucher) {
+                    return showToast("Withdrawal failed: " + (voucherData.error || "Unknown error"), "error");
                 }
                 
                 // Update balance immediately
-                siteBalanceWei = data.balance;
+                siteBalanceWei = voucherData.balance;
                 updateBalanceDisplay();
                 
                 showToast("Please confirm withdrawal in your wallet...", "info");
@@ -3332,10 +3335,10 @@
                 ], signer);
                 
                 const tx = await vaultContract.withdrawWithVoucher(
-                    data.voucher.amount,
-                    data.voucher.nonce,
-                    data.voucher.expiry,
-                    data.voucher.signature
+                    voucherData.voucher.amount,
+                    voucherData.voucher.nonce,
+                    voucherData.voucher.expiry,
+                    voucherData.voucher.signature
                 );
                 
                 showToast("Transaction submitted! Waiting for confirmation...", "info");
@@ -3347,29 +3350,33 @@
             } catch (e) {
                 console.error("Withdraw error:", e);
                 
-                // Refund the balance since on-chain tx failed
-                if (data && data.voucher) {
+                // Refund the balance since on-chain tx failed or user rejected
+                if (voucherData && voucherData.voucher) {
                     try {
-                        showToast("Transaction failed. Refunding balance...", "warning");
+                        showToast("Refunding your balance...", "warning");
                         const refundRes = await fetch('/api/withdraw/refund', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 walletAddress: userWalletAddress,
-                                amount: data.voucher.amount,
-                                nonce: data.voucher.nonce
+                                amount: voucherData.voucher.amount,
+                                nonce: voucherData.voucher.nonce
                             })
                         });
                         const refundData = await refundRes.json();
                         if (refundData.success) {
                             siteBalanceWei = refundData.balance;
                             updateBalanceDisplay();
-                            showToast("Balance refunded! Vault may not have enough tokens.", "info");
+                            showToast("Balance refunded successfully!", "success");
+                        } else {
+                            showToast("Refund failed: " + (refundData.error || "Unknown error"), "error");
                         }
                     } catch (refundErr) {
                         console.error("Refund error:", refundErr);
+                        showToast("Failed to refund balance. Please contact support.", "error");
                     }
                 } else {
+                    // Error before voucher was generated
                     showToast("Withdrawal failed: " + (e.message || e), "error");
                 }
             }
