@@ -128,22 +128,23 @@ export class DatabaseStorage implements IStorage {
 
   async debitBalance(walletAddress: string, amount: string, type: string, game?: string): Promise<UserBalance | null> {
     const addr = walletAddress.toLowerCase();
-    const currentBalance = await this.getBalance(addr);
+    const [user] = await db.select().from(userBalances).where(eq(userBalances.walletAddress, addr));
+    if (!user) return null;
     
-    // Check if sufficient balance
-    if (BigInt(currentBalance) < BigInt(amount)) {
-      return null; // Insufficient balance
-    }
+    const balance = BigInt(user.balance);
+    const debit = BigInt(amount);
     
-    // Deduct from balance
+    if (balance < debit) return null;
+    
+    const newBalance = (balance - debit).toString();
     const [updated] = await db.update(userBalances)
       .set({ 
-        balance: sql`(CAST(${userBalances.balance} AS NUMERIC) - ${amount})::TEXT`,
+        balance: newBalance,
         updatedAt: new Date()
       })
       .where(eq(userBalances.walletAddress, addr))
       .returning();
-    
+      
     // Log transaction
     await db.insert(balanceTransactions).values({
       walletAddress: addr,

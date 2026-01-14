@@ -487,8 +487,10 @@ export async function registerRoutes(
       }
       
       // Debit balance (server-side validation)
+      console.log(`Attempting to debit ${amount} from ${walletAddress} for ${game}`);
       const updated = await storage.debitBalance(walletAddress, amount, "bet", game);
       if (!updated) {
+        console.error(`Insufficient balance for ${walletAddress}. Required: ${amount}`);
         return res.status(400).json({ error: "Insufficient balance" });
       }
       

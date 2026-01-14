@@ -4560,13 +4560,18 @@
             if (typeof playSound === 'function') playSound('countdown');
             
             try {
-                const res = await fetch('/api/dice/bet', {
+                // IMPORTANT: Use the generic /api/bet endpoint for all games
+                const res = await fetch('/api/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         walletAddress: userWalletAddress,
-                        stake: stakeWei,
-                        target: diceTarget
+                        amount: stakeWei,
+                        game: 'dice',
+                        params: {
+                            target: diceTarget,
+                            rollUnder: true // Dice game logic uses rollUnder
+                        }
                     })
                 });
                 
@@ -4814,6 +4819,7 @@
 
         // Initialize Global Loop
         window.addEventListener('load', async () => {
+            console.log("Window loaded, triggering connection check");
             await checkConnection();
             initBettingUI();
             initClientSeedUI();
