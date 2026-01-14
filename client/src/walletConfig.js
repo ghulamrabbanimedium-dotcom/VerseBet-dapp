@@ -1,4 +1,6 @@
-// Simple wallet connection using window.ethereum (MetaMask/Injected wallets)
+// Simple wallet connection using ethers.js and window.ethereum
+// Works with MetaMask, Trust Wallet, Coinbase Wallet, etc.
+
 let provider = null;
 let signer = null;
 let userAddress = null;
@@ -15,6 +17,19 @@ async function initModal() {
   } else {
     setupWalletButton();
   }
+  
+  // Check if already connected
+  if (window.ethereum && window.ethereum.selectedAddress) {
+    try {
+      provider = new ethers.providers.Web3Provider(window.ethereum);
+      signer = provider.getSigner();
+      userAddress = window.ethereum.selectedAddress;
+      updateButtonState(userAddress);
+    } catch (e) {
+      console.log("Auto-reconnect skipped");
+    }
+  }
+  
   return true;
 }
 
@@ -23,20 +38,15 @@ function setupWalletButton() {
   if (btn) {
     btn.onclick = connectWallet;
   }
-  
-  // Check if already connected
-  if (window.ethereum && window.ethereum.selectedAddress) {
-    updateButtonState(window.ethereum.selectedAddress);
-  }
 }
 
 async function connectWallet() {
   const btn = document.getElementById('walletConnectBtn');
   
   if (typeof window.ethereum === 'undefined') {
-    alert('Please install MetaMask or another Web3 wallet!');
+    alert('Please install MetaMask or another Web3 wallet!\n\nDownload: https://metamask.io/download/');
     window.open('https://metamask.io/download/', '_blank');
-    return;
+    return null;
   }
   
   try {
@@ -54,10 +64,9 @@ async function connectWallet() {
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: '0x89' }] // 137 in hex
+          params: [{ chainId: '0x89' }]
         });
       } catch (switchError) {
-        // Chain not added, add it
         if (switchError.code === 4902) {
           await window.ethereum.request({
             method: 'wallet_addEthereumChain',
@@ -82,9 +91,7 @@ async function connectWallet() {
           updateButtonState(userAddress);
           if (window.updateBalance) window.updateBalance();
         } else {
-          userAddress = null;
-          btn.innerText = "Connect Wallet";
-          btn.classList.remove('connected');
+          disconnectWallet();
         }
       });
       
@@ -92,12 +99,28 @@ async function connectWallet() {
       window.ethereum.on('chainChanged', () => {
         window.location.reload();
       });
+      
+      return { provider, signer, address: userAddress };
     }
   } catch (error) {
     console.error('Connection failed:', error);
     if (error.code === 4001) {
       console.log('User rejected connection');
     }
+  }
+  
+  return null;
+}
+
+function disconnectWallet() {
+  const btn = document.getElementById('walletConnectBtn');
+  provider = null;
+  signer = null;
+  userAddress = null;
+  
+  if (btn) {
+    btn.innerText = "Connect Wallet";
+    btn.classList.remove('connected');
   }
 }
 
@@ -121,8 +144,12 @@ function getProvider() {
   return provider;
 }
 
+function getModal() {
+  return null;
+}
+
 // Auto-init on script load
 initModal();
 
 // Export for module usage
-export { initModal, connectWallet, getAddress, getSigner, getProvider, polygon };
+export { initModal, connectWallet, disconnectWallet, getAddress, getSigner, getProvider, getModal, polygon };
