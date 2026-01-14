@@ -3132,12 +3132,21 @@
             btn.disabled = true;
             
             try {
-                // Use the bundled walletModule from walletConfig.js
+                console.log("WalletConnect: Starting connection...");
+                
+                // Check if walletModule is loaded
                 if (!window.walletModule) {
-                    throw new Error("Wallet module not loaded. Please refresh the page.");
+                    console.log("WalletConnect: Module not loaded, waiting...");
+                    // Wait a bit for module to load
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    if (!window.walletModule) {
+                        throw new Error("Wallet module not loaded. Please refresh the page.");
+                    }
                 }
                 
+                console.log("WalletConnect: Calling connectWalletConnect...");
                 const result = await window.walletModule.connectWalletConnect();
+                console.log("WalletConnect: Result:", result);
                 
                 if (result && result.address) {
                     userWalletAddress = result.address;
@@ -3156,6 +3165,8 @@
                     await fetchSiteBalance();
                     
                     showToast("WalletConnect connected!", "success");
+                } else {
+                    throw new Error("No address returned from WalletConnect");
                 }
             } catch (e) {
                 console.error("WalletConnect failed:", e);
@@ -3164,6 +3175,8 @@
                 
                 if (e.message && e.message.includes('User rejected')) {
                     showToast("Connection rejected", "warning");
+                } else if (e.message && e.message.includes('modal')) {
+                    showToast("Please scan the QR code with your wallet app", "info");
                 } else {
                     showToast("WalletConnect failed: " + (e.message || "Unknown error"), "error");
                 }

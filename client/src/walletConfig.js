@@ -15,15 +15,17 @@ async function initModal() {
     setupWalletButton();
   }
   
-  if (window.ethereum && window.ethereum.selectedAddress) {
-    try {
+  // Don't auto-connect - let user manually connect to avoid MetaMask popups
+  // Just check if already connected without triggering any MetaMask calls
+  try {
+    if (window.ethereum && window.ethereum.selectedAddress) {
       provider = new ethers.providers.Web3Provider(window.ethereum);
       signer = provider.getSigner();
       userAddress = window.ethereum.selectedAddress;
       updateButtonState(userAddress);
-    } catch (e) {
-      console.log("Auto-reconnect skipped");
     }
+  } catch (e) {
+    console.log("Auto-reconnect skipped:", e.message);
   }
   
   return true;
