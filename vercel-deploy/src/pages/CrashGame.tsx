@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useAppKitAccount } from "@reown/appkit/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -28,8 +27,39 @@ interface CrashHistoryEntry {
   gameHash?: string;
 }
 
+// Simple hook to get wallet address from window.ethereum
+function useWalletAddress() {
+  const [address, setAddress] = useState<string | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
+  
+  useEffect(() => {
+    const checkConnection = async () => {
+      if (typeof window !== 'undefined' && (window as any).ethereum) {
+        const accounts = await (window as any).ethereum.request({ method: 'eth_accounts' });
+        if (accounts.length > 0) {
+          setAddress(accounts[0]);
+          setIsConnected(true);
+        }
+        
+        (window as any).ethereum.on('accountsChanged', (accounts: string[]) => {
+          if (accounts.length > 0) {
+            setAddress(accounts[0]);
+            setIsConnected(true);
+          } else {
+            setAddress(null);
+            setIsConnected(false);
+          }
+        });
+      }
+    };
+    checkConnection();
+  }, []);
+  
+  return { address, isConnected };
+}
+
 export default function CrashGame() {
-  const { address, isConnected } = useAppKitAccount();
+  const { address, isConnected } = useWalletAddress();
   const { toast } = useToast();
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [gameState, setGameState] = useState<CrashState>({

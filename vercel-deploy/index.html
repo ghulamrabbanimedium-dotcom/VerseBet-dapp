@@ -2582,8 +2582,7 @@
         let userWalletAddress = null;
         let siteBalanceWei = "0";
 
-        // AppKit modal is initialized in walletConfig.js
-        let appKitModal = null;
+        // Simple wallet connection (no AppKit dependency)
 
         // Sound System using Web Audio API
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2858,68 +2857,13 @@
             }, duration);
         }
 
-        async function initAppKit() {
-            if (appKitModal) {
-                console.log("AppKit already initialized in page");
-                return appKitModal;
-            }
-            
-            console.log("Starting AppKit initialization...");
-            
-            try {
-                const module = await import('./src/walletConfig.js');
-                
-                // Check if modal already exists in module (from previous init)
-                if (module.getModal && module.getModal()) {
-                    appKitModal = module.getModal();
-                    console.log("Using existing AppKit modal from module");
-                } else if (module.initModal) {
-                    appKitModal = await module.initModal();
-                    console.log("AppKit modal initialized:", !!appKitModal);
-                } else {
-                    console.error("initModal function not found in module");
-                    return null;
-                }
-                
-                if (!appKitModal) {
-                    console.error("AppKit modal is null after initialization");
-                    return null;
-                }
-                
-                // Subscribe to state changes for address updates
-                appKitModal.subscribeState(async (state) => {
-                    console.log("AppKit state changed:", state);
-                    if (state.open === false) {
-                        // Modal closed, check if connected
-                        await checkConnection();
-                    }
-                });
-                
-                // Subscribe to account/address changes
-                appKitModal.subscribeAccount(async (account) => {
-                    console.log("AppKit account changed:", account);
-                    if (account.address && account.isConnected) {
-                        await handleWalletConnected(account.address);
-                    } else if (!account.isConnected) {
-                        handleWalletDisconnected();
-                    }
-                });
-                
-                // Check if already connected
-                await checkConnection();
-            } catch (e) {
-                console.error("AppKit init failed:", e);
-            }
-        }
-        
         async function handleWalletConnected(address) {
             userWalletAddress = address;
             
-            // Get provider from wallet (now using wagmi)
+            // Get provider from window.ethereum
             try {
-                const walletProvider = await appKitModal.getWalletProvider();
-                if (walletProvider) {
-                    provider = new ethers.providers.Web3Provider(walletProvider);
+                if (window.ethereum) {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
                     signer = provider.getSigner();
                 }
             } catch (e) {
@@ -2956,17 +2900,13 @@
         }
         
         async function checkConnection() {
-            if (!appKitModal) return;
-            
-            try {
-                // Use getAddress() method - if address exists, we're connected
-                const address = appKitModal.getAddress();
-                
-                if (address) {
-                    await handleWalletConnected(address);
+            // Check if already connected via window.ethereum
+            if (window.ethereum && window.ethereum.selectedAddress) {
+                try {
+                    await handleWalletConnected(window.ethereum.selectedAddress);
+                } catch (e) {
+                    console.error("Check connection failed:", e);
                 }
-            } catch (e) {
-                console.error("Check connection failed:", e);
             }
         }
 
@@ -2975,46 +2915,90 @@
             const btn = document.getElementById('connectBtn');
             const originalText = btn.innerText;
             
+            // Check if MetaMask or other wallet is installed
+            if (typeof window.ethereum === 'undefined') {
+                showToast("Please install MetaMask or another Web3 wallet!", "warning");
+                window.open('https://metamask.io/download/', '_blank');
+                return;
+            }
+            
             // Show loading state
-            btn.innerText = "Loading...";
+            btn.innerText = "Connecting...";
             btn.disabled = true;
             
             try {
-                if (!appKitModal) {
-                    console.log("AppKit not initialized, initializing now...");
-                    await initAppKit();
-                }
+                // Request account access
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
                 
-                if (!appKitModal) {
-                    console.error("AppKit modal not initialized after initAppKit()");
-                    showToast("Wallet service unavailable. Please refresh the page.", "error");
+                if (accounts.length > 0) {
+                    userWalletAddress = accounts[0];
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    signer = provider.getSigner();
+                    
+                    // Update button
+                    btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
+                    btn.classList.add('connected');
+                    btn.disabled = false;
+                    
+                    // Switch to Polygon if not already
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x89' }]
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0x89',
+                                    chainName: 'Polygon Mainnet',
+                                    nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
+                                    rpcUrls: ['https://polygon-rpc.com'],
+                                    blockExplorerUrls: ['https://polygonscan.com']
+                                }]
+                            });
+                        }
+                    }
+                    
+                    // Show balance UI
+                    document.getElementById('balanceDisplay').style.display = 'block';
+                    document.getElementById('depositBtn').style.display = 'block';
+                    document.getElementById('withdrawBtn').style.display = 'block';
+                    
+                    // Fetch site balance
+                    await fetchSiteBalance();
+                    
+                    // Listen for account changes
+                    window.ethereum.on('accountsChanged', async (accounts) => {
+                        if (accounts.length > 0) {
+                            await handleWalletConnected(accounts[0]);
+                        } else {
+                            handleWalletDisconnected();
+                        }
+                    });
+                    
+                    // Listen for chain changes
+                    window.ethereum.on('chainChanged', () => {
+                        window.location.reload();
+                    });
+                    
+                    showToast("Wallet connected successfully!", "success");
+                } else {
                     btn.innerText = originalText;
                     btn.disabled = false;
-                    return;
-                }
-                
-                // Check if already connected
-                const currentAddress = appKitModal.getAddress();
-                console.log("Current address:", currentAddress);
-                
-                // Restore button state before opening modal
-                btn.innerText = originalText;
-                btn.disabled = false;
-                
-                if (currentAddress) {
-                    // Already connected, open account view
-                    console.log("Already connected, opening account view...");
-                    await appKitModal.open({ view: 'Account' });
-                } else {
-                    // Not connected, open connect view
-                    console.log("Not connected, opening connect view...");
-                    await appKitModal.open({ view: 'Connect' });
+                    showToast("No accounts found", "warning");
                 }
             } catch (e) {
                 console.error("Connection failed:", e);
-                showToast("Connection failed: " + (e.message || "Unknown error"), "error");
                 btn.innerText = originalText;
                 btn.disabled = false;
+                
+                if (e.code === 4001) {
+                    showToast("Connection rejected by user", "warning");
+                } else {
+                    showToast("Connection failed: " + (e.message || "Unknown error"), "error");
+                }
             }
         }
 
@@ -3211,14 +3195,9 @@
         }
 
         async function disconnect() {
-            if (appKitModal) {
-                try {
-                    await appKitModal.disconnect();
-                } catch (e) {
-                    console.warn("Disconnect error:", e);
-                }
-            }
+            // Clear local state
             handleWalletDisconnected();
+            showToast("Wallet disconnected", "info");
         }
 
         // currentPage is declared at top
@@ -4376,14 +4355,9 @@
         
         // Add event listener for stake input
         document.addEventListener('DOMContentLoaded', async function() {
-            // Initialize AppKit early on page load
-            console.log("Page loaded, initializing AppKit...");
-            try {
-                await initAppKit();
-                console.log("AppKit initialized on page load");
-            } catch (e) {
-                console.error("Failed to initialize AppKit on page load:", e);
-            }
+            // Check for existing wallet connection
+            console.log("Page loaded, checking wallet connection...");
+            await checkConnection();
             
             const stakeInput = document.getElementById('priceBetAmount');
             if (stakeInput) {
@@ -4486,7 +4460,7 @@
 
         // Initialize Global Loop
         window.addEventListener('load', async () => {
-            await initAppKit();
+            await checkConnection();
             initBettingUI();
             initClientSeedUI();
             startGlobalCrashLoop();
