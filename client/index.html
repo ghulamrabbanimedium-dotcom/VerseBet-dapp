@@ -3555,7 +3555,9 @@
         }
 
         async function handleWalletConnected(address) {
-            userWalletAddress = address;
+            console.log("handleWalletConnected: Called with address", address);
+            userWalletAddress = address.toLowerCase();
+            console.log("handleWalletConnected: normalized to", userWalletAddress);
             
             // Get provider from window.ethereum
             try {
@@ -3568,13 +3570,19 @@
             }
             
             const btn = document.getElementById('connectBtn');
-            btn.innerText = address.substring(0, 6) + "..." + address.substring(38);
-            btn.classList.add('connected');
+            if (btn) {
+                btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
+                btn.classList.add('connected');
+            }
             
             // Show balance UI
-            document.getElementById('balanceDisplay').style.display = 'block';
-            document.getElementById('depositBtn').style.display = 'block';
-            document.getElementById('withdrawBtn').style.display = 'block';
+            const balDisp = document.getElementById('balanceDisplay');
+            const depBtn = document.getElementById('depositBtn');
+            const withBtn = document.getElementById('withdrawBtn');
+            
+            if (balDisp) balDisp.style.display = 'block';
+            if (depBtn) depBtn.style.display = 'block';
+            if (withBtn) withBtn.style.display = 'block';
             
             // Fetch site balance
             await fetchSiteBalance();
@@ -3626,18 +3634,13 @@
                             }
                         }
                         
-                        if (accounts.length > 0 && accounts[0].toLowerCase() === savedWallet.toLowerCase()) {
+                        if (accounts.length > 0) {
+                            userWalletAddress = accounts[0].toLowerCase();
+                            saveWalletConnection(userWalletAddress, 'metamask');
                             provider = new ethers.providers.Web3Provider(window.ethereum);
                             signer = provider.getSigner();
-                            await handleWalletConnected(accounts[0]);
-                            console.log("Auto-reconnected MetaMask:", accounts[0]);
-                        } else if (accounts.length > 0) {
-                            // Different account connected, update storage
-                            console.log("Different account connected:", accounts[0]);
-                            saveWalletConnection(accounts[0], 'metamask');
-                            provider = new ethers.providers.Web3Provider(window.ethereum);
-                            signer = provider.getSigner();
-                            await handleWalletConnected(accounts[0]);
+                            await handleWalletConnected(userWalletAddress);
+                            console.log("Auto-reconnected MetaMask:", userWalletAddress);
                         } else {
                             // No accounts, clear storage
                             localStorage.removeItem('versebet_wallet');
@@ -3647,12 +3650,13 @@
                         // Try WalletConnect auto-reconnect
                         const wcProvider = window.walletModule.getWalletConnectProvider();
                         if (wcProvider && wcProvider.accounts && wcProvider.accounts.length > 0) {
-                            if (wcProvider.accounts[0].toLowerCase() === savedWallet.toLowerCase()) {
+                            userWalletAddress = wcProvider.accounts[0].toLowerCase();
+                            if (userWalletAddress === savedWallet.toLowerCase()) {
                                 walletConnectProvider = wcProvider;
                                 provider = new ethers.providers.Web3Provider(wcProvider);
                                 signer = provider.getSigner();
-                                await handleWalletConnected(wcProvider.accounts[0]);
-                                console.log("Auto-reconnected WalletConnect:", wcProvider.accounts[0]);
+                                await handleWalletConnected(userWalletAddress);
+                                console.log("Auto-reconnected WalletConnect:", userWalletAddress);
                             }
                         }
                     }
@@ -3944,12 +3948,22 @@
         }
 
         async function fetchSiteBalance() {
-            if (!userWalletAddress) return;
+            if (!userWalletAddress) {
+                console.log("fetchSiteBalance: No wallet address, skipping.");
+                return;
+            }
             try {
-                const res = await fetch(`/api/balance/${userWalletAddress}`);
+                console.log("fetchSiteBalance: Fetching for", userWalletAddress);
+                // Add cache-busting to ensure we always get the latest balance
+                const res = await fetch(`/api/balance/${userWalletAddress}?t=${Date.now()}`);
                 const data = await res.json();
-                siteBalanceWei = data.balance || "0";
-                updateBalanceDisplay();
+                console.log("fetchSiteBalance: Received data:", data);
+                if (data.balance !== undefined) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                } else {
+                    console.error("fetchSiteBalance: No balance in response", data);
+                }
             } catch (e) {
                 console.error("Failed to fetch balance:", e);
             }
@@ -3957,9 +3971,13 @@
 
         function updateBalanceDisplay() {
             const balanceEl = document.getElementById('siteBalance');
+            console.log("updateBalanceDisplay: siteBalanceWei =", siteBalanceWei);
             if (balanceEl) {
                 const balanceVerse = parseFloat(ethers.utils.formatEther(siteBalanceWei));
+                console.log("updateBalanceDisplay: Formatted balance =", balanceVerse);
                 balanceEl.innerText = balanceVerse.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else {
+                console.warn("updateBalanceDisplay: #siteBalance element not found");
             }
         }
 
