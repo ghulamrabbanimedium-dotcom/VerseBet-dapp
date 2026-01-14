@@ -2925,18 +2925,43 @@
             const savedWallet = localStorage.getItem('versebet_wallet');
             const savedType = localStorage.getItem('versebet_wallet_type');
             
+            console.log("checkConnection: savedWallet=", savedWallet, "savedType=", savedType);
+            
             if (savedWallet && savedType) {
                 try {
                     if (savedType === 'metamask' && window.ethereum) {
-                        // Check if MetaMask still has this account connected
-                        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                        // First try passive check with eth_accounts
+                        let accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                        console.log("eth_accounts returned:", accounts);
+                        
+                        // If no accounts, try requesting (may trigger popup if not already authorized)
+                        if (accounts.length === 0) {
+                            console.log("No accounts from eth_accounts, trying eth_requestAccounts silently...");
+                            try {
+                                accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                                console.log("eth_requestAccounts returned:", accounts);
+                            } catch (reqErr) {
+                                console.log("eth_requestAccounts failed (user may have rejected):", reqErr);
+                                localStorage.removeItem('versebet_wallet');
+                                localStorage.removeItem('versebet_wallet_type');
+                                return;
+                            }
+                        }
+                        
                         if (accounts.length > 0 && accounts[0].toLowerCase() === savedWallet.toLowerCase()) {
                             provider = new ethers.providers.Web3Provider(window.ethereum);
                             signer = provider.getSigner();
                             await handleWalletConnected(accounts[0]);
                             console.log("Auto-reconnected MetaMask:", accounts[0]);
+                        } else if (accounts.length > 0) {
+                            // Different account connected, update storage
+                            console.log("Different account connected:", accounts[0]);
+                            saveWalletConnection(accounts[0], 'metamask');
+                            provider = new ethers.providers.Web3Provider(window.ethereum);
+                            signer = provider.getSigner();
+                            await handleWalletConnected(accounts[0]);
                         } else {
-                            // Account no longer connected, clear storage
+                            // No accounts, clear storage
                             localStorage.removeItem('versebet_wallet');
                             localStorage.removeItem('versebet_wallet_type');
                         }
@@ -4331,25 +4356,42 @@
             const stakeWei = BigInt(Math.floor(stake * 1e18)).toString();
             
             try {
-                const response = await fetch('/api/price-bet/bet', {
+                // Use the generic /api/bet endpoint
+                const response = await fetch('/api/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         walletAddress: userWalletAddress,
-                        direction: direction,
-                        stake: stakeWei
+                        amount: stakeWei,
+                        game: 'price',
+                        params: { predictUp: direction === 'up' }
                     })
                 });
                 
                 const data = await response.json();
                 
-                if (!response.ok) {
+                if (!data.success) {
                     return showToast(data.error || "Failed to place bet", "error");
                 }
                 
-                userPriceBet = { direction, stake: stakeWei };
-                showToast(`Bet placed: ${direction.toUpperCase()} for ${stake} VERSE!`, "success");
-                updateBalance();
+                // Update balance from response
+                if (data.balance) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                }
+                
+                // Handle instant result
+                if (data.won !== undefined) {
+                    if (data.won) {
+                        const payout = parseFloat(ethers.utils.formatEther(data.payout));
+                        showToast(`You won! Payout: ${payout.toFixed(2)} VERSE`, "success");
+                    } else {
+                        showToast(`You lost. Better luck next time!`, "error");
+                    }
+                } else {
+                    userPriceBet = { direction, stake: stakeWei };
+                    showToast(`Bet placed: ${direction.toUpperCase()} for ${stake} VERSE!`, "success");
+                }
                 
                 // Disable buttons
                 const upBtn = document.getElementById('priceUpBtn');
@@ -4577,7 +4619,7 @@
                 
                 const data = await res.json();
                 
-                if (!res.ok) {
+                if (!data.success) {
                     diceIsRolling = false;
                     if (rollBtn) {
                         rollBtn.innerText = "Roll Dice";
@@ -4589,12 +4631,21 @@
                     return showToast(data.error || "Failed to place bet", "error");
                 }
                 
+                // Update balance from response
+                if (data.balance) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                }
+                
+                // /api/bet returns 'roll' not 'diceResult'
+                const rollResult = data.roll || data.diceResult || 50;
+                
                 // Animate result reveal
-                await animateDiceResult(data.diceResult, data.won, data.target);
+                await animateDiceResult(rollResult, data.won, diceTarget);
                 
                 // Update displays
                 if (diceWrapper) diceWrapper.classList.remove('rolling');
-                if (resultNum) resultNum.innerText = data.diceResult;
+                if (resultNum) resultNum.innerText = rollResult;
                 if (diceFace) diceFace.className = 'dice-face front ' + (data.won ? 'win' : 'lose');
                 
                 if (data.won) {
@@ -4608,7 +4659,7 @@
                 } else {
                     if (resultMsg) {
                         resultMsg.className = 'dice-result-message lose';
-                        resultMsg.innerText = 'Roll ' + data.diceResult + ' >= ' + data.target + ' - LOSE';
+                        resultMsg.innerText = 'Roll ' + rollResult + ' >= ' + diceTarget + ' - LOSE';
                     }
                     if (typeof playSound === 'function') playSound('lose');
                 }
@@ -4616,7 +4667,7 @@
                 // Show marker on slider
                 if (marker) {
                     marker.style.display = 'block';
-                    marker.style.left = data.diceResult + '%';
+                    marker.style.left = rollResult + '%';
                     marker.className = 'dice-slider-marker ' + (data.won ? 'win' : 'lose');
                 }
                 
