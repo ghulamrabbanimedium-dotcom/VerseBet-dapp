@@ -3953,16 +3953,19 @@
                 return;
             }
             try {
-                console.log("fetchSiteBalance: Fetching for", userWalletAddress);
-                // Add cache-busting to ensure we always get the latest balance
-                const res = await fetch(`/api/balance/${userWalletAddress}?t=${Date.now()}`);
+                const addr = userWalletAddress.toLowerCase().trim();
+                console.log("fetchSiteBalance: Fetching for normalized address", addr);
+                // Force fresh fetch with timestamp
+                const res = await fetch(`/api/balance/${addr}?t=${Date.now()}`);
                 const data = await res.json();
-                console.log("fetchSiteBalance: Received data:", data);
-                if (data.balance !== undefined) {
+                
+                if (data && data.balance !== undefined) {
                     siteBalanceWei = data.balance;
+                    console.log("fetchSiteBalance success:", siteBalanceWei);
                     updateBalanceDisplay();
+                    window.dispatchEvent(new CustomEvent('balance_updated', { detail: { balance: siteBalanceWei } }));
                 } else {
-                    console.error("fetchSiteBalance: No balance in response", data);
+                    console.error("fetchSiteBalance: Invalid response format", data);
                 }
             } catch (e) {
                 console.error("Failed to fetch balance:", e);
@@ -4368,6 +4371,9 @@
         async function play(gameType, param) {
             if(!userWalletAddress) return showToast("Please connect wallet first!", "warning");
             
+            // Critical: Re-fetch balance before playing to prevent stale checks
+            await fetchSiteBalance();
+            
             let amountInput;
             if(gameType === 'crash') {
                 const el = document.getElementById('crashBetAmount');
@@ -4390,11 +4396,16 @@
                 return showToast("Bet amount must be between 1 and 1,000,000 VERSE", "warning");
             }
 
+            // Use direct BigInt calculation for comparison to avoid precision issues
             const amountWei = ethers.utils.parseUnits(amount.toString(), 18);
+            const currentBalWei = BigInt(siteBalanceWei);
+            const betAmtWei = BigInt(amountWei.toString());
             
-            // Check site balance
-            if (BigInt(amountWei.toString()) > BigInt(siteBalanceWei)) {
-                return showToast("Insufficient site balance! Please deposit more VERSE.", "error");
+            console.log(`play check: game=${gameType}, bet=${betAmtWei.toString()}, balance=${currentBalWei.toString()}`);
+            
+            if (betAmtWei > currentBalWei) {
+                const balVerse = parseFloat(ethers.utils.formatEther(siteBalanceWei));
+                return showToast(`Insufficient site balance! You have ${balVerse.toFixed(2)} VERSE. Please deposit more or refresh.`, "error");
             }
 
             try {
