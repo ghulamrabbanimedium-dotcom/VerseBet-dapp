@@ -2894,7 +2894,9 @@
                 const icon = gameIcons[bet.gameType] || '🎮';
                 const gameName = gameNames[bet.gameType] || bet.gameType;
                 const resultClass = bet.isWin ? 'win' : 'lose';
-                const payoutDisplay = bet.isWin ? `+${bet.payout.toFixed(2)}` : `-${bet.amount.toFixed(2)}`;
+                const safePayout = typeof bet.payout === 'number' ? bet.payout : 0;
+                const safeAmount = typeof bet.amount === 'number' ? bet.amount : 0;
+                const payoutDisplay = bet.isWin ? `+${safePayout.toFixed(2)}` : `-${safeAmount.toFixed(2)}`;
                 
                 return `
                     <div class="bet-history-item" data-testid="bet-history-item-${bet.id}">
@@ -2902,7 +2904,7 @@
                             <span class="bet-game-icon">${icon}</span>
                             <div class="bet-game-details">
                                 <span class="bet-game-type">${gameName}</span>
-                                <span class="bet-amount">${bet.amount.toFixed(2)} VERSE ${bet.details ? '• ' + bet.details : ''}</span>
+                                <span class="bet-amount">${safeAmount.toFixed(2)} VERSE ${bet.details ? '• ' + bet.details : ''}</span>
                             </div>
                         </div>
                         <div class="bet-result">
@@ -3241,8 +3243,8 @@
                     showToast("Rocket Crashed! Bet lost.", "error", 5000);
                     
                     // Add crash loss to betting history
-                    const betAmount = currentBet.amount || 0;
-                    addBetToHistory('crash', betAmount, false, 0, `Crashed @ ${data.multiplier.toFixed(2)}x`);
+                    const betAmountVal = (currentBet && typeof currentBet.amount !== 'undefined') ? parseFloat(currentBet.amount) : 0;
+                    addBetToHistory('crash', betAmountVal, false, 0, `Crashed @ ${data.multiplier.toFixed(2)}x`);
                 }
                 
                 currentBet = null;
@@ -5578,7 +5580,7 @@
                 loadDiceHistory();
                 
                 // Add to betting history
-                const betStake = stake;
+                const betStake = typeof stake === 'number' ? stake : parseFloat(stake);
                 if (data.won) {
                     const payoutVerse = Math.floor(Number(BigInt(data.payout)) / 1e18);
                     addBetToHistory('dice', betStake, true, payoutVerse, `Roll ${data.diceResult} < ${diceTarget}`);
