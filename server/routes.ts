@@ -631,7 +631,7 @@ export async function registerRoutes(
       const multiplier = Math.floor(gameState.multiplier * 100);
       const winAmount = (BigInt(bet.amount) * BigInt(multiplier) / BigInt(100)).toString();
       
-      await storage.creditBalance(walletAddress, winAmount, "win", undefined, "crash");
+      await storage.creditBalance(addr, winAmount, "win", undefined, "crash");
       
       const balance = await storage.getBalance(walletAddress);
       

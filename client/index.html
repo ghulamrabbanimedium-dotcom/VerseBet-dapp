@@ -4675,6 +4675,10 @@
             if(!currentBet || !userWalletAddress || isSubmitting) return;
             isSubmitting = true;
             
+            // Immediately clear currentBet to prevent double clicks and race conditions
+            const betToProcess = currentBet;
+            currentBet = null;
+
             try {
                 const res = await fetch('/api/cashout', {
                     method: 'POST',
@@ -4689,24 +4693,33 @@
                 if (data.success) {
                     // Success is now primarily handled by the socket 'crash_cashout' event
                     // to ensure consistency between manual and auto cashout.
-                    // We clear currentBet here to prevent double clicks.
-                    currentBet = null;
+                    const actionBtn = document.getElementById('crashActionBtn');
+                    if (actionBtn) {
+                        actionBtn.innerText = "Place Bet";
+                        actionBtn.disabled = false;
+                        actionBtn.style.background = "";
+                    }
                 } else {
-                    // Ignore "No active bet found" as it means server already processed it (auto-cashout)
+                    // If failed, we might need to restore currentBet if it wasn't an "already cashed out" error
                     if (data.error !== "No active bet found" && data.error !== "No active bet") {
+                        currentBet = betToProcess;
                         showToast("Cash out failed: " + (data.error || "Unknown error"), "error");
+                    } else {
+                        // Already cashed out (likely auto-cashout), just ensure button is reset
+                        const actionBtn = document.getElementById('crashActionBtn');
+                        if (actionBtn) {
+                            actionBtn.innerText = "Place Bet";
+                            actionBtn.disabled = false;
+                            actionBtn.style.background = "";
+                        }
                     }
                 }
             } catch (e) {
                 console.error("Cashout error:", e);
                 showToast("Cash out failed", "error");
+                currentBet = betToProcess; // Restore on connection error
             } finally {
                 isSubmitting = false;
-                const actionBtn = document.getElementById('crashActionBtn');
-                if (actionBtn && !currentBet) {
-                    actionBtn.innerText = "Place Bet";
-                    actionBtn.disabled = false;
-                }
             }
         }
 
