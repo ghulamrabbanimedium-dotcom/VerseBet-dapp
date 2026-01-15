@@ -2351,7 +2351,7 @@
             <button id="depositBtn" class="btn-connect btn-sm" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88; padding: 6px 10px; font-size: 0.6rem;" onclick="showDepositModal()">+</button>
             <button id="withdrawBtn" class="btn-connect btn-sm" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366; padding: 6px 10px; font-size: 0.6rem;" onclick="showWithdrawModal()">-</button>
             <button id="soundToggle" class="btn-connect btn-sm" style="padding: 6px 10px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
-            <button class="btn-connect" id="connectBtn" onclick="console.log('Button onclick triggered'); connect();" style="padding: 6px 12px; font-size: 0.65rem; position: relative; z-index: 9999;">Connect</button>
+            <button class="btn-connect" id="connectBtn" onclick="connect()" style="padding: 6px 12px; font-size: 0.65rem; position: relative; z-index: 9999;">Connect</button>
         </div>
     </nav>
 
@@ -2895,6 +2895,7 @@
         }
 
         function getTimeAgo(timestamp) {
+            if (!timestamp) return "Never";
             const date = new Date(timestamp);
             const now = new Date();
             const diffMs = now - date;
@@ -3610,7 +3611,7 @@
             if (modal) modal.style.display = 'none';
         }
 
-        async function connect() {
+        function showWalletModal() {
             console.log("Connect button clicked!");
             const btn = document.getElementById('connectBtn');
             
@@ -4108,7 +4109,7 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                         Copy Address
                     </button>
-                    <button onclick="disconnect()" style="
+                    <button onclick="connect()" style="
                         width: 100%;
                         padding: 10px 12px;
                         background: transparent;
