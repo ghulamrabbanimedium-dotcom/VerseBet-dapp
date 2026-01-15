@@ -21,7 +21,9 @@ async function initWalletConnect() {
       projectId,
       showQrModal: true,
       chains: [137], // Polygon
-      methods: ["eth_sendTransaction", "personal_sign"],
+      optionalChains: [137],
+      methods: ["eth_sendTransaction", "personal_sign", "eth_accounts", "eth_requestAccounts"],
+      optionalMethods: ["wallet_switchEthereumChain", "wallet_addEthereumChain"],
       events: ["chainChanged", "accountsChanged"],
       metadata: {
         name: 'VerseBet',
@@ -65,26 +67,39 @@ function setupProviderListeners() {
 
 async function connectWallet() {
   // Try injected provider (MetaMask) first
-  if (window.ethereum) {
+  if (typeof window.ethereum !== 'undefined') {
     try {
+      // Check if it's already connected or request accounts
       const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-      ethersProvider = new ethers.providers.Web3Provider(window.ethereum);
-      signer = ethersProvider.getSigner();
-      updateWalletState(accounts[0]);
-      return accounts[0];
+      if (accounts && accounts.length > 0) {
+        ethersProvider = new ethers.providers.Web3Provider(window.ethereum);
+        signer = ethersProvider.getSigner();
+        updateWalletState(accounts[0]);
+        return accounts[0];
+      }
     } catch (error) {
       console.error('Injected provider connection error:', error);
+      // If user rejected or error, we might still want to try WalletConnect
+      if (error.code === 4001) {
+        throw error; // User rejected
+      }
     }
   }
 
   // Fallback to WalletConnect
   try {
     await initWalletConnect();
+    // Ensure we reset the provider session if needed
+    if (provider.session) {
+       await provider.disconnect();
+    }
     const accounts = await provider.connect();
-    ethersProvider = new ethers.providers.Web3Provider(provider);
-    signer = ethersProvider.getSigner();
-    updateWalletState(accounts[0]);
-    return accounts[0];
+    if (accounts && accounts.length > 0) {
+      ethersProvider = new ethers.providers.Web3Provider(provider);
+      signer = ethersProvider.getSigner();
+      updateWalletState(accounts[0]);
+      return accounts[0];
+    }
   } catch (error) {
     console.error('WalletConnect connection error:', error);
     throw error;

@@ -2872,12 +2872,10 @@
             
             // Get provider and signer from window.ethereum or WalletConnect
             try {
-                if (window.ethereum) {
+                if (window.ethereum && window.ethereum.isMetaMask) {
                     provider = new ethers.providers.Web3Provider(window.ethereum);
                     signer = provider.getSigner();
                 } else {
-                    // WalletConnect provider is handled inside walletConfig.js but we need ethers here
-                    // We'll import it if needed or use the global ethers
                     const { initWalletConnect } = await import('/src/walletConfig.js');
                     const wcProvider = await initWalletConnect();
                     provider = new ethers.providers.Web3Provider(wcProvider);
