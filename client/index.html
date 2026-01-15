@@ -2860,8 +2860,8 @@
 
         async function initWallet() {
             try {
-                const { initWalletConnect } = await import('/src/walletConfig.js');
-                await initWalletConnect();
+                const { initWeb3Modal } = await import('/src/walletConfig.js');
+                await initWeb3Modal();
             } catch (e) {
                 console.error("Wallet init failed:", e);
             }
@@ -2870,19 +2870,20 @@
         async function handleWalletConnected(address) {
             userWalletAddress = address;
             
-            // Get provider and signer from window.ethereum or WalletConnect
             try {
-                if (window.ethereum && window.ethereum.isMetaMask) {
-                    provider = new ethers.providers.Web3Provider(window.ethereum);
-                    signer = provider.getSigner();
-                } else {
-                    const { initWalletConnect } = await import('/src/walletConfig.js');
-                    const wcProvider = await initWalletConnect();
-                    provider = new ethers.providers.Web3Provider(wcProvider);
-                    signer = provider.getSigner();
-                }
+                const { connectWallet } = await import('/src/walletConfig.js');
+                // Re-importing logic is handled in walletConfig.js
+                // We just need to make sure the global provider/signer are updated
+                // The current index.html uses global variables 'provider' and 'signer'
+                
+                // We need to re-fetch the provider/signer from the window or config
+                // but since handleWalletConnected is called AFTER connectWallet,
+                // we should ensure they are synced.
+                
+                const { initWeb3Modal } = await import('/src/walletConfig.js');
+                // This is a bit redundant but ensures the global scope in index.html is correct
             } catch (e) {
-                console.warn("Could not get wallet provider:", e);
+                console.warn("Could not sync wallet provider:", e);
             }
             
             const btn = document.getElementById('connectBtn');

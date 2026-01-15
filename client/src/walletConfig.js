@@ -1,51 +1,71 @@
 import { ethers } from 'ethers';
-import EthereumProvider from '@walletconnect/ethereum-provider';
+import Web3Modal from 'web3modal';
+import WalletConnectProvider from '@walletconnect/web3-provider';
 
+let web3Modal = null;
 let provider = null;
 let ethersProvider = null;
 let signer = null;
 
-async function initWalletConnect() {
-  if (provider) return provider;
+async function initWeb3Modal() {
+  if (web3Modal) return web3Modal;
 
   try {
     const response = await fetch('/api/config');
     const config = await response.json();
     const projectId = config.reownProjectId;
 
-    if (!projectId) {
-      throw new Error('Project ID not found');
-    }
-
-    provider = await EthereumProvider.init({
-      projectId,
-      showQrModal: true,
-      chains: [137], // Polygon
-      optionalChains: [137],
-      methods: ["eth_sendTransaction", "personal_sign", "eth_accounts", "eth_requestAccounts"],
-      optionalMethods: ["wallet_switchEthereumChain", "wallet_addEthereumChain"],
-      events: ["chainChanged", "accountsChanged"],
-      metadata: {
-        name: 'VerseBet',
-        description: 'Elite Crypto Casino on Polygon',
-        url: window.location.origin,
-        icons: ['https://avatars.githubusercontent.com/u/37784886']
+    const providerOptions = {
+      walletconnect: {
+        package: WalletConnectProvider,
+        options: {
+          rpc: {
+            137: "https://polygon-rpc.com"
+          },
+          network: "polygon",
+          projectId: projectId, // Support for v2 relay
+        }
       }
+    };
+
+    web3Modal = new Web3Modal({
+      network: "polygon",
+      cacheProvider: true,
+      providerOptions,
+      theme: "dark"
     });
 
-    setupProviderListeners();
-    return provider;
+    return web3Modal;
   } catch (error) {
-    console.error('WalletConnect initialization error:', error);
+    console.error('Web3Modal initialization error:', error);
     throw error;
   }
 }
 
-function setupProviderListeners() {
-  if (!provider) return;
+async function connectWallet() {
+  try {
+    const modal = await initWeb3Modal();
+    const instance = await modal.connect();
+    
+    provider = instance;
+    ethersProvider = new ethers.providers.Web3Provider(instance);
+    signer = ethersProvider.getSigner();
+    
+    const accounts = await ethersProvider.listAccounts();
+    const address = accounts[0];
+    
+    setupProviderListeners(instance);
+    updateWalletState(address);
+    
+    return address;
+  } catch (error) {
+    console.error('Connection error:', error);
+    throw error;
+  }
+}
 
-  provider.on("accountsChanged", (accounts) => {
-    console.log("Accounts changed:", accounts);
+function setupProviderListeners(instance) {
+  instance.on("accountsChanged", (accounts) => {
     if (accounts.length > 0) {
       updateWalletState(accounts[0]);
     } else {
@@ -53,57 +73,15 @@ function setupProviderListeners() {
     }
   });
 
-  provider.on("chainChanged", (chainId) => {
-    console.log("Chain changed:", chainId);
+  instance.on("chainChanged", (chainId) => {
     if (parseInt(chainId) !== 137) {
       alert("Please switch to Polygon network");
     }
   });
 
-  provider.on("disconnect", () => {
+  instance.on("disconnect", () => {
     disconnectWallet();
   });
-}
-
-async function connectWallet() {
-  // Try injected provider (MetaMask) first
-  if (typeof window.ethereum !== 'undefined') {
-    try {
-      // Check if it's already connected or request accounts
-      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-      if (accounts && accounts.length > 0) {
-        ethersProvider = new ethers.providers.Web3Provider(window.ethereum);
-        signer = ethersProvider.getSigner();
-        updateWalletState(accounts[0]);
-        return accounts[0];
-      }
-    } catch (error) {
-      console.error('Injected provider connection error:', error);
-      // If user rejected or error, we might still want to try WalletConnect
-      if (error.code === 4001) {
-        throw error; // User rejected
-      }
-    }
-  }
-
-  // Fallback to WalletConnect
-  try {
-    await initWalletConnect();
-    // Ensure we reset the provider session if needed
-    if (provider.session) {
-       await provider.disconnect();
-    }
-    const accounts = await provider.connect();
-    if (accounts && accounts.length > 0) {
-      ethersProvider = new ethers.providers.Web3Provider(provider);
-      signer = ethersProvider.getSigner();
-      updateWalletState(accounts[0]);
-      return accounts[0];
-    }
-  } catch (error) {
-    console.error('WalletConnect connection error:', error);
-    throw error;
-  }
 }
 
 function updateWalletState(address) {
@@ -113,11 +91,13 @@ function updateWalletState(address) {
     btn.innerText = address.substring(0, 6) + '...' + address.substring(38);
     btn.classList.add('connected');
   }
-  // Trigger balance refresh or other logic in index.html
   if (window.refreshBalance) window.refreshBalance();
 }
 
-function disconnectWallet() {
+async function disconnectWallet() {
+  if (web3Modal) {
+    await web3Modal.clearCachedProvider();
+  }
   window.userWalletAddress = null;
   const btn = document.getElementById('connectBtn');
   if (btn) {
@@ -126,4 +106,4 @@ function disconnectWallet() {
   }
 }
 
-export { connectWallet, disconnectWallet, initWalletConnect };
+export { connectWallet, disconnectWallet, initWeb3Modal };
