@@ -3261,32 +3261,42 @@
             updateBettorStatus(data.address, 'won', data.payout, data.multiplier);
             
             // Handle auto-cashout for current user (server-side triggered)
-            if (data.autoCashout && userWalletAddress && 
-                data.address.toLowerCase() === userWalletAddress.toLowerCase()) {
+            if (userWalletAddress && data.address.toLowerCase() === userWalletAddress.toLowerCase()) {
+                
+                // If we already cleared currentBet, this might be a duplicate notification
+                // but we should still show the toast if it hasn't been shown yet
+                const isFirstNotification = !!currentBet;
+
                 // Save bet amount before clearing
                 const betAmount = currentBet ? currentBet.amount : 0;
                 
-                // Update balance and clear bet
-                const payoutVerse = parseFloat(ethers.utils.formatEther(data.payout));
-                showToast(`Auto-Cashout! Won ${payoutVerse.toFixed(2)} VERSE @ ${data.multiplier}x`, "win", 5000);
-                playSound('win');
-                
-                // Add to betting history BEFORE clearing current bet
-                if (betAmount > 0) {
-                    addBetToHistory('crash', betAmount, true, payoutVerse, `Auto-Cashed @ ${data.multiplier}x`);
-                }
-                
-                // Refresh balance from server
-                fetchSiteBalance();
-                
-                // Clear current bet
-                currentBet = null;
-                
-                // Update button state
-                const actionBtn = document.getElementById('crashActionBtn');
-                if (actionBtn) {
-                    actionBtn.innerText = "Place Bet";
-                    actionBtn.disabled = false;
+                if (isFirstNotification || data.autoCashout) {
+                    // Update balance and clear bet
+                    const payoutVerse = parseFloat(ethers.utils.formatEther(data.payout));
+                    const msg = data.autoCashout ? 
+                        `Auto-Cashout! Won ${payoutVerse.toFixed(2)} VERSE @ ${data.multiplier}x` :
+                        `Cashed out at ${data.multiplier}x! You won ${payoutVerse.toFixed(2)} VERSE!`;
+                    
+                    showToast(msg, "win", 5000);
+                    playSound('win');
+                    
+                    // Add to betting history
+                    if (betAmount > 0) {
+                        addBetToHistory('crash', betAmount, true, payoutVerse, (data.autoCashout ? 'Auto-Cashed' : 'Cashed') + ` @ ${data.multiplier}x`);
+                    }
+                    
+                    // Refresh balance from server
+                    fetchSiteBalance();
+                    
+                    // Clear current bet
+                    currentBet = null;
+                    
+                    // Update button state
+                    const actionBtn = document.getElementById('crashActionBtn');
+                    if (actionBtn) {
+                        actionBtn.innerText = "Place Bet";
+                        actionBtn.disabled = false;
+                    }
                 }
             }
         });
@@ -4659,7 +4669,8 @@
         }
 
         async function cashOut() { 
-            if(!currentBet || !userWalletAddress) return;
+            if(!currentBet || !userWalletAddress || isSubmitting) return;
+            isSubmitting = true;
             
             try {
                 const res = await fetch('/api/cashout', {
@@ -4673,33 +4684,26 @@
                 const data = await res.json();
                 
                 if (data.success) {
-                    const payout = parseFloat(ethers.utils.formatEther(data.payout));
-                    playSound('cashout');
-                    showToast(`Cashed out at ${data.multiplier}x! You won ${payout.toFixed(2)} VERSE!`, "win", 5000);
-                    siteBalanceWei = data.balance;
-                    updateBalanceDisplay();
-                    // Mark user as won in bettors list
-                    if (userWalletAddress) {
-                        updateBettorStatus(userWalletAddress, 'won');
-                    }
-                    // Add to betting history
-                    if (currentBet) {
-                        const betAmount = parseFloat(ethers.utils.formatEther(currentBet.stake));
-                        addBetToHistory('crash', betAmount, true, payout, `${data.multiplier}x`);
-                    }
+                    // Success is now primarily handled by the socket 'crash_cashout' event
+                    // to ensure consistency between manual and auto cashout.
+                    // We clear currentBet here to prevent double clicks.
+                    currentBet = null;
                 } else {
-                    showToast("Cash out failed: " + (data.error || "Unknown error"), "error");
+                    // Ignore "No active bet found" as it means server already processed it (auto-cashout)
+                    if (data.error !== "No active bet found" && data.error !== "No active bet") {
+                        showToast("Cash out failed: " + (data.error || "Unknown error"), "error");
+                    }
                 }
             } catch (e) {
                 console.error("Cashout error:", e);
                 showToast("Cash out failed", "error");
-            }
-            
-            currentBet = null;
-            const actionBtn = document.getElementById('crashActionBtn');
-            if (actionBtn) {
-                actionBtn.innerText = "Wait for Next Round";
-                actionBtn.disabled = true;
+            } finally {
+                isSubmitting = false;
+                const actionBtn = document.getElementById('crashActionBtn');
+                if (actionBtn && !currentBet) {
+                    actionBtn.innerText = "Place Bet";
+                    actionBtn.disabled = false;
+                }
             }
         }
 

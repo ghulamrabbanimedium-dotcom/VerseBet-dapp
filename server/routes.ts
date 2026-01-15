@@ -259,27 +259,32 @@ export async function registerRoutes(
           
           // SERVER-SIDE AUTO-CASHOUT: Check all active bets for target multiplier
           // This prevents latency-induced losses by processing cashouts on server
-          for (const [addr, bet] of activeBets.entries()) {
+          for (const [addr, bet] of Array.from(activeBets.entries())) {
             if (bet.targetMultiplier) {
               const targetMult = bet.targetMultiplier / 100; // Convert from int (200 = 2.00x)
               if (gameState.multiplier >= targetMult) {
                 // Auto-cashout triggered server-side
-                const multiplier = Math.floor(gameState.multiplier * 100);
+                // Use the exact target multiplier to be fair and consistent with UI
+                const multiplier = bet.targetMultiplier;
                 const winAmount = (BigInt(bet.amount) * BigInt(multiplier) / BigInt(100)).toString();
                 
                 try {
-                  await storage.creditBalance(addr, winAmount, "win", undefined, "crash");
-                  activeBets.delete(addr);
-                  
-                  // Notify client of auto-cashout
-                  io.emit("crash_cashout", {
-                    address: addr,
-                    multiplier: gameState.multiplier.toFixed(2),
-                    payout: winAmount,
-                    autoCashout: true
-                  });
-                  
-                  console.log(`[CRASH] Auto-cashout for ${addr} at ${gameState.multiplier.toFixed(2)}x (target: ${targetMult}x)`);
+                  // Atomic check-and-remove to prevent multiple auto-cashouts
+                  if (activeBets.has(addr)) {
+                    activeBets.delete(addr);
+                    
+                    await storage.creditBalance(addr, winAmount, "win", undefined, "crash");
+                    
+                    // Notify client of auto-cashout
+                    io.emit("crash_cashout", {
+                      address: addr,
+                      multiplier: (multiplier / 100).toFixed(2),
+                      payout: winAmount,
+                      autoCashout: true
+                    });
+                    
+                    console.log(`[CRASH] Auto-cashout for ${addr} at ${(multiplier / 100).toFixed(2)}x (target: ${targetMult}x)`);
+                  }
                 } catch (e) {
                   console.error(`[CRASH] Auto-cashout failed for ${addr}:`, e);
                 }
@@ -608,22 +613,25 @@ export async function registerRoutes(
       const { walletAddress } = schema.parse(req.body);
       
       const addr = walletAddress.toLowerCase();
-      const bet = activeBets.get(addr);
-      
-      if (!bet) {
-        return res.status(400).json({ error: "No active bet" });
-      }
       
       if (gameState.status !== "playing") {
         return res.status(400).json({ error: "Game not in progress" });
       }
+      
+      // Atomic check-and-get-and-remove
+      const bet = activeBets.get(addr);
+      if (!bet) {
+        return res.status(400).json({ error: "No active bet found" });
+      }
+      
+      // Atomic removal to prevent race condition with auto-cashout
+      activeBets.delete(addr);
       
       // Calculate winnings based on current multiplier
       const multiplier = Math.floor(gameState.multiplier * 100);
       const winAmount = (BigInt(bet.amount) * BigInt(multiplier) / BigInt(100)).toString();
       
       await storage.creditBalance(walletAddress, winAmount, "win", undefined, "crash");
-      activeBets.delete(addr);
       
       const balance = await storage.getBalance(walletAddress);
       
