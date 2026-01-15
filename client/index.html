@@ -3070,10 +3070,13 @@
                     if (data.countdown <= 3 && currentPage === 'crash-room') playSound('countdown');
                 }
                 if (statusEl) statusEl.innerText = "Betting Open!";
+                
+                // CRITICAL FIX: Ensure button is reset to "Place Bet" during countdown
                 if (actionBtn && !currentBet) {
                     actionBtn.innerText = "Place Bet";
                     actionBtn.disabled = false;
                     actionBtn.style.background = "";
+                    actionBtn.classList.remove('btn-cashing-out'); // Clear any pending states
                 }
             } else if (data.status === 'playing') {
                 if (multiplierEl) {
