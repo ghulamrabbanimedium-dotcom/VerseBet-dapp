@@ -3236,8 +3236,12 @@
                 // Update real user status if they had a bet
                 if (currentBet && userWalletAddress) {
                     updateBettorStatus(userWalletAddress, 'lost');
+                    
+                    // Show loss toast
+                    showToast("Rocket Crashed! Bet lost.", "error", 5000);
+                    
                     // Add crash loss to betting history
-                    const betAmount = parseFloat(ethers.utils.formatEther(currentBet.stake));
+                    const betAmount = currentBet.amount || 0;
                     addBetToHistory('crash', betAmount, false, 0, `Crashed @ ${data.multiplier.toFixed(2)}x`);
                 }
                 
