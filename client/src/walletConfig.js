@@ -1,59 +1,114 @@
-import { createAppKit } from '@reown/appkit';
-import { EthersAdapter } from '@reown/appkit-adapter-ethers';
-import { polygon } from '@reown/appkit/networks';
+import { ethers } from 'ethers';
+import EthereumProvider from '@walletconnect/ethereum-provider';
 
-let modal = null;
-let projectId = '';
+let provider = null;
+let ethersProvider = null;
+let signer = null;
 
-const metadata = {
-  name: 'VerseBet',
-  description: 'Elite Crypto Casino on Polygon',
-  url: window.location.origin,
-  icons: ['https://avatars.githubusercontent.com/u/37784886']
-};
+async function initWalletConnect() {
+  if (provider) return provider;
 
-const themeVariables = {
-  '--w3m-accent': '#00f2ff',
-  '--w3m-color-mix': '#8b5cf6',
-  '--w3m-color-mix-strength': 20,
-  '--w3m-border-radius-master': '2px',
-  '--w3m-font-family': 'Orbitron, Inter, sans-serif'
-};
-
-async function initModal() {
-  if (modal) return modal;
-  
   try {
     const response = await fetch('/api/config');
     const config = await response.json();
-    projectId = config.reownProjectId;
-    
+    const projectId = config.reownProjectId;
+
     if (!projectId) {
-      console.warn('Reown Project ID not configured');
-      return null;
+      throw new Error('Project ID not found');
     }
-    
-    modal = createAppKit({
-      adapters: [new EthersAdapter()],
-      networks: [polygon],
-      defaultNetwork: polygon,
-      metadata,
+
+    provider = await EthereumProvider.init({
       projectId,
-      themeMode: 'dark',
-      themeVariables,
-      features: {
-        analytics: true,
-        email: false,
-        socials: false
+      showQrModal: true,
+      chains: [137], // Polygon
+      methods: ["eth_sendTransaction", "personal_sign"],
+      events: ["chainChanged", "accountsChanged"],
+      metadata: {
+        name: 'VerseBet',
+        description: 'Elite Crypto Casino on Polygon',
+        url: window.location.origin,
+        icons: ['https://avatars.githubusercontent.com/u/37784886']
       }
     });
-    
-    return modal;
-  } catch (e) {
-    console.error('Failed to initialize AppKit:', e);
-    return null;
+
+    setupProviderListeners();
+    return provider;
+  } catch (error) {
+    console.error('WalletConnect initialization error:', error);
+    throw error;
   }
 }
 
-export { initModal, polygon };
-export { modal };
+function setupProviderListeners() {
+  if (!provider) return;
+
+  provider.on("accountsChanged", (accounts) => {
+    console.log("Accounts changed:", accounts);
+    if (accounts.length > 0) {
+      updateWalletState(accounts[0]);
+    } else {
+      disconnectWallet();
+    }
+  });
+
+  provider.on("chainChanged", (chainId) => {
+    console.log("Chain changed:", chainId);
+    if (parseInt(chainId) !== 137) {
+      alert("Please switch to Polygon network");
+    }
+  });
+
+  provider.on("disconnect", () => {
+    disconnectWallet();
+  });
+}
+
+async function connectWallet() {
+  // Try injected provider (MetaMask) first
+  if (window.ethereum) {
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      ethersProvider = new ethers.providers.Web3Provider(window.ethereum);
+      signer = ethersProvider.getSigner();
+      updateWalletState(accounts[0]);
+      return accounts[0];
+    } catch (error) {
+      console.error('Injected provider connection error:', error);
+    }
+  }
+
+  // Fallback to WalletConnect
+  try {
+    await initWalletConnect();
+    const accounts = await provider.connect();
+    ethersProvider = new ethers.providers.Web3Provider(provider);
+    signer = ethersProvider.getSigner();
+    updateWalletState(accounts[0]);
+    return accounts[0];
+  } catch (error) {
+    console.error('WalletConnect connection error:', error);
+    throw error;
+  }
+}
+
+function updateWalletState(address) {
+  window.userWalletAddress = address;
+  const btn = document.getElementById('connectBtn');
+  if (btn) {
+    btn.innerText = address.substring(0, 6) + '...' + address.substring(38);
+    btn.classList.add('connected');
+  }
+  // Trigger balance refresh or other logic in index.html
+  if (window.refreshBalance) window.refreshBalance();
+}
+
+function disconnectWallet() {
+  window.userWalletAddress = null;
+  const btn = document.getElementById('connectBtn');
+  if (btn) {
+    btn.innerText = 'Connect Wallet';
+    btn.classList.remove('connected');
+  }
+}
+
+export { connectWallet, disconnectWallet, initWalletConnect };
