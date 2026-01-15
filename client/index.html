@@ -5,15 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
-    <script src="https://cdn.jsdelivr.net/npm/buffer@6.0.3/index.min.js"></script>
-    <script>
-        window.Buffer = window.Buffer || buffer.Buffer;
-        window.global = window.global || window;
-        window.process = window.process || { env: {} };
-    </script>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-    <script src="https://unpkg.com/web3modal@1.9.12/dist/index.js"></script>
-    <script src="https://unpkg.com/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -412,6 +404,11 @@
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(100%); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -2867,46 +2864,8 @@
             }, duration);
         }
 
-        // Web3Modal instance
-        let web3Modal = null;
-        let walletProvider = null;
-        
         async function initWallet() {
-            // Configure Web3Modal with WalletConnect provider
-            const providerOptions = {
-                walletconnect: {
-                    package: window.WalletConnectProvider.default,
-                    options: {
-                        rpc: {
-                            137: "https://polygon-rpc.com"
-                        },
-                        chainId: 137
-                    }
-                }
-            };
-            
-            web3Modal = new Web3Modal.default({
-                cacheProvider: true,
-                providerOptions: providerOptions,
-                theme: {
-                    background: "#0a0f1a",
-                    main: "#ffffff",
-                    secondary: "#94a3b8",
-                    border: "rgba(0, 242, 255, 0.2)",
-                    hover: "rgba(0, 242, 255, 0.1)"
-                }
-            });
-            
-            // Check if previously connected
-            if (web3Modal.cachedProvider) {
-                try {
-                    await connect();
-                } catch (e) {
-                    console.log("Auto-connect failed, user needs to connect manually");
-                }
-            }
-            
-            console.log("Web3Modal initialized");
+            console.log("Wallet system ready");
         }
         
         async function handleWalletConnected(address) {
@@ -2925,76 +2884,185 @@
             await fetchSiteBalance();
         }
         
-        async function connect() {
+        // Wallet list for the "All Wallets" grid
+        const walletList = [
+            { name: "1inch Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/1ae92b26-7c46-4b95-4c5d-d1c0eda16500", deepLink: "https://wallet.1inch.io/dapp/" },
+            { name: "Binance", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/ebac7b39-688c-41e3-7912-a4fefba74600", deepLink: "https://app.binance.com/en/dapp/" },
+            { name: "Ledger Live", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/a7f416de-aa03-4c5e-3280-ab49269aef00", deepLink: "ledgerlive://wc?uri=" },
+            { name: "BitPay", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/27352bc1-d42e-413a-a009-e67826e47800", deepLink: "bitpay://wc?uri=" },
+            { name: "Best Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/1f3f44b5-48b4-4a4f-b656-5d3c3f5e7900", deepLink: "bestwallet://wc?uri=" },
+            { name: "MetaMask", icon: "https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg", deepLink: "https://metamask.app.link/dapp/" },
+            { name: "Trust Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/0528ee7e-16d1-4089-21e3-bbfb41933100", deepLink: "https://link.trustwallet.com/open_url?coin_id=966&url=" },
+            { name: "Fireblocks", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/e4fb4c3e-ced5-471e-c8e7-8dd7e8e00f00", deepLink: "fireblocks://wc?uri=" },
+            { name: "Bitget", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/3913df81-63c2-45c2-2f80-a18c0bf9e100", deepLink: "bitkeep://wc?uri=" },
+            { name: "TokenPocket", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/f3119826-4ef5-4d31-4789-d4ae5c18e400", deepLink: "tpoutside://wc?uri=" },
+            { name: "SafePal", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/952d58e4-17ed-4b8e-d3e7-ad2e3f21c900", deepLink: "safepalwallet://wc?uri=" },
+            { name: "Rainbow", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/7a33d7f1-3d12-4b5c-f3ee-5cd83cb1b500", deepLink: "https://rnbwapp.com/wc?uri=" },
+            { name: "Coinbase", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/a5ebc364-8f91-4200-fcc6-be81310a0000", deepLink: "https://go.cb-w.com/dapp?cb_url=" },
+            { name: "OKX Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/971ed1e8-0dc7-4a47-f781-5928893bd200", deepLink: "okx://wallet/dapp/url?dappUrl=" },
+            { name: "Crypto.com", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/f2436c67-5f58-4ec4-b3f4-c7c38c1f9500", deepLink: "dfi://wc?uri=" },
+            { name: "Phantom", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/c38f2cc1-5f54-49d2-e2dc-b94e405cb100", deepLink: "https://phantom.app/ul/browse/" },
+            { name: "Exodus", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/4c16cad4-cac9-4643-6726-c696efaf5200", deepLink: "exodus://wc?uri=" },
+            { name: "Zerion", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/73f6f52f-7862-49e7-bb85-ba93ab72cc00", deepLink: "zerion://wc?uri=" }
+        ];
+        
+        function showConnectModal() {
+            const modal = document.createElement('div');
+            modal.id = 'walletModal';
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end;justify-content:center;z-index:10000;animation:fadeIn 0.2s ease;';
+            modal.innerHTML = `
+                <div style="background:#1a1f2e;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:420px;max-height:80vh;animation:slideUp 0.3s ease;">
+                    <div style="width:40px;height:4px;background:#4a5568;border-radius:2px;margin:0 auto 20px;"></div>
+                    <h2 style="font-family:'Inter',sans-serif;color:#fff;font-size:20px;font-weight:600;text-align:center;margin-bottom:20px;">Connect Wallet</h2>
+                    
+                    <div onclick="connectMetaMask()" style="display:flex;align-items:center;padding:16px;background:#232836;border-radius:16px;margin-bottom:12px;cursor:pointer;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" width="48" height="48" style="border-radius:12px;margin-right:16px;">
+                        <div style="flex:1;">
+                            <div style="color:#fff;font-size:16px;font-weight:600;">MetaMask</div>
+                            <div style="color:#6b7280;font-size:14px;">Browser Extension</div>
+                        </div>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
+                    
+                    <div onclick="showAllWallets()" style="display:flex;align-items:center;padding:16px;background:#232836;border-radius:16px;margin-bottom:20px;cursor:pointer;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
+                        <div style="width:48px;height:48px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-right:16px;">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <div style="flex:1;">
+                            <div style="color:#fff;font-size:16px;font-weight:600;">WalletConnect</div>
+                            <div style="color:#6b7280;font-size:14px;">Scan QR with Mobile Wallet</div>
+                        </div>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
+                    
+                    <button onclick="closeWalletModal()" style="width:100%;padding:16px;background:#374151;color:#9ca3af;border:none;border-radius:12px;font-size:16px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='#4b5563'" onmouseout="this.style.background='#374151'">Cancel</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.onclick = function(e) { if (e.target === modal) closeWalletModal(); };
+        }
+        
+        function showAllWallets() {
+            closeWalletModal();
+            const appUrl = encodeURIComponent(window.location.href);
+            const modal = document.createElement('div');
+            modal.id = 'walletModal';
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end;justify-content:center;z-index:10000;';
+            
+            let walletGrid = walletList.map(w => {
+                const link = w.deepLink.includes('?') ? w.deepLink + appUrl : w.deepLink + window.location.host;
+                return `
+                    <a href="${link}" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:#232836;border-radius:16px;text-decoration:none;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
+                        <img src="${w.icon}" width="48" height="48" style="border-radius:12px;margin-bottom:8px;" onerror="this.src='https://via.placeholder.com/48/374151/6b7280?text=${w.name.charAt(0)}'">
+                        <span style="color:#fff;font-size:11px;text-align:center;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.name}</span>
+                    </a>
+                `;
+            }).join('');
+            
+            modal.innerHTML = `
+                <div style="background:#1a1f2e;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:420px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                        <div style="width:32px;"></div>
+                        <h2 style="font-family:'Inter',sans-serif;color:#fff;font-size:18px;font-weight:600;">All Wallets</h2>
+                        <button onclick="closeWalletModal()" style="width:32px;height:32px;background:#374151;border:none;border-radius:8px;color:#9ca3af;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">✕</button>
+                    </div>
+                    
+                    <div style="position:relative;margin-bottom:16px;">
+                        <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:#6b7280;fill:none;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input type="text" id="walletSearch" placeholder="Search wallet" style="width:100%;padding:12px 12px 12px 44px;background:#232836;border:1px solid #374151;border-radius:12px;color:#fff;font-size:14px;outline:none;box-sizing:border-box;" oninput="filterWallets(this.value)">
+                    </div>
+                    
+                    <div id="walletGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;overflow-y:auto;padding-right:8px;flex:1;">
+                        ${walletGrid}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.onclick = function(e) { if (e.target === modal) closeWalletModal(); };
+        }
+        
+        function filterWallets(search) {
+            const grid = document.getElementById('walletGrid');
+            const appUrl = encodeURIComponent(window.location.href);
+            const filtered = walletList.filter(w => w.name.toLowerCase().includes(search.toLowerCase()));
+            grid.innerHTML = filtered.map(w => {
+                const link = w.deepLink.includes('?') ? w.deepLink + appUrl : w.deepLink + window.location.host;
+                return `
+                    <a href="${link}" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:#232836;border-radius:16px;text-decoration:none;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
+                        <img src="${w.icon}" width="48" height="48" style="border-radius:12px;margin-bottom:8px;" onerror="this.src='https://via.placeholder.com/48/374151/6b7280?text=${w.name.charAt(0)}'">
+                        <span style="color:#fff;font-size:11px;text-align:center;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.name}</span>
+                    </a>
+                `;
+            }).join('');
+        }
+        
+        function closeWalletModal() {
+            const modal = document.getElementById('walletModal');
+            if (modal) modal.remove();
+        }
+        
+        async function connectMetaMask() {
+            closeWalletModal();
             try {
-                // Use Web3Modal to connect
-                walletProvider = await web3Modal.connect();
-                
-                provider = new ethers.providers.Web3Provider(walletProvider);
-                signer = provider.getSigner();
-                
-                // Get connected accounts
-                const accounts = await provider.listAccounts();
-                if (accounts.length === 0) {
-                    throw new Error("No accounts found");
-                }
-                
-                // Check network and switch to Polygon if needed
-                const network = await provider.getNetwork();
-                if (network.chainId !== 137) {
-                    try {
-                        await walletProvider.request({
-                            method: 'wallet_switchEthereumChain',
-                            params: [{ chainId: '0x89' }]
-                        });
-                    } catch (switchError) {
-                        if (switchError.code === 4902) {
-                            await walletProvider.request({
-                                method: 'wallet_addEthereumChain',
-                                params: [{
-                                    chainId: '0x89',
-                                    chainName: 'Polygon',
-                                    nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
-                                    rpcUrls: ['https://polygon-rpc.com'],
-                                    blockExplorerUrls: ['https://polygonscan.com']
-                                }]
-                            });
+                if (typeof window.ethereum !== 'undefined') {
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    if (accounts && accounts.length > 0) {
+                        provider = new ethers.providers.Web3Provider(window.ethereum);
+                        signer = provider.getSigner();
+                        
+                        // Check network
+                        const network = await provider.getNetwork();
+                        if (network.chainId !== 137) {
+                            try {
+                                await window.ethereum.request({
+                                    method: 'wallet_switchEthereumChain',
+                                    params: [{ chainId: '0x89' }]
+                                });
+                            } catch (switchError) {
+                                if (switchError.code === 4902) {
+                                    await window.ethereum.request({
+                                        method: 'wallet_addEthereumChain',
+                                        params: [{
+                                            chainId: '0x89',
+                                            chainName: 'Polygon',
+                                            nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
+                                            rpcUrls: ['https://polygon-rpc.com'],
+                                            blockExplorerUrls: ['https://polygonscan.com']
+                                        }]
+                                    });
+                                }
+                            }
+                            provider = new ethers.providers.Web3Provider(window.ethereum);
+                            signer = provider.getSigner();
                         }
+                        
+                        window.ethereum.on('accountsChanged', function(accounts) {
+                            if (accounts.length > 0) {
+                                handleWalletConnected(accounts[0]);
+                            } else {
+                                disconnect();
+                            }
+                        });
+                        
+                        await handleWalletConnected(accounts[0]);
+                        showToast("Wallet connected successfully!", "success");
                     }
-                    provider = new ethers.providers.Web3Provider(walletProvider);
-                    signer = provider.getSigner();
+                } else {
+                    showToast("MetaMask not found. Opening download page...", "info");
+                    window.open('https://metamask.io/download/', '_blank');
                 }
-                
-                // Subscribe to provider events
-                walletProvider.on("accountsChanged", (accounts) => {
-                    if (accounts.length > 0) {
-                        handleWalletConnected(accounts[0]);
-                    } else {
-                        disconnect();
-                    }
-                });
-                
-                walletProvider.on("chainChanged", (chainId) => {
-                    window.location.reload();
-                });
-                
-                walletProvider.on("disconnect", () => {
-                    disconnect();
-                });
-                
-                await handleWalletConnected(accounts[0]);
-                showToast("Wallet connected successfully!", "success");
-                
             } catch (e) {
                 console.error("Connection failed", e);
-                if (e.message && e.message.includes("User closed")) {
-                    showToast("Connection cancelled", "info");
-                } else if (e.code === 4001) {
+                if (e.code === 4001) {
                     showToast("Connection rejected by user", "warning");
                 } else {
-                    showToast("Connection failed: " + (e.message || "Unknown error"), "error");
+                    showToast("Connection failed", "error");
                 }
             }
+        }
+        
+        async function connect() {
+            showConnectModal();
         }
         
         window.refreshBalance = fetchSiteBalance;
@@ -3193,20 +3261,9 @@
         }
 
         async function disconnect() {
-            // Clear Web3Modal cache
-            if (web3Modal) {
-                await web3Modal.clearCachedProvider();
-            }
-            
-            // Disconnect wallet provider
-            if (walletProvider && walletProvider.disconnect) {
-                await walletProvider.disconnect();
-            }
-            
             userWalletAddress = null;
             provider = null;
             signer = null;
-            walletProvider = null;
             siteBalanceWei = "0";
             
             const btn = document.getElementById('connectBtn');
