@@ -2858,52 +2858,29 @@
             }, duration);
         }
 
-        async function initAppKit() {
-            if (appKitModal) return;
-            
+        async function initWallet() {
             try {
-                const { initModal } = await import('/src/walletConfig.js');
-                appKitModal = await initModal();
-                
-                if (!appKitModal) {
-                    console.warn("AppKit not initialized - project ID missing");
-                    return;
-                }
-                
-                // Subscribe to state changes for address updates
-                appKitModal.subscribeState(async (state) => {
-                    console.log("AppKit state changed:", state);
-                    if (state.open === false) {
-                        // Modal closed, check if connected
-                        await checkConnection();
-                    }
-                });
-                
-                // Subscribe to account/address changes
-                appKitModal.subscribeAccount(async (account) => {
-                    console.log("AppKit account changed:", account);
-                    if (account.address && account.isConnected) {
-                        await handleWalletConnected(account.address);
-                    } else if (!account.isConnected) {
-                        handleWalletDisconnected();
-                    }
-                });
-                
-                // Check if already connected
-                await checkConnection();
+                const { initWalletConnect } = await import('/src/walletConfig.js');
+                await initWalletConnect();
             } catch (e) {
-                console.error("AppKit init failed:", e);
+                console.error("Wallet init failed:", e);
             }
         }
         
         async function handleWalletConnected(address) {
             userWalletAddress = address;
             
-            // Get provider from AppKit
+            // Get provider and signer from window.ethereum or WalletConnect
             try {
-                const walletProvider = appKitModal.getWalletProvider();
-                if (walletProvider) {
-                    provider = new ethers.providers.Web3Provider(walletProvider);
+                if (window.ethereum) {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    signer = provider.getSigner();
+                } else {
+                    // WalletConnect provider is handled inside walletConfig.js but we need ethers here
+                    // We'll import it if needed or use the global ethers
+                    const { initWalletConnect } = await import('/src/walletConfig.js');
+                    const wcProvider = await initWalletConnect();
+                    provider = new ethers.providers.Web3Provider(wcProvider);
                     signer = provider.getSigner();
                 }
             } catch (e) {
@@ -2923,47 +2900,21 @@
             await fetchSiteBalance();
         }
         
-        function handleWalletDisconnected() {
-            userWalletAddress = null;
-            signer = null;
-            provider = null;
-            siteBalanceWei = "0";
-            
-            const btn = document.getElementById('connectBtn');
-            btn.innerText = "Connect Wallet";
-            btn.classList.remove('connected');
-            
-            document.getElementById('balanceDisplay').style.display = 'none';
-            document.getElementById('depositBtn').style.display = 'none';
-            document.getElementById('withdrawBtn').style.display = 'none';
-            updateBalanceDisplay();
-        }
-        
-        async function checkConnection() {
-            if (!appKitModal) return;
-            
+        async function connect() {
             try {
-                // Use getAddress() method - if address exists, we're connected
-                const address = appKitModal.getAddress();
-                
+                const { connectWallet } = await import('/src/walletConfig.js');
+                const address = await connectWallet();
                 if (address) {
                     await handleWalletConnected(address);
                 }
             } catch (e) {
-                console.error("Check connection failed:", e);
+                console.error("Connection failed", e);
+                showToast("Connection failed", "error");
             }
         }
 
-        async function connect() {
-            if (!appKitModal) await initAppKit();
-            
-            try {
-                // Open AppKit modal
-                await appKitModal.open();
-            } catch (e) {
-                console.error("Connection failed", e);
-            }
-        }
+        window.refreshBalance = fetchSiteBalance;
+        window.handleConnect = connect;
 
         async function fetchSiteBalance() {
             if (!userWalletAddress) return;
