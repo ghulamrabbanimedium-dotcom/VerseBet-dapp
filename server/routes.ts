@@ -396,7 +396,38 @@ export async function registerRoutes(
         });
       });
 
-      txs.filter(t => (t.game === 'crash' || t.game === 'pot') && (t.type === 'win' || t.type === 'bet')).forEach(t => {
+      // Special handling for Lucky Pot to show correct bet amount and win amount separately
+      const potBets = txs.filter(t => t.game === 'pot' && t.type === 'bet');
+      const potWins = txs.filter(t => t.game === 'pot' && t.type === 'win');
+      const crashTxs = txs.filter(t => t.game === 'crash');
+
+      potBets.forEach(t => {
+        const amount = Math.abs(parseFloat(t.amount) / 1e18);
+        history.push({
+          gameType: 'pot',
+          amount: amount,
+          isWin: false,
+          payout: 0,
+          details: 'BET',
+          timestamp: t.createdAt
+        });
+      });
+
+      potWins.forEach(t => {
+        const amount = Math.abs(parseFloat(t.amount) / 1e18);
+        // Try to find the corresponding bet to show the stake if possible, 
+        // but since they are separate rows in DB, we'll just show the payout
+        history.push({
+          gameType: 'pot',
+          amount: 0, 
+          isWin: true,
+          payout: amount,
+          details: 'WIN',
+          timestamp: t.createdAt
+        });
+      });
+
+      crashTxs.filter(t => t.type === 'win' || t.type === 'bet').forEach(t => {
         const amount = Math.abs(parseFloat(t.amount) / 1e18);
         history.push({
           gameType: t.game,

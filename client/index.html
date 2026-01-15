@@ -2807,25 +2807,9 @@
             </div>
         </div>
     </div>
-
-    <script src="/socket.io/socket.io.js"></script>
-    <script>
-        // Crash game state variables - must be declared before socket listeners
-        let crashInterval, crashMultiplier = 1.0, isCrashed = false, crashPoints = [];
-        let gameState = 'waiting'; // waiting, playing, crashed
-        let currentBet = null;
-        let countdownTimer = null;
         let liveBettors = [];
-        let currentPage = 'lobby';
-        let isSubmitting = false; // Debounce flag for bet requests
-        
-        // Betting History System
-        let bettingHistory = [];
-        const MAX_BET_HISTORY = 20;
-        // Betting History System
-        let bettingHistory = [];
-        const MAX_BET_HISTORY = 20;
-        
+        let currentPage = "lobby";
+        let isSubmitting = false;
         async function loadBettingHistoryFromServer() {
             if (!userWalletAddress) return;
             try {
@@ -2859,21 +2843,21 @@
             }
             renderBettingHistory();
         }
-        
+
         function saveBettingHistory() {}
         function loadBettingHistory() {}
-        
+
         function renderBettingHistory() {
             const listEl = document.getElementById("betHistoryList");
             const countEl = document.getElementById("betHistoryCount");
             if (!listEl) return;
             if (countEl) countEl.textContent = `(${bettingHistory.length})`;
             if (bettingHistory.length === 0) {
-                listEl.innerHTML = "<div class=\"bet-history-empty\">No bets yet. Play a game to see your history!</div>";
+                listEl.innerHTML = `<div class="bet-history-empty">No bets yet. Play a game to see your history!</div>`;
                 return;
             }
             const gameIcons = { "crash": "🚀", "dice": "🎲", "price": "📈", "pot": "💎" };
-            const gameNames = { "crash": "Crash", "dice": "Dice", "price": "Price Bet", "pot": "Lucky Pot" };
+            const gameNames = { "crash": "Crash Pro", "dice": "Dice Roll", "price": "Price Bet", "pot": "Lucky Pot" };
             listEl.innerHTML = bettingHistory.map(bet => {
                 const timeAgo = getTimeAgo(bet.timestamp);
                 const icon = gameIcons[bet.gameType] || "🎮";
@@ -2881,25 +2865,35 @@
                 const resultClass = bet.isWin ? "win" : "lose";
                 const safePayout = typeof bet.payout === "number" ? bet.payout : 0;
                 const safeAmount = typeof bet.amount === "number" ? bet.amount : 0;
-                const payoutDisplay = bet.isWin ? `+${safePayout.toFixed(2)}` : `-${safeAmount.toFixed(2)}`;
+
+                let payoutDisplay = "";
+                if (bet.gameType === "pot") {
+                    payoutDisplay = bet.isWin ? `+${safePayout.toFixed(2)} VERSE` : `-${safeAmount.toFixed(2)} VERSE`;
+                } else {
+                    payoutDisplay = bet.isWin ? `+${safePayout.toFixed(2)} VERSE` : `-${safeAmount.toFixed(2)} VERSE`;
+                }
+
+                const amountText = (safeAmount &gt; 0) ? `${safeAmount.toFixed(2)} VERSE` : "";
+                const detailsText = bet.details ? (amountText ? ` • ${bet.details}` : bet.details) : "";
+
                 return `
-                    <div class=\"bet-history-item\" data-testid=\"bet-history-item-${bet.id}\">
-                        <div class=\"bet-game-info\">
-                            <span class=\"bet-game-icon\">${icon}</span>
-                            <div class=\"bet-game-details\">
-                                <span class=\"bet-game-type\">${gameName}</span>
-                                <span class=\"bet-amount\">${safeAmount.toFixed(2)} VERSE ${bet.details ? "• " + bet.details : ""}</span>
+                    <div class="bet-history-item" data-testid="bet-history-item-${bet.id}">
+                        <div class="bet-game-info">
+                            <span class="bet-game-icon">${icon}</span>
+                            <div class="bet-game-details">
+                                <span class="bet-game-type">${gameName}</span>
+                                <span class="bet-amount">${amountText}${detailsText}</span>
                             </div>
                         </div>
-                        <div class=\"bet-result\">
-                            <span class=\"bet-payout ${resultClass}\">${payoutDisplay} VERSE</span>
-                            <span class=\"bet-time\">${timeAgo}</span>
-                            <span class=\"bet-status-badge ${resultClass}\">${bet.isWin ? "WIN" : "LOSS"}</span>
+                        <div class="bet-result">
+                            <span class="bet-payout ${resultClass}">${payoutDisplay}</span>
+                            <span class="bet-time">${timeAgo}</span>
+                            <span class="bet-status-badge ${resultClass}">${bet.isWin ? "WIN" : "LOSS"}</span>
                         </div>
                     </div>`;
             }).join("");
         }
-        
+
         function getTimeAgo(timestamp) {
             const date = new Date(timestamp);
             const now = new Date();
@@ -2907,21 +2901,21 @@
             const diffMins = Math.floor(diffMs / 60000);
             const diffHours = Math.floor(diffMs / 3600000);
             const diffDays = Math.floor(diffMs / 86400000);
-            if (diffMins < 1) return "Just now";
-            if (diffMins < 60) return `${diffMins}m ago`;
-            if (diffHours < 24) return `${diffHours}h ago`;
+            if (diffMins &lt; 1) return "Just now";
+            if (diffMins &lt; 60) return `${diffMins}m ago`;
+            if (diffHours &lt; 24) return `${diffHours}h ago`;
             return `${diffDays}d ago`;
         }
-        
+
         function toggleBettingHistory() {
             const section = document.getElementById("bettingHistorySection");
             if (section) section.classList.toggle("open");
         }
-        
+
         // Transaction History System
         let transactionHistory = [];
         const MAX_TX_HISTORY = 50;
-        
+
         async function loadTransactionHistoryFromServer() {
             if (!userWalletAddress) return;
             try {
@@ -2950,17 +2944,14 @@
             }
             renderTransactionHistory();
         }
-        
-        function saveTransactionHistory() {}
-        function loadTransactionHistory() {}
-        
+
         function renderTransactionHistory() {
             const listEl = document.getElementById("txHistoryList");
             const countEl = document.getElementById("txHistoryCount");
             if (!listEl) return;
             if (countEl) countEl.textContent = `(${transactionHistory.length})`;
             if (transactionHistory.length === 0) {
-                listEl.innerHTML = "<div class=\"tx-history-empty\">No transactions yet. Deposit or withdraw to see your history!</div>";
+                listEl.innerHTML = `<div class="tx-history-empty">No transactions yet. Deposit or withdraw to see your history!</div>`;
                 return;
             }
             listEl.innerHTML = transactionHistory.map(tx => {
@@ -2971,227 +2962,30 @@
                 const typeIcon = isDeposit ? "+" : "-";
                 const amountDisplay = (parseFloat(tx.amount) / 1e18).toFixed(2);
                 const txHashDisplay = tx.txHash 
-                    ? `<a href=\"https://polygonscan.com/tx/${tx.txHash}\" target=\"_blank\" rel=\"noopener\">${tx.txHash.slice(0, 6)}...${tx.txHash.slice(-4)}</a>`
+                    ? `<a href="https://polygonscan.com/tx/${tx.txHash}" target="_blank" rel="noopener">${tx.txHash.slice(0, 6)}...${tx.txHash.slice(-4)}</a>`
                     : "-";
                 return `
-                    <div class=\"tx-history-item\" data-testid=\"tx-history-item-${tx.id}\">
-                        <div class=\"tx-info\">
-                            <div class=\"tx-icon ${typeClass}\">${typeIcon}</div>
-                            <div class=\"tx-details\">
-                                <span class=\"tx-type ${typeClass}\">${typeLabel}</span>
-                                <span class=\"tx-amount\">${amountDisplay} VERSE</span>
+                    <div class="tx-history-item" data-testid="tx-history-item-${tx.id}">
+                        <div class="tx-info">
+                            <div class="tx-icon ${typeClass}">${typeIcon}</div>
+                            <div class="tx-details">
+                                <span class="tx-type ${typeClass}">${typeLabel}</span>
+                                <span class="tx-amount">${amountDisplay} VERSE</span>
                             </div>
                         </div>
-                        <div class=\"tx-meta\">
-                            <span class=\"tx-status ${tx.status}\">${tx.status.toUpperCase()}</span>
-                            <span class=\"tx-time\">${timeAgo}</span>
-                            <span class=\"tx-hash\">${txHashDisplay}</span>
+                        <div class="tx-meta">
+                            <span class="tx-status ${tx.status}">${tx.status.toUpperCase()}</span>
+                            <span class="tx-time">${timeAgo}</span>
+                            <span class="tx-hash">${txHashDisplay}</span>
                         </div>
                     </div>`;
             }).join("");
         }
-        
+
         function toggleTransactionHistory() {
             const section = document.getElementById("transactionHistorySection");
             if (section) section.classList.toggle("open");
         }
-            loadTransactionHistory();
-        });
-        
-        const socket = io();
-        socket.on('connect_error', (err) => {
-            console.error('Socket connection error:', err);
-        });
-        
-        socket.on('crash_state', (data) => {
-            // Update local state from server
-            gameState = data.status;
-            crashMultiplier = data.multiplier;
-            
-            const multiplierEl = document.getElementById('multiplier');
-            const countdownEl = document.getElementById('countdown');
-            const actionBtn = document.getElementById('crashActionBtn');
-            const statusEl = document.getElementById('crashStatus');
-            const c = document.getElementById('crashCanvas');
-
-            if (data.status === 'waiting') {
-                // Reset canvas for new round
-                crashPoints = [];
-                if (c) {
-                    const ctx = c.getContext('2d');
-                    ctx.clearRect(0, 0, c.width, c.height);
-                }
-                
-                // Clear bettors for new round
-                clearBettors();
-                
-                if (multiplierEl) {
-                    multiplierEl.style.display = 'none';
-                    multiplierEl.classList.remove('crashed');
-                }
-                if (countdownEl) {
-                    countdownEl.style.display = 'block';
-                    countdownEl.innerText = "Next Round in: " + data.countdown;
-                    if (data.countdown <= 3 && currentPage === 'crash-room') playSound('countdown');
-                }
-                if (statusEl) statusEl.innerText = "Betting Open!";
-                
-                // CRITICAL FIX: Ensure button is reset to "Place Bet" during countdown
-                if (actionBtn && !currentBet) {
-                    actionBtn.innerText = "Place Bet";
-                    actionBtn.disabled = false;
-                    actionBtn.style.background = "";
-                    actionBtn.classList.remove('btn-cashing-out'); // Clear any pending states
-                }
-            } else if (data.status === 'playing') {
-                if (multiplierEl) {
-                    multiplierEl.style.display = 'block';
-                    multiplierEl.innerText = data.multiplier.toFixed(2) + "x";
-                    multiplierEl.classList.remove('crashed');
-                }
-                if (countdownEl) countdownEl.style.display = 'none';
-                if (statusEl) statusEl.innerText = "Rocket Flying!";
-                
-                // AUTO-CASHOUT: Check if target multiplier reached
-                if (currentBet && currentBet.targetMultiplier) {
-                    const targetMultiplier = currentBet.targetMultiplier / 100; // Convert from int (200 = 2.00x)
-                    if (data.multiplier >= targetMultiplier) {
-                        console.log("Auto-cashout triggered at", data.multiplier, "target was", targetMultiplier);
-                        cashOut();
-                    }
-                }
-                
-                // Play rising sound as multiplier increases (only in crash room)
-                if (currentPage === 'crash-room' && Math.random() < 0.12) {
-                    playRisingSound(data.multiplier);
-                }
-                
-                // Draw enhanced digital graph with rocket (logarithmic scaling for high multipliers)
-                if (c) {
-                    const ctx = c.getContext('2d');
-                    // Use logarithmic scaling to keep rocket in view at high multipliers
-                    const logMultiplier = Math.log(data.multiplier) / Math.log(2); // log base 2
-                    const maxLogScale = 5; // Handles up to ~32x before hitting edge
-                    const normalizedX = Math.min(logMultiplier / maxLogScale, 0.9); // Max 90% of width
-                    const normalizedY = Math.min(logMultiplier / maxLogScale, 0.85); // Max 85% of height
-                    
-                    const x = normalizedX * c.width;
-                    const y = c.height - (normalizedY * c.height);
-                    crashPoints.push({ x, y });
-                    
-                    ctx.clearRect(0, 0, c.width, c.height);
-                    
-                    // Draw digital grid background
-                    ctx.strokeStyle = 'rgba(0, 242, 255, 0.08)';
-                    ctx.lineWidth = 1;
-                    for (let i = 0; i < c.width; i += 40) {
-                        ctx.beginPath();
-                        ctx.moveTo(i, 0);
-                        ctx.lineTo(i, c.height);
-                        ctx.stroke();
-                    }
-                    for (let i = 0; i < c.height; i += 40) {
-                        ctx.beginPath();
-                        ctx.moveTo(0, i);
-                        ctx.lineTo(c.width, i);
-                        ctx.stroke();
-                    }
-                    
-                    // Draw gradient fill under curve
-                    if (crashPoints.length > 1) {
-                        const gradient = ctx.createLinearGradient(0, c.height, 0, 0);
-                        gradient.addColorStop(0, 'rgba(0, 242, 255, 0.0)');
-                        gradient.addColorStop(0.5, 'rgba(0, 242, 255, 0.15)');
-                        gradient.addColorStop(1, 'rgba(138, 43, 226, 0.4)');
-                        
-                        ctx.beginPath();
-                        ctx.moveTo(0, c.height);
-                        crashPoints.forEach(p => ctx.lineTo(p.x, p.y));
-                        ctx.lineTo(crashPoints[crashPoints.length-1].x, c.height);
-                        ctx.closePath();
-                        ctx.fillStyle = gradient;
-                        ctx.fill();
-                    }
-                    
-                    // Draw glowing curve line
-                    ctx.beginPath(); 
-                    ctx.strokeStyle = '#00f2ff'; 
-                    ctx.lineWidth = 3;
-                    ctx.shadowBlur = 15;
-                    ctx.shadowColor = '#00f2ff';
-                    ctx.moveTo(0, c.height); 
-                    crashPoints.forEach(p => ctx.lineTo(p.x, p.y)); 
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    
-                    // Draw rocket at end of curve
-                    if (crashPoints.length > 0) {
-                        const lastPoint = crashPoints[crashPoints.length - 1];
-                        const prevPoint = crashPoints.length > 1 ? crashPoints[crashPoints.length - 2] : { x: 0, y: c.height };
-                        const angle = Math.atan2(lastPoint.y - prevPoint.y, lastPoint.x - prevPoint.x);
-                        
-                        ctx.save();
-                        ctx.translate(lastPoint.x, lastPoint.y);
-                        ctx.rotate(angle);
-                        
-                        // Rocket body (purple)
-                        ctx.fillStyle = '#8b5cf6';
-                        ctx.shadowBlur = 15;
-                        ctx.shadowColor = '#8b5cf6';
-                        ctx.beginPath();
-                        ctx.moveTo(18, 0);
-                        ctx.lineTo(-8, -7);
-                        ctx.lineTo(-8, 7);
-                        ctx.closePath();
-                        ctx.fill();
-                        
-                        // Rocket flame (orange)
-                        ctx.shadowBlur = 10;
-                        ctx.shadowColor = '#ff6b35';
-                        ctx.fillStyle = '#ff6b35';
-                        ctx.beginPath();
-                        ctx.moveTo(-8, -4);
-                        ctx.lineTo(-22 - Math.random() * 8, 0);
-                        ctx.lineTo(-8, 4);
-                        ctx.closePath();
-                        ctx.fill();
-                        
-                        // Inner flame (yellow)
-                        ctx.fillStyle = '#ffcc00';
-                        ctx.beginPath();
-                        ctx.moveTo(-8, -2);
-                        ctx.lineTo(-14 - Math.random() * 4, 0);
-                        ctx.lineTo(-8, 2);
-                        ctx.closePath();
-                        ctx.fill();
-                        
-                        ctx.restore();
-                    }
-                }
-                
-                if (actionBtn && currentBet) {
-                    actionBtn.innerText = "Cash Out";
-                    actionBtn.style.background = "var(--secondary)";
-                    actionBtn.disabled = false;
-                }
-            } else if (data.status === 'crashed') {
-                if (currentPage === 'crash-room') playSound('crash');
-                if (multiplierEl) {
-                    multiplierEl.innerText = "CRASHED @ " + data.multiplier.toFixed(2) + "x";
-                    multiplierEl.classList.add('crashed');
-                }
-                if (statusEl) statusEl.innerText = "Crashed!";
-                if (actionBtn) {
-                    actionBtn.innerText = "Preparing...";
-                    actionBtn.disabled = true;
-                }
-                
-                // Update all playing bettors as lost
-                liveBettors.forEach(b => {
-                    if (b.status === 'playing') {
-                        b.status = 'lost';
-                    }
-                });
                 updateBettorsList();
                 
                 // Update real user status if they had a bet
