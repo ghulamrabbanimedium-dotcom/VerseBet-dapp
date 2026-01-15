@@ -2690,7 +2690,10 @@
                 
                 <!-- Recent Results -->
                 <div class="price-bet-history" data-testid="price-bet-history">
-                    <h4>Recent Results</h4>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="margin: 0;">Recent Results</h4>
+                        <button id="refreshPriceHistoryBtn" class="btn-connect btn-sm" style="padding: 2px 6px; font-size: 0.6rem; min-width: auto; background: rgba(255,255,255,0.05);" onclick="refreshPriceHistory()" title="Refresh History">🔄</button>
+                    </div>
                     <div id="priceBetHistoryList" class="price-history-list">
                         <div class="pot-no-participants">No results yet</div>
                     </div>
@@ -3998,6 +4001,24 @@
                     showToast("WalletConnect failed: " + (e.message || "Unknown error"), "error");
                 }
             }
+        }
+
+        async function refreshPriceHistory() {
+            const btn = document.getElementById('refreshPriceHistoryBtn');
+            if (btn) btn.style.transform = 'rotate(360deg)';
+            
+            try {
+                if (typeof loadPriceBetHistory === 'function') {
+                    await loadPriceBetHistory();
+                    showToast("Price history refreshed", "success");
+                }
+            } catch (err) {
+                console.error("Price history refresh failed:", err);
+            }
+            
+            setTimeout(() => {
+                if (btn) btn.style.transform = 'none';
+            }, 500);
         }
 
         async function refreshAllData() {
