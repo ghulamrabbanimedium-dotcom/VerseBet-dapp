@@ -4,7 +4,8 @@ import { Server as SocketServer } from "socket.io";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { ethers } from "ethers";
+import { isAddress } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import crypto from "crypto";
 
 // Vault contract address on Polygon (V3 - signed voucher withdrawals)
@@ -89,9 +90,18 @@ export async function registerRoutes(
   // Config endpoint for frontend (serves non-sensitive config)
   app.get("/api/config", (req, res) => {
     res.json({
-      reownProjectId: process.env.REOWN_PROJECT_ID || "",
       chainId: 137,
       chainName: "Polygon"
+    });
+  });
+
+  // Status endpoint for testing
+  app.get("/api/status", (req, res) => {
+    res.json({
+      status: "ok",
+      serverTime: new Date().toISOString(),
+      version: "1.0.0",
+      env: process.env.NODE_ENV || "development"
     });
   });
 
@@ -246,6 +256,36 @@ export async function registerRoutes(
           // Using config values for tunable speed
           const growthRate = CRASH_CONFIG.GROWTH_RATE_BASE + (gameState.multiplier * CRASH_CONFIG.GROWTH_RATE_SCALE);
           gameState.multiplier += growthRate;
+          
+          // SERVER-SIDE AUTO-CASHOUT: Check all active bets for target multiplier
+          // This prevents latency-induced losses by processing cashouts on server
+          for (const [addr, bet] of activeBets.entries()) {
+            if (bet.targetMultiplier) {
+              const targetMult = bet.targetMultiplier / 100; // Convert from int (200 = 2.00x)
+              if (gameState.multiplier >= targetMult) {
+                // Auto-cashout triggered server-side
+                const multiplier = Math.floor(gameState.multiplier * 100);
+                const winAmount = (BigInt(bet.amount) * BigInt(multiplier) / BigInt(100)).toString();
+                
+                try {
+                  await storage.creditBalance(addr, winAmount, "win", undefined, "crash");
+                  activeBets.delete(addr);
+                  
+                  // Notify client of auto-cashout
+                  io.emit("crash_cashout", {
+                    address: addr,
+                    multiplier: gameState.multiplier.toFixed(2),
+                    payout: winAmount,
+                    autoCashout: true
+                  });
+                  
+                  console.log(`[CRASH] Auto-cashout for ${addr} at ${gameState.multiplier.toFixed(2)}x (target: ${targetMult}x)`);
+                } catch (e) {
+                  console.error(`[CRASH] Auto-cashout failed for ${addr}:`, e);
+                }
+              }
+            }
+          }
           
           io.emit("crash_state", gameState);
           
@@ -422,11 +462,19 @@ export async function registerRoutes(
   app.get("/api/balance/:walletAddress", async (req, res) => {
     try {
       const { walletAddress } = req.params;
-      if (!walletAddress || !ethers.isAddress(walletAddress)) {
+      console.log(`[BALANCE_REQUEST] Received for: ${walletAddress} from origin: ${req.headers.origin}`);
+      
+      if (!walletAddress || !isAddress(walletAddress)) {
+        console.error(`[BALANCE_ERROR] Invalid address: ${walletAddress}`);
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       const balance = await storage.getBalance(walletAddress);
-      res.json({ balance, walletAddress: walletAddress.toLowerCase() });
+      console.log(`[BALANCE_FETCH] Wallet: ${walletAddress.toLowerCase()} | Balance: ${balance}`);
+      
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.json({ balance, walletAddress: walletAddress.toLowerCase(), timestamp: Date.now() });
     } catch (err) {
       console.error("Get balance error:", err);
       res.status(500).json({ error: "Failed to get balance" });
@@ -443,7 +491,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount, txHash } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -466,7 +514,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount, game, params } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -477,8 +525,10 @@ export async function registerRoutes(
       }
       
       // Debit balance (server-side validation)
+      console.log(`Attempting to debit ${amount} from ${walletAddress} for ${game}`);
       const updated = await storage.debitBalance(walletAddress, amount, "bet", game);
       if (!updated) {
+        console.error(`Insufficient balance for ${walletAddress}. Required: ${amount}`);
         return res.status(400).json({ error: "Insufficient balance" });
       }
       
@@ -615,7 +665,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -675,9 +725,18 @@ export async function registerRoutes(
           expiry: expiry
         };
         
-        // Sign the message
-        const wallet = new ethers.Wallet(privateKey);
-        const signature = await wallet.signTypedData(domain, types, message);
+        // Sign the message with viem - ensure 0x prefix
+        const formattedKey = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
+        const account = privateKeyToAccount(formattedKey as `0x${string}`);
+        const signature = await account.signTypedData({
+          domain: {
+            ...domain,
+            verifyingContract: VAULT_ADDRESS as `0x${string}`
+          },
+          types,
+          primaryType: 'Withdraw',
+          message
+        });
         
         console.log(`Withdrawal voucher signed: ${amount} for ${walletAddress}, nonce: ${nonce}`);
         
@@ -719,7 +778,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount, nonce } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -792,7 +851,7 @@ export async function registerRoutes(
     socket.emit("crash_state", gameState);
     
     socket.on("get_balance", async (walletAddress: string) => {
-      if (walletAddress && ethers.isAddress(walletAddress)) {
+      if (walletAddress && isAddress(walletAddress)) {
         const balance = await storage.getBalance(walletAddress);
         socket.emit("balance_update", { balance });
       }
@@ -955,7 +1014,7 @@ export async function registerRoutes(
       });
       const { walletAddress, amount } = schema.parse(req.body);
       
-      if (!ethers.isAddress(walletAddress)) {
+      if (!isAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
       
@@ -1371,7 +1430,8 @@ export async function registerRoutes(
     try {
       const walletAddress = req.query.wallet as string;
       if (walletAddress) {
-        const bets = await storage.getRecentDiceBets(walletAddress, 20);
+        // NORMALIZE: Always use lowercase for address queries
+        const bets = await storage.getRecentDiceBets(walletAddress.toLowerCase(), 20);
         res.json(bets);
       } else {
         const bets = await storage.getAllRecentDiceBets(20);

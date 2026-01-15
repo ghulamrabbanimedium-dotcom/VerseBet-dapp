@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
+    <script>
+      window.global = window;
+      window.process = { env: {} };
+    </script>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script type="module" src="/src/walletConfig.js" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -24,7 +29,7 @@
             position: fixed;
             top: 80px;
             right: 20px;
-            z-index: 10000;
+            z-index: 9999;
             display: flex;
             flex-direction: column;
             gap: 12px;
@@ -404,11 +409,6 @@
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(100%); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -1851,9 +1851,6 @@
             border-radius: 50%;
             animation: blink 1s infinite;
         }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
         @keyframes blink {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.3; }
@@ -1914,6 +1911,429 @@
             font-size: 0.7rem;
             font-family: 'Orbitron';
         }
+        
+        /* Balance Display Styles */
+        .balance-display {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 20px;
+            max-width: 150px;
+            overflow: hidden;
+        }
+        .balance-display #siteBalance {
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* Mobile Navbar Improvements */
+        @media (max-width: 480px) {
+            .balance-display {
+                padding: 4px 8px;
+                max-width: 100px;
+                font-size: 0.6rem !important;
+            }
+            .balance-display #siteBalance {
+                max-width: 50px;
+            }
+            .navbar-actions .btn-connect {
+                padding: 5px 8px;
+                font-size: 0.55rem;
+            }
+            #depositBtn, #withdrawBtn {
+                padding: 4px 8px !important;
+                font-size: 0.55rem !important;
+                min-width: 24px;
+            }
+            #soundToggle {
+                padding: 4px 6px !important;
+                font-size: 0.8rem;
+            }
+        }
+        
+        /* Very small screens - stack navbar */
+        @media (max-width: 360px) {
+            .navbar {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 6px;
+            }
+            .navbar-brand {
+                width: 100%;
+                text-align: center;
+                font-size: 0.9rem;
+            }
+            .navbar-actions {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+            .balance-display {
+                order: -1;
+                max-width: 120px;
+            }
+        }
+        
+        /* Betting History Section */
+        .betting-history-section {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+        .betting-history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+            background: rgba(188, 19, 254, 0.05);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .betting-history-header:hover {
+            background: rgba(188, 19, 254, 0.1);
+        }
+        .betting-history-header h4 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .betting-history-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .betting-history-section.open .betting-history-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .betting-history-section.open .history-chevron {
+            transform: rotate(180deg);
+        }
+        .bet-history-list {
+            padding: 0;
+        }
+        .bet-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 10px;
+        }
+        .bet-history-item:last-child {
+            border-bottom: none;
+        }
+        .bet-history-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .bet-game-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+        .bet-game-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .bet-game-details {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .bet-game-type {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+        .bet-amount {
+            font-size: 0.8rem;
+            color: #e2e8f0;
+        }
+        .bet-result {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+        }
+        .bet-payout {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .bet-payout.win {
+            color: #00ff88;
+        }
+        .bet-payout.lose {
+            color: #ff3366;
+        }
+        .bet-time {
+            font-size: 0.65rem;
+            color: #64748b;
+        }
+        .bet-status-badge {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .bet-status-badge.win {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        .bet-status-badge.lose {
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+        }
+        .bet-history-empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        @media (max-width: 480px) {
+            .betting-history-header {
+                padding: 12px 14px;
+            }
+            .betting-history-header h4 {
+                font-size: 0.8rem;
+            }
+            .bet-history-item {
+                padding: 10px 12px;
+                flex-wrap: wrap;
+            }
+            .bet-game-type {
+                font-size: 0.65rem;
+            }
+            .bet-amount {
+                font-size: 0.7rem;
+            }
+            .bet-payout {
+                font-size: 0.75rem;
+            }
+        }
+        
+        /* Transaction History Section */
+        .transaction-history-section {
+            margin-top: 16px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+        .transaction-history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+            background: rgba(0, 255, 136, 0.05);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .transaction-history-header:hover {
+            background: rgba(0, 255, 136, 0.1);
+        }
+        .transaction-history-header h4 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .transaction-history-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .transaction-history-section.open .transaction-history-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .transaction-history-section.open .history-chevron {
+            transform: rotate(180deg);
+        }
+        .tx-history-list {
+            padding: 0;
+        }
+        .tx-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 10px;
+        }
+        .tx-history-item:last-child {
+            border-bottom: none;
+        }
+        .tx-history-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .tx-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+        .tx-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .tx-icon.deposit {
+            background: rgba(0, 255, 136, 0.15);
+            color: #00ff88;
+        }
+        .tx-icon.withdraw {
+            background: rgba(255, 51, 102, 0.15);
+            color: #ff3366;
+        }
+        .tx-details {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .tx-type {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+        .tx-type.deposit {
+            color: #00ff88;
+        }
+        .tx-type.withdraw {
+            color: #ff3366;
+        }
+        .tx-amount {
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            font-weight: bold;
+        }
+        .tx-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+        }
+        .tx-status {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .tx-status.success {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        .tx-status.pending {
+            background: rgba(255, 170, 0, 0.2);
+            color: #ffaa00;
+        }
+        .tx-status.failed {
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+        }
+        .tx-time {
+            font-size: 0.65rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .tx-hash {
+            font-size: 0.6rem;
+            color: #94a3b8;
+            font-family: monospace;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tx-hash a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        .tx-hash a:hover {
+            text-decoration: underline;
+        }
+        .tx-history-empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        @media (max-width: 480px) {
+            .transaction-history-header {
+                padding: 12px 14px;
+            }
+            .transaction-history-header h4 {
+                font-size: 0.8rem;
+            }
+            .tx-history-item {
+                padding: 10px 12px;
+            }
+            .tx-type {
+                font-size: 0.65rem;
+            }
+            .tx-amount {
+                font-size: 0.75rem;
+            }
+        }
+        
+        /* Price chart responsive */
+        .price-chart-container {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        
+        /* Dice slider touch support */
+        .dice-slider {
+            -webkit-appearance: none;
+            touch-action: manipulation;
+        }
+        .dice-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+        }
+        
+        /* Game cards overflow fix */
+        .game-grid {
+            overflow-x: hidden;
+            width: 100%;
+        }
+        .card {
+            max-width: 100%;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body>
@@ -1930,7 +2350,7 @@
             <button id="depositBtn" class="btn-connect btn-sm" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88; padding: 6px 10px; font-size: 0.6rem;" onclick="showDepositModal()">+</button>
             <button id="withdrawBtn" class="btn-connect btn-sm" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366; padding: 6px 10px; font-size: 0.6rem;" onclick="showWithdrawModal()">-</button>
             <button id="soundToggle" class="btn-connect btn-sm" style="padding: 6px 10px; min-width: auto;" onclick="toggleSound()" title="Toggle Sound">🔊</button>
-            <button class="btn-connect" id="connectBtn" onclick="connect()" style="padding: 6px 12px; font-size: 0.65rem;">Connect</button>
+            <button class="btn-connect" id="connectBtn" onclick="console.log('Button onclick triggered'); connect();" style="padding: 6px 12px; font-size: 0.65rem; position: relative; z-index: 9999;">Connect</button>
         </div>
     </nav>
 
@@ -1938,7 +2358,7 @@
     <div id="depositModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; display: none; align-items: center; justify-content: center;">
         <div style="background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 30px; max-width: 400px; width: 90%;">
             <h3 style="font-family: 'Orbitron'; color: var(--primary); margin-bottom: 20px;">Deposit $VERSE</h3>
-            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px;">Deposit VERSE tokens to your site balance for instant betting.</p>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px;">Deposit VERSE tokens. (Note: You'll need POL/MATIC in your wallet for gas fees)</p>
             <input type="number" id="depositAmount" class="crash-input" value="1000" min="1" placeholder="Amount to deposit" style="width: 100%; margin-bottom: 15px;">
             <div style="display: flex; gap: 10px;">
                 <button class="btn-bet" onclick="executeDeposit()" style="flex: 1;">Deposit</button>
@@ -1951,7 +2371,7 @@
     <div id="withdrawModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center;">
         <div style="background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 30px; max-width: 400px; width: 90%;">
             <h3 style="font-family: 'Orbitron'; color: #ff3366; margin-bottom: 20px;">Withdraw $VERSE</h3>
-            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Withdraw VERSE tokens from your site balance to your wallet.</p>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Withdraw VERSE tokens. (Note: You'll need POL/MATIC for gas fees)</p>
             <div style="background: rgba(255,51,102,0.1); border: 1px solid rgba(255,51,102,0.3); border-radius: 12px; padding: 12px; margin-bottom: 15px;">
                 <div style="display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.85rem;">
                     <span>Network Fee:</span>
@@ -2012,6 +2432,40 @@
                         <h3>Dice Roll</h3>
                         <p style="color: #94a3b8">Test your luck</p>
                         <button class="btn-bet" onclick="showPage('dice-room')" data-testid="button-play-dice">Play Now</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Bets Section -->
+            <div class="betting-history-section" id="bettingHistorySection" data-testid="betting-history-section">
+                <div class="betting-history-header" onclick="toggleBettingHistory()" data-testid="button-toggle-betting-history">
+                    <h4>
+                        <span style="font-size: 1.2rem;">📜</span>
+                        Recent Bets
+                        <span id="betHistoryCount" style="font-size: 0.7rem; color: #64748b; font-weight: normal;">(0)</span>
+                    </h4>
+                    <span class="history-chevron">▼</span>
+                </div>
+                <div class="betting-history-content">
+                    <div id="betHistoryList" class="bet-history-list">
+                        <div class="bet-history-empty">No bets yet. Play a game to see your history!</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Transaction History Section -->
+            <div class="transaction-history-section" id="transactionHistorySection" data-testid="transaction-history-section">
+                <div class="transaction-history-header" onclick="toggleTransactionHistory()" data-testid="button-toggle-transaction-history">
+                    <h4>
+                        <span style="font-size: 1.2rem;">&#128179;</span>
+                        Transaction History
+                        <span id="txHistoryCount" style="font-size: 0.7rem; color: #64748b; font-weight: normal;">(0)</span>
+                    </h4>
+                    <span class="history-chevron">&#9660;</span>
+                </div>
+                <div class="transaction-history-content">
+                    <div id="txHistoryList" class="tx-history-list">
+                        <div class="tx-history-empty">No transactions yet. Deposit or withdraw to see your history!</div>
                     </div>
                 </div>
             </div>
@@ -2359,6 +2813,225 @@
         let countdownTimer = null;
         let liveBettors = [];
         let currentPage = 'lobby';
+        let isSubmitting = false; // Debounce flag for bet requests
+        
+        // Betting History System
+        let bettingHistory = [];
+        const MAX_BET_HISTORY = 20;
+        
+        function addBetToHistory(gameType, amount, isWin, payout, details = '') {
+            const bet = {
+                id: Date.now(),
+                gameType,
+                amount,
+                isWin,
+                payout,
+                details,
+                timestamp: new Date()
+            };
+            bettingHistory.unshift(bet);
+            if (bettingHistory.length > MAX_BET_HISTORY) {
+                bettingHistory.pop();
+            }
+            saveBettingHistory();
+            renderBettingHistory();
+        }
+        
+        function saveBettingHistory() {
+            try {
+                localStorage.setItem('verseBetHistory', JSON.stringify(bettingHistory));
+            } catch (e) {
+                console.error('Failed to save betting history:', e);
+            }
+        }
+        
+        function loadBettingHistory() {
+            try {
+                const saved = localStorage.getItem('verseBetHistory');
+                if (saved) {
+                    bettingHistory = JSON.parse(saved);
+                    renderBettingHistory();
+                }
+            } catch (e) {
+                console.error('Failed to load betting history:', e);
+                bettingHistory = [];
+            }
+        }
+        
+        function renderBettingHistory() {
+            const listEl = document.getElementById('betHistoryList');
+            const countEl = document.getElementById('betHistoryCount');
+            
+            if (!listEl) return;
+            
+            if (countEl) countEl.textContent = `(${bettingHistory.length})`;
+            
+            if (bettingHistory.length === 0) {
+                listEl.innerHTML = '<div class="bet-history-empty">No bets yet. Play a game to see your history!</div>';
+                return;
+            }
+            
+            const gameIcons = {
+                'crash': '🚀',
+                'dice': '🎲',
+                'price': '📈',
+                'pot': '💎'
+            };
+            
+            const gameNames = {
+                'crash': 'Crash',
+                'dice': 'Dice',
+                'price': 'Price Bet',
+                'pot': 'Lucky Pot'
+            };
+            
+            listEl.innerHTML = bettingHistory.map(bet => {
+                const timeAgo = getTimeAgo(bet.timestamp);
+                const icon = gameIcons[bet.gameType] || '🎮';
+                const gameName = gameNames[bet.gameType] || bet.gameType;
+                const resultClass = bet.isWin ? 'win' : 'lose';
+                const payoutDisplay = bet.isWin ? `+${bet.payout.toFixed(2)}` : `-${bet.amount.toFixed(2)}`;
+                
+                return `
+                    <div class="bet-history-item" data-testid="bet-history-item-${bet.id}">
+                        <div class="bet-game-info">
+                            <span class="bet-game-icon">${icon}</span>
+                            <div class="bet-game-details">
+                                <span class="bet-game-type">${gameName}</span>
+                                <span class="bet-amount">${bet.amount.toFixed(2)} VERSE ${bet.details ? '• ' + bet.details : ''}</span>
+                            </div>
+                        </div>
+                        <div class="bet-result">
+                            <span class="bet-payout ${resultClass}">${payoutDisplay} VERSE</span>
+                            <span class="bet-time">${timeAgo}</span>
+                            <span class="bet-status-badge ${resultClass}">${bet.isWin ? 'WIN' : 'LOSS'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function getTimeAgo(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            return `${diffDays}d ago`;
+        }
+        
+        function toggleBettingHistory() {
+            const section = document.getElementById('bettingHistorySection');
+            if (section) {
+                section.classList.toggle('open');
+            }
+        }
+        
+        // Transaction History System
+        let transactionHistory = [];
+        const MAX_TX_HISTORY = 50;
+        
+        function addTransactionToHistory(type, amount, txHash, status) {
+            const tx = {
+                id: Date.now(),
+                type,
+                amount,
+                txHash: txHash || null,
+                status,
+                timestamp: new Date()
+            };
+            transactionHistory.unshift(tx);
+            if (transactionHistory.length > MAX_TX_HISTORY) {
+                transactionHistory.pop();
+            }
+            saveTransactionHistory();
+            renderTransactionHistory();
+        }
+        
+        function saveTransactionHistory() {
+            try {
+                localStorage.setItem('verseBetTransactions', JSON.stringify(transactionHistory));
+            } catch (e) {
+                console.error('Failed to save transaction history:', e);
+            }
+        }
+        
+        function loadTransactionHistory() {
+            try {
+                const saved = localStorage.getItem('verseBetTransactions');
+                if (saved) {
+                    transactionHistory = JSON.parse(saved);
+                    renderTransactionHistory();
+                }
+            } catch (e) {
+                console.error('Failed to load transaction history:', e);
+                transactionHistory = [];
+            }
+        }
+        
+        function renderTransactionHistory() {
+            const listEl = document.getElementById('txHistoryList');
+            const countEl = document.getElementById('txHistoryCount');
+            
+            if (!listEl) return;
+            
+            if (countEl) countEl.textContent = `(${transactionHistory.length})`;
+            
+            if (transactionHistory.length === 0) {
+                listEl.innerHTML = '<div class="tx-history-empty">No transactions yet. Deposit or withdraw to see your history!</div>';
+                return;
+            }
+            
+            listEl.innerHTML = transactionHistory.map(tx => {
+                const timeAgo = getTimeAgo(tx.timestamp);
+                const isDeposit = tx.type === 'deposit';
+                const typeClass = isDeposit ? 'deposit' : 'withdraw';
+                const typeLabel = isDeposit ? 'Deposit' : 'Withdraw';
+                const typeIcon = isDeposit ? '+' : '-';
+                const amountDisplay = parseFloat(tx.amount) >= 1e18 
+                    ? (parseFloat(tx.amount) / 1e18).toFixed(2) 
+                    : parseFloat(tx.amount).toFixed(2);
+                
+                const txHashDisplay = tx.txHash 
+                    ? `<a href="https://polygonscan.com/tx/${tx.txHash}" target="_blank" rel="noopener">${tx.txHash.slice(0, 6)}...${tx.txHash.slice(-4)}</a>`
+                    : '-';
+                
+                return `
+                    <div class="tx-history-item" data-testid="tx-history-item-${tx.id}">
+                        <div class="tx-info">
+                            <div class="tx-icon ${typeClass}">${typeIcon}</div>
+                            <div class="tx-details">
+                                <span class="tx-type ${typeClass}">${typeLabel}</span>
+                                <span class="tx-amount">${amountDisplay} VERSE</span>
+                            </div>
+                        </div>
+                        <div class="tx-meta">
+                            <span class="tx-status ${tx.status}">${tx.status.toUpperCase()}</span>
+                            <span class="tx-time">${timeAgo}</span>
+                            <span class="tx-hash">${txHashDisplay}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function toggleTransactionHistory() {
+            const section = document.getElementById('transactionHistorySection');
+            if (section) {
+                section.classList.toggle('open');
+            }
+        }
+        
+        // Load betting history on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadBettingHistory();
+            loadTransactionHistory();
+        });
         
         const socket = io();
         socket.on('connect_error', (err) => {
@@ -2411,16 +3084,31 @@
                 if (countdownEl) countdownEl.style.display = 'none';
                 if (statusEl) statusEl.innerText = "Rocket Flying!";
                 
+                // AUTO-CASHOUT: Check if target multiplier reached
+                if (currentBet && currentBet.targetMultiplier) {
+                    const targetMultiplier = currentBet.targetMultiplier / 100; // Convert from int (200 = 2.00x)
+                    if (data.multiplier >= targetMultiplier) {
+                        console.log("Auto-cashout triggered at", data.multiplier, "target was", targetMultiplier);
+                        cashOut();
+                    }
+                }
+                
                 // Play rising sound as multiplier increases (only in crash room)
                 if (currentPage === 'crash-room' && Math.random() < 0.12) {
                     playRisingSound(data.multiplier);
                 }
                 
-                // Draw enhanced digital graph with rocket
+                // Draw enhanced digital graph with rocket (logarithmic scaling for high multipliers)
                 if (c) {
                     const ctx = c.getContext('2d');
-                    const x = (data.multiplier - 1) * (c.width / 5);
-                    const y = c.height - ((data.multiplier - 1) * (c.height / 5));
+                    // Use logarithmic scaling to keep rocket in view at high multipliers
+                    const logMultiplier = Math.log(data.multiplier) / Math.log(2); // log base 2
+                    const maxLogScale = 5; // Handles up to ~32x before hitting edge
+                    const normalizedX = Math.min(logMultiplier / maxLogScale, 0.9); // Max 90% of width
+                    const normalizedY = Math.min(logMultiplier / maxLogScale, 0.85); // Max 85% of height
+                    
+                    const x = normalizedX * c.width;
+                    const y = c.height - (normalizedY * c.height);
                     crashPoints.push({ x, y });
                     
                     ctx.clearRect(0, 0, c.width, c.height);
@@ -2541,6 +3229,9 @@
                 // Update real user status if they had a bet
                 if (currentBet && userWalletAddress) {
                     updateBettorStatus(userWalletAddress, 'lost');
+                    // Add crash loss to betting history
+                    const betAmount = parseFloat(ethers.utils.formatEther(currentBet.stake));
+                    addBetToHistory('crash', betAmount, false, 0, `Crashed @ ${data.multiplier.toFixed(2)}x`);
                 }
                 
                 currentBet = null;
@@ -2568,6 +3259,36 @@
         // Listen for other players' cashouts
         socket.on('crash_cashout', (data) => {
             updateBettorStatus(data.address, 'won', data.payout, data.multiplier);
+            
+            // Handle auto-cashout for current user (server-side triggered)
+            if (data.autoCashout && userWalletAddress && 
+                data.address.toLowerCase() === userWalletAddress.toLowerCase()) {
+                // Save bet amount before clearing
+                const betAmount = currentBet ? currentBet.amount : 0;
+                
+                // Update balance and clear bet
+                const payoutVerse = parseFloat(ethers.utils.formatEther(data.payout));
+                showToast(`Auto-Cashout! Won ${payoutVerse.toFixed(2)} VERSE @ ${data.multiplier}x`, "win", 5000);
+                playSound('win');
+                
+                // Add to betting history BEFORE clearing current bet
+                if (betAmount > 0) {
+                    addBetToHistory('crash', betAmount, true, payoutVerse, `Auto-Cashed @ ${data.multiplier}x`);
+                }
+                
+                // Refresh balance from server
+                fetchSiteBalance();
+                
+                // Clear current bet
+                currentBet = null;
+                
+                // Update button state
+                const actionBtn = document.getElementById('crashActionBtn');
+                if (actionBtn) {
+                    actionBtn.innerText = "Place Bet";
+                    actionBtn.disabled = false;
+                }
+            }
         });
         
         // ============ LUCKY POT SOCKET HANDLERS (deferred until functions loaded) ============
@@ -2589,7 +3310,7 @@
         let userWalletAddress = null;
         let siteBalanceWei = "0";
 
-        // Wallet connection state is managed inline
+        // Simple wallet connection (no AppKit dependency)
 
         // Sound System using Web Audio API
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2864,217 +3585,442 @@
             }, duration);
         }
 
-        async function initWallet() {
-            console.log("Wallet system ready");
-        }
-        
         async function handleWalletConnected(address) {
-            userWalletAddress = address;
+            console.log("handleWalletConnected: Called with address", address);
+            userWalletAddress = address.toLowerCase();
+            console.log("handleWalletConnected: normalized to", userWalletAddress);
+            
+            // Get provider from window.ethereum
+            try {
+                if (window.ethereum) {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    signer = provider.getSigner();
+                }
+            } catch (e) {
+                console.warn("Could not get wallet provider:", e);
+            }
             
             const btn = document.getElementById('connectBtn');
-            btn.innerText = address.substring(0, 6) + "..." + address.substring(38);
-            btn.classList.add('connected');
+            if (btn) {
+                btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
+                btn.classList.add('connected');
+            }
             
             // Show balance UI
-            document.getElementById('balanceDisplay').style.display = 'block';
-            document.getElementById('depositBtn').style.display = 'block';
-            document.getElementById('withdrawBtn').style.display = 'block';
+            const balDisp = document.getElementById('balanceDisplay');
+            const depBtn = document.getElementById('depositBtn');
+            const withBtn = document.getElementById('withdrawBtn');
+            
+            if (balDisp) balDisp.style.display = 'block';
+            if (depBtn) depBtn.style.display = 'block';
+            if (withBtn) withBtn.style.display = 'block';
             
             // Fetch site balance
             await fetchSiteBalance();
         }
         
-        // Wallet list for the "All Wallets" grid
-        const walletList = [
-            { name: "1inch Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/1ae92b26-7c46-4b95-4c5d-d1c0eda16500", deepLink: "https://wallet.1inch.io/dapp/" },
-            { name: "Binance", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/ebac7b39-688c-41e3-7912-a4fefba74600", deepLink: "https://app.binance.com/en/dapp/" },
-            { name: "Ledger Live", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/a7f416de-aa03-4c5e-3280-ab49269aef00", deepLink: "ledgerlive://wc?uri=" },
-            { name: "BitPay", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/27352bc1-d42e-413a-a009-e67826e47800", deepLink: "bitpay://wc?uri=" },
-            { name: "Best Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/1f3f44b5-48b4-4a4f-b656-5d3c3f5e7900", deepLink: "bestwallet://wc?uri=" },
-            { name: "MetaMask", icon: "https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg", deepLink: "https://metamask.app.link/dapp/" },
-            { name: "Trust Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/0528ee7e-16d1-4089-21e3-bbfb41933100", deepLink: "https://link.trustwallet.com/open_url?coin_id=966&url=" },
-            { name: "Fireblocks", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/e4fb4c3e-ced5-471e-c8e7-8dd7e8e00f00", deepLink: "fireblocks://wc?uri=" },
-            { name: "Bitget", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/3913df81-63c2-45c2-2f80-a18c0bf9e100", deepLink: "bitkeep://wc?uri=" },
-            { name: "TokenPocket", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/f3119826-4ef5-4d31-4789-d4ae5c18e400", deepLink: "tpoutside://wc?uri=" },
-            { name: "SafePal", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/952d58e4-17ed-4b8e-d3e7-ad2e3f21c900", deepLink: "safepalwallet://wc?uri=" },
-            { name: "Rainbow", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/7a33d7f1-3d12-4b5c-f3ee-5cd83cb1b500", deepLink: "https://rnbwapp.com/wc?uri=" },
-            { name: "Coinbase", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/a5ebc364-8f91-4200-fcc6-be81310a0000", deepLink: "https://go.cb-w.com/dapp?cb_url=" },
-            { name: "OKX Wallet", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/971ed1e8-0dc7-4a47-f781-5928893bd200", deepLink: "okx://wallet/dapp/url?dappUrl=" },
-            { name: "Crypto.com", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/f2436c67-5f58-4ec4-b3f4-c7c38c1f9500", deepLink: "dfi://wc?uri=" },
-            { name: "Phantom", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/c38f2cc1-5f54-49d2-e2dc-b94e405cb100", deepLink: "https://phantom.app/ul/browse/" },
-            { name: "Exodus", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/4c16cad4-cac9-4643-6726-c696efaf5200", deepLink: "exodus://wc?uri=" },
-            { name: "Zerion", icon: "https://explorer-api.walletconnect.com/v3/logo/lg/73f6f52f-7862-49e7-bb85-ba93ab72cc00", deepLink: "zerion://wc?uri=" }
-        ];
-        
-        function showConnectModal() {
-            const modal = document.createElement('div');
-            modal.id = 'walletModal';
-            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end;justify-content:center;z-index:10000;animation:fadeIn 0.2s ease;';
-            modal.innerHTML = `
-                <div style="background:#1a1f2e;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:420px;max-height:80vh;animation:slideUp 0.3s ease;">
-                    <div style="width:40px;height:4px;background:#4a5568;border-radius:2px;margin:0 auto 20px;"></div>
-                    <h2 style="font-family:'Inter',sans-serif;color:#fff;font-size:20px;font-weight:600;text-align:center;margin-bottom:20px;">Connect Wallet</h2>
-                    
-                    <div onclick="connectMetaMask()" style="display:flex;align-items:center;padding:16px;background:#232836;border-radius:16px;margin-bottom:12px;cursor:pointer;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" width="48" height="48" style="border-radius:12px;margin-right:16px;">
-                        <div style="flex:1;">
-                            <div style="color:#fff;font-size:16px;font-weight:600;">MetaMask</div>
-                            <div style="color:#6b7280;font-size:14px;">Browser Extension</div>
-                        </div>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                    </div>
-                    
-                    <div onclick="showAllWallets()" style="display:flex;align-items:center;padding:16px;background:#232836;border-radius:16px;margin-bottom:20px;cursor:pointer;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
-                        <div style="width:48px;height:48px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-right:16px;">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-                        </div>
-                        <div style="flex:1;">
-                            <div style="color:#fff;font-size:16px;font-weight:600;">WalletConnect</div>
-                            <div style="color:#6b7280;font-size:14px;">Scan QR with Mobile Wallet</div>
-                        </div>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                    </div>
-                    
-                    <button onclick="closeWalletModal()" style="width:100%;padding:16px;background:#374151;color:#9ca3af;border:none;border-radius:12px;font-size:16px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='#4b5563'" onmouseout="this.style.background='#374151'">Cancel</button>
-                </div>
-            `;
-            document.body.appendChild(modal);
-            modal.onclick = function(e) { if (e.target === modal) closeWalletModal(); };
-        }
-        
-        function showAllWallets() {
-            closeWalletModal();
-            const appUrl = encodeURIComponent(window.location.href);
-            const modal = document.createElement('div');
-            modal.id = 'walletModal';
-            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end;justify-content:center;z-index:10000;';
+        function handleWalletDisconnected() {
+            userWalletAddress = null;
+            signer = null;
+            provider = null;
+            siteBalanceWei = "0";
             
-            let walletGrid = walletList.map(w => {
-                const link = w.deepLink.includes('?') ? w.deepLink + appUrl : w.deepLink + window.location.host;
-                return `
-                    <a href="${link}" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:#232836;border-radius:16px;text-decoration:none;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
-                        <img src="${w.icon}" width="48" height="48" style="border-radius:12px;margin-bottom:8px;" onerror="this.src='https://via.placeholder.com/48/374151/6b7280?text=${w.name.charAt(0)}'">
-                        <span style="color:#fff;font-size:11px;text-align:center;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.name}</span>
-                    </a>
-                `;
-            }).join('');
+            const btn = document.getElementById('connectBtn');
+            btn.innerText = "Connect Wallet";
+            btn.classList.remove('connected');
             
-            modal.innerHTML = `
-                <div style="background:#1a1f2e;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:420px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-                        <div style="width:32px;"></div>
-                        <h2 style="font-family:'Inter',sans-serif;color:#fff;font-size:18px;font-weight:600;">All Wallets</h2>
-                        <button onclick="closeWalletModal()" style="width:32px;height:32px;background:#374151;border:none;border-radius:8px;color:#9ca3af;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">✕</button>
-                    </div>
-                    
-                    <div style="position:relative;margin-bottom:16px;">
-                        <svg style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:#6b7280;fill:none;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                        <input type="text" id="walletSearch" placeholder="Search wallet" style="width:100%;padding:12px 12px 12px 44px;background:#232836;border:1px solid #374151;border-radius:12px;color:#fff;font-size:14px;outline:none;box-sizing:border-box;" oninput="filterWallets(this.value)">
-                    </div>
-                    
-                    <div id="walletGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;overflow-y:auto;padding-right:8px;flex:1;">
-                        ${walletGrid}
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(modal);
-            modal.onclick = function(e) { if (e.target === modal) closeWalletModal(); };
+            document.getElementById('balanceDisplay').style.display = 'none';
+            document.getElementById('depositBtn').style.display = 'none';
+            document.getElementById('withdrawBtn').style.display = 'none';
+            updateBalanceDisplay();
         }
         
-        function filterWallets(search) {
-            const grid = document.getElementById('walletGrid');
-            const appUrl = encodeURIComponent(window.location.href);
-            const filtered = walletList.filter(w => w.name.toLowerCase().includes(search.toLowerCase()));
-            grid.innerHTML = filtered.map(w => {
-                const link = w.deepLink.includes('?') ? w.deepLink + appUrl : w.deepLink + window.location.host;
-                return `
-                    <a href="${link}" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:#232836;border-radius:16px;text-decoration:none;border:1px solid transparent;transition:all 0.2s;" onmouseover="this.style.borderColor='#3b82f6'" onmouseout="this.style.borderColor='transparent'">
-                        <img src="${w.icon}" width="48" height="48" style="border-radius:12px;margin-bottom:8px;" onerror="this.src='https://via.placeholder.com/48/374151/6b7280?text=${w.name.charAt(0)}'">
-                        <span style="color:#fff;font-size:11px;text-align:center;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.name}</span>
-                    </a>
-                `;
-            }).join('');
-        }
+        let walletConnectProvider = null;
         
-        function closeWalletModal() {
-            const modal = document.getElementById('walletModal');
-            if (modal) modal.remove();
-        }
-        
-        async function connectMetaMask() {
-            closeWalletModal();
-            try {
-                if (typeof window.ethereum !== 'undefined') {
-                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-                    if (accounts && accounts.length > 0) {
-                        provider = new ethers.providers.Web3Provider(window.ethereum);
-                        signer = provider.getSigner();
+        async function checkConnection() {
+            // Check localStorage for saved wallet connection
+            const savedWallet = localStorage.getItem('versebet_wallet');
+            const savedType = localStorage.getItem('versebet_wallet_type');
+            
+            console.log("checkConnection: savedWallet=", savedWallet, "savedType=", savedType);
+            
+            if (savedWallet && savedType) {
+                try {
+                    if (savedType === 'metamask' && window.ethereum) {
+                        // First try passive check with eth_accounts
+                        let accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                        console.log("eth_accounts returned:", accounts);
                         
-                        // Check network
-                        const network = await provider.getNetwork();
-                        if (network.chainId !== 137) {
+                        // If no accounts, try requesting (may trigger popup if not already authorized)
+                        if (accounts.length === 0) {
+                            console.log("No accounts from eth_accounts, trying eth_requestAccounts silently...");
                             try {
-                                await window.ethereum.request({
-                                    method: 'wallet_switchEthereumChain',
-                                    params: [{ chainId: '0x89' }]
-                                });
-                            } catch (switchError) {
-                                if (switchError.code === 4902) {
-                                    await window.ethereum.request({
-                                        method: 'wallet_addEthereumChain',
-                                        params: [{
-                                            chainId: '0x89',
-                                            chainName: 'Polygon',
-                                            nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
-                                            rpcUrls: ['https://polygon-rpc.com'],
-                                            blockExplorerUrls: ['https://polygonscan.com']
-                                        }]
-                                    });
-                                }
+                                accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                                console.log("eth_requestAccounts returned:", accounts);
+                            } catch (reqErr) {
+                                console.log("eth_requestAccounts failed (user may have rejected):", reqErr);
+                                localStorage.removeItem('versebet_wallet');
+                                localStorage.removeItem('versebet_wallet_type');
+                                return;
                             }
-                            provider = new ethers.providers.Web3Provider(window.ethereum);
-                            signer = provider.getSigner();
                         }
                         
-                        window.ethereum.on('accountsChanged', function(accounts) {
-                            if (accounts.length > 0) {
-                                handleWalletConnected(accounts[0]);
-                            } else {
-                                disconnect();
+                        if (accounts.length > 0) {
+                            userWalletAddress = accounts[0].toLowerCase();
+                            saveWalletConnection(userWalletAddress, 'metamask');
+                            provider = new ethers.providers.Web3Provider(window.ethereum);
+                            signer = provider.getSigner();
+                            await handleWalletConnected(userWalletAddress);
+                            console.log("Auto-reconnected MetaMask:", userWalletAddress);
+                        } else {
+                            // No accounts, clear storage
+                            localStorage.removeItem('versebet_wallet');
+                            localStorage.removeItem('versebet_wallet_type');
+                        }
+                    } else if (savedType === 'walletconnect' && window.walletModule) {
+                        // Try WalletConnect auto-reconnect
+                        const wcProvider = window.walletModule.getWalletConnectProvider();
+                        if (wcProvider && wcProvider.accounts && wcProvider.accounts.length > 0) {
+                            userWalletAddress = wcProvider.accounts[0].toLowerCase();
+                            if (userWalletAddress === savedWallet.toLowerCase()) {
+                                walletConnectProvider = wcProvider;
+                                provider = new ethers.providers.Web3Provider(wcProvider);
+                                signer = provider.getSigner();
+                                await handleWalletConnected(userWalletAddress);
+                                console.log("Auto-reconnected WalletConnect:", userWalletAddress);
                             }
-                        });
-                        
-                        await handleWalletConnected(accounts[0]);
-                        showToast("Wallet connected successfully!", "success");
+                        }
                     }
-                } else {
-                    showToast("MetaMask not found. Opening download page...", "info");
-                    window.open('https://metamask.io/download/', '_blank');
-                }
-            } catch (e) {
-                console.error("Connection failed", e);
-                if (e.code === 4001) {
-                    showToast("Connection rejected by user", "warning");
-                } else {
-                    showToast("Connection failed", "error");
+                } catch (e) {
+                    console.error("Auto-reconnect failed:", e);
+                    localStorage.removeItem('versebet_wallet');
+                    localStorage.removeItem('versebet_wallet_type');
                 }
             }
         }
         
-        async function connect() {
-            showConnectModal();
+        function saveWalletConnection(address, type) {
+            localStorage.setItem('versebet_wallet', address.toLowerCase());
+            localStorage.setItem('versebet_wallet_type', type);
         }
         
-        window.refreshBalance = fetchSiteBalance;
-        window.handleConnect = connect;
+        function clearWalletConnection() {
+            localStorage.removeItem('versebet_wallet');
+            localStorage.removeItem('versebet_wallet_type');
+        }
+
+        function showWalletModal() {
+            // Create bottom sheet wallet selection modal
+            let modal = document.getElementById('walletSelectModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'walletSelectModal';
+                modal.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background: rgba(0,0,0,0.7);
+                    backdrop-filter: blur(8px);
+                    z-index: 10000;
+                    display: none;
+                    align-items: flex-end;
+                    justify-content: center;
+                    animation: fadeIn 0.2s ease;
+                `;
+                modal.onclick = (e) => { if (e.target === modal) hideWalletModal(); };
+                modal.innerHTML = `
+                    <div class="wallet-bottom-sheet" style="
+                        width: 100%;
+                        max-width: 480px;
+                        background: linear-gradient(180deg, #1a1f2e 0%, #0d1117 100%);
+                        border-radius: 24px 24px 0 0;
+                        padding: 20px;
+                        padding-bottom: 40px;
+                        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                        border-top: 1px solid rgba(255,255,255,0.1);
+                        box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+                    ">
+                        <div style="width: 40px; height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; margin: 0 auto 20px;"></div>
+                        <h3 style="text-align: center; margin-bottom: 24px; font-size: 18px; color: #fff; font-family: 'Orbitron', sans-serif;">Connect Wallet</h3>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <button onclick="connectMetaMask()" style="
+                                display: flex;
+                                align-items: center;
+                                gap: 16px;
+                                padding: 18px 20px;
+                                background: linear-gradient(135deg, rgba(245,133,51,0.15), rgba(245,133,51,0.05));
+                                border: 1px solid rgba(245,133,51,0.3);
+                                border-radius: 16px;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                                width: 100%;
+                            " onmouseover="this.style.transform='scale(1.02)'; this.style.borderColor='rgba(245,133,51,0.6)';" onmouseout="this.style.transform='scale(1)'; this.style.borderColor='rgba(245,133,51,0.3)';">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" style="width: 48px; height: 48px;" alt="MetaMask">
+                                <div style="text-align: left; flex: 1;">
+                                    <div style="font-weight: 700; color: #fff; font-size: 16px;">MetaMask</div>
+                                    <div style="font-size: 13px; color: #888; margin-top: 2px;">Browser Extension</div>
+                                </div>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                            </button>
+                            <button onclick="connectWalletConnect()" style="
+                                display: flex;
+                                align-items: center;
+                                gap: 16px;
+                                padding: 18px 20px;
+                                background: linear-gradient(135deg, rgba(59,153,252,0.15), rgba(59,153,252,0.05));
+                                border: 1px solid rgba(59,153,252,0.3);
+                                border-radius: 16px;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                                width: 100%;
+                            " onmouseover="this.style.transform='scale(1.02)'; this.style.borderColor='rgba(59,153,252,0.6)';" onmouseout="this.style.transform='scale(1)'; this.style.borderColor='rgba(59,153,252,0.3)';">
+                                <img src="https://avatars.githubusercontent.com/u/37784886?s=200&v=4" style="width: 48px; height: 48px; border-radius: 12px;" alt="WalletConnect">
+                                <div style="text-align: left; flex: 1;">
+                                    <div style="font-weight: 700; color: #fff; font-size: 16px;">WalletConnect</div>
+                                    <div style="font-size: 13px; color: #888; margin-top: 2px;">Scan QR with Mobile Wallet</div>
+                                </div>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                            </button>
+                        </div>
+                        <button onclick="hideWalletModal()" style="
+                            width: 100%;
+                            margin-top: 20px;
+                            padding: 14px;
+                            background: rgba(255,255,255,0.05);
+                            border: 1px solid rgba(255,255,255,0.1);
+                            border-radius: 12px;
+                            color: #888;
+                            font-size: 14px;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                        " onmouseover="this.style.background='rgba(255,255,255,0.1)';" onmouseout="this.style.background='rgba(255,255,255,0.05)';">Cancel</button>
+                    </div>
+                `;
+                
+                // Add animation keyframes
+                const style = document.createElement('style');
+                style.textContent = `
+                    @keyframes slideUp {
+                        from { transform: translateY(100%); opacity: 0; }
+                        to { transform: translateY(0); opacity: 1; }
+                    }
+                    @keyframes fadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                    }
+                `;
+                document.head.appendChild(style);
+                document.body.appendChild(modal);
+            }
+            modal.style.display = 'flex';
+        }
+        
+        function hideWalletModal() {
+            const modal = document.getElementById('walletSelectModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        async function connect() {
+            console.log("Connect button clicked!");
+            const btn = document.getElementById('connectBtn');
+            
+            // If already connected, show disconnect dropdown
+            if (userWalletAddress) {
+                showDisconnectDropdown();
+                return;
+            }
+            
+            // Show wallet selection modal
+            showWalletModal();
+        }
+        
+        async function connectMetaMask() {
+            hideWalletModal();
+            const btn = document.getElementById('connectBtn');
+            const originalText = btn.innerText;
+            
+            if (typeof window.ethereum === 'undefined') {
+                showToast("MetaMask not installed! Please install it.", "warning");
+                window.open('https://metamask.io/download/', '_blank');
+                return;
+            }
+            
+            btn.innerText = "Connecting...";
+            btn.disabled = true;
+            
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                
+                if (accounts.length > 0) {
+                    userWalletAddress = accounts[0];
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    signer = provider.getSigner();
+                    
+                    btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
+                    btn.classList.add('connected');
+                    btn.disabled = false;
+                    
+                    // Switch to Polygon
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x89' }]
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0x89',
+                                    chainName: 'Polygon Mainnet',
+                                    nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
+                                    rpcUrls: ['https://polygon-rpc.com'],
+                                    blockExplorerUrls: ['https://polygonscan.com']
+                                }]
+                            });
+                        }
+                    }
+                    
+                    document.getElementById('balanceDisplay').style.display = 'block';
+                    document.getElementById('depositBtn').style.display = 'block';
+                    document.getElementById('withdrawBtn').style.display = 'block';
+                    
+                    await fetchSiteBalance();
+                    
+                    window.ethereum.on('accountsChanged', async (accounts) => {
+                        if (accounts.length > 0) {
+                            await handleWalletConnected(accounts[0]);
+                        } else {
+                            handleWalletDisconnected();
+                        }
+                    });
+                    
+                    window.ethereum.on('chainChanged', () => {
+                        window.location.reload();
+                    });
+                    
+                    saveWalletConnection(userWalletAddress, 'metamask');
+                    showToast("MetaMask connected!", "success");
+                }
+            } catch (e) {
+                console.error("MetaMask connection failed:", e);
+                btn.innerText = originalText;
+                btn.disabled = false;
+                
+                if (e.code === 4001) {
+                    showToast("Connection rejected", "warning");
+                } else {
+                    showToast("Connection failed: " + (e.message || "Unknown error"), "error");
+                }
+            }
+        }
+        
+        async function connectWalletConnect() {
+            hideWalletModal();
+            const btn = document.getElementById('connectBtn');
+            const originalText = btn.innerText;
+            
+            btn.innerText = "Connecting...";
+            btn.disabled = true;
+            
+            try {
+                console.log("WalletConnect: Starting connection...");
+                
+                // Check if walletModule is loaded
+                if (!window.walletModule) {
+                    console.log("WalletConnect: Module not loaded, waiting...");
+                    // Wait a bit for module to load
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    if (!window.walletModule) {
+                        throw new Error("Wallet module not loaded. Please refresh the page.");
+                    }
+                }
+                
+                console.log("WalletConnect: Calling connectWalletConnect...");
+                const result = await window.walletModule.connectWalletConnect();
+                console.log("WalletConnect: Result:", result);
+                
+                if (result && result.address) {
+                    userWalletAddress = result.address;
+                    provider = result.provider;
+                    signer = result.signer;
+                    walletConnectProvider = window.walletModule.getWalletConnectProvider();
+                    
+                    btn.innerText = userWalletAddress.substring(0, 6) + "..." + userWalletAddress.substring(38);
+                    btn.classList.add('connected');
+                    btn.disabled = false;
+                    
+                    document.getElementById('balanceDisplay').style.display = 'block';
+                    document.getElementById('depositBtn').style.display = 'block';
+                    document.getElementById('withdrawBtn').style.display = 'block';
+                    
+                    await fetchSiteBalance();
+                    
+                    saveWalletConnection(userWalletAddress, 'walletconnect');
+                    showToast("WalletConnect connected!", "success");
+                } else {
+                    throw new Error("No address returned from WalletConnect");
+                }
+            } catch (e) {
+                console.error("WalletConnect failed:", e);
+                btn.innerText = originalText;
+                btn.disabled = false;
+                
+                if (e.message && e.message.includes('User rejected')) {
+                    showToast("Connection rejected", "warning");
+                } else if (e.message && e.message.includes('modal')) {
+                    showToast("Please scan the QR code with your wallet app", "info");
+                } else {
+                    showToast("WalletConnect failed: " + (e.message || "Unknown error"), "error");
+                }
+            }
+        }
 
         async function fetchSiteBalance() {
-            if (!userWalletAddress) return;
+            if (!userWalletAddress) {
+                console.log("fetchSiteBalance: No wallet address, skipping.");
+                return;
+            }
             try {
-                const res = await fetch(`/api/balance/${userWalletAddress}`);
+                const addr = userWalletAddress.toLowerCase().trim();
+                console.log("fetchSiteBalance: Domain =", window.location.hostname, "Fetching for", addr);
+                
+                // Use absolute path with a fallback mechanism
+                const fetchUrl = `/api/balance/${addr}?t=${Date.now()}`;
+                console.log("fetchSiteBalance: Attempting fetch from", fetchUrl);
+                
+                let res = await fetch(fetchUrl, {
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
+                
+                // Fallback for custom domains if relative path fails or returns 404
+                if (!res.ok || res.status === 404) {
+                   const fallbackUrl = window.location.origin + `/api/balance/${addr}?t=${Date.now()}`;
+                   console.log("fetchSiteBalance: Relative fetch failed/404, trying fallback:", fallbackUrl);
+                   res = await fetch(fallbackUrl, {
+                        headers: {
+                            'Cache-Control': 'no-cache',
+                            'Pragma': 'no-cache'
+                        }
+                   });
+                }
+                
                 const data = await res.json();
-                siteBalanceWei = data.balance || "0";
-                updateBalanceDisplay();
+                console.log("fetchSiteBalance API Response:", data);
+                
+                if (data && (data.balance !== undefined || data.verse_balance !== undefined)) {
+                    siteBalanceWei = data.balance || data.verse_balance;
+                    console.log("fetchSiteBalance success! Raw balance data:", siteBalanceWei);
+                    updateBalanceDisplay();
+                    window.dispatchEvent(new CustomEvent('balance_updated', { detail: { balance: siteBalanceWei } }));
+                } else {
+                    console.error("fetchSiteBalance: Invalid response format. Got:", data);
+                }
             } catch (e) {
                 console.error("Failed to fetch balance:", e);
             }
@@ -3082,9 +4028,15 @@
 
         function updateBalanceDisplay() {
             const balanceEl = document.getElementById('siteBalance');
+            console.log("updateBalanceDisplay: siteBalanceWei =", siteBalanceWei, "Type:", typeof siteBalanceWei);
             if (balanceEl) {
-                const balanceVerse = parseFloat(ethers.utils.formatEther(siteBalanceWei));
+                // Ensure we're working with a string for ethers.utils.formatEther
+                const balanceStr = String(siteBalanceWei);
+                const balanceVerse = parseFloat(ethers.utils.formatEther(balanceStr));
+                console.log("updateBalanceDisplay: Formatted balance =", balanceVerse);
                 balanceEl.innerText = balanceVerse.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else {
+                console.warn("updateBalanceDisplay: #siteBalance element not found");
             }
         }
 
@@ -3144,12 +4096,12 @@
                 const depositTx = await vaultContract.deposit(amountWei);
                 await depositTx.wait();
                 
-                // Credit balance on server
+                // Credit balance on server (lowercase address for consistency)
                 const res = await fetch('/api/deposit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei.toString(),
                         txHash: depositTx.hash
                     })
@@ -3161,6 +4113,7 @@
                     updateBalanceDisplay();
                     hideDepositModal();
                     showToast("Deposit successful! Your site balance has been updated.", "success");
+                    addTransactionToHistory('deposit', amount, depositTx.hash, 'success');
                 } else {
                     showToast("Deposit failed: " + (data.error || "Unknown error"), "error");
                 }
@@ -3187,26 +4140,29 @@
                 return showToast("Insufficient site balance", "error");
             }
             
+            // Declare data outside try block so it's accessible in catch
+            let voucherData = null;
+            
             try {
                 showToast("Requesting withdrawal voucher...", "info");
                 
-                // Step 1: Get signed voucher from server
+                // Step 1: Get signed voucher from server (lowercase address)
                 const res = await fetch('/api/withdraw', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei.toString()
                     })
                 });
                 
-                const data = await res.json();
-                if (!data.success || !data.voucher) {
-                    return showToast("Withdrawal failed: " + (data.error || "Unknown error"), "error");
+                voucherData = await res.json();
+                if (!voucherData.success || !voucherData.voucher) {
+                    return showToast("Withdrawal failed: " + (voucherData.error || "Unknown error"), "error");
                 }
                 
                 // Update balance immediately
-                siteBalanceWei = data.balance;
+                siteBalanceWei = voucherData.balance;
                 updateBalanceDisplay();
                 
                 showToast("Please confirm withdrawal in your wallet...", "info");
@@ -3217,10 +4173,10 @@
                 ], signer);
                 
                 const tx = await vaultContract.withdrawWithVoucher(
-                    data.voucher.amount,
-                    data.voucher.nonce,
-                    data.voucher.expiry,
-                    data.voucher.signature
+                    voucherData.voucher.amount,
+                    voucherData.voucher.nonce,
+                    voucherData.voucher.expiry,
+                    voucherData.voucher.signature
                 );
                 
                 showToast("Transaction submitted! Waiting for confirmation...", "info");
@@ -3228,56 +4184,156 @@
                 const receipt = await tx.wait();
                 hideWithdrawModal();
                 showToast("Withdrawal successful! Tokens sent to your wallet.", "win");
+                addTransactionToHistory('withdraw', amount, tx.hash, 'pending');
                 
             } catch (e) {
                 console.error("Withdraw error:", e);
                 
-                // Refund the balance since on-chain tx failed
-                if (data && data.voucher) {
+                // Refund the balance since on-chain tx failed or user rejected
+                if (voucherData && voucherData.voucher) {
                     try {
-                        showToast("Transaction failed. Refunding balance...", "warning");
+                        showToast("Refunding your balance...", "warning");
                         const refundRes = await fetch('/api/withdraw/refund', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
-                                walletAddress: userWalletAddress,
-                                amount: data.voucher.amount,
-                                nonce: data.voucher.nonce
+                                walletAddress: userWalletAddress.toLowerCase(),
+                                amount: voucherData.voucher.amount,
+                                nonce: voucherData.voucher.nonce
                             })
                         });
                         const refundData = await refundRes.json();
                         if (refundData.success) {
                             siteBalanceWei = refundData.balance;
                             updateBalanceDisplay();
-                            showToast("Balance refunded! Vault may not have enough tokens.", "info");
+                            showToast("Balance refunded successfully!", "success");
+                        } else {
+                            showToast("Refund failed: " + (refundData.error || "Unknown error"), "error");
                         }
                     } catch (refundErr) {
                         console.error("Refund error:", refundErr);
+                        showToast("Failed to refund balance. Please contact support.", "error");
                     }
                 } else {
+                    // Error before voucher was generated
                     showToast("Withdrawal failed: " + (e.message || e), "error");
                 }
             }
         }
 
         async function disconnect() {
-            userWalletAddress = null;
-            provider = null;
-            signer = null;
-            siteBalanceWei = "0";
+            // Clear localStorage
+            clearWalletConnection();
             
-            const btn = document.getElementById('connectBtn');
-            if (btn) {
-                btn.innerText = 'Connect';
-                btn.classList.remove('connected');
+            // Disconnect WalletConnect if connected
+            if (walletConnectProvider) {
+                try {
+                    await walletConnectProvider.disconnect();
+                } catch (e) {
+                    console.log("WalletConnect disconnect error:", e);
+                }
+                walletConnectProvider = null;
             }
             
-            // Hide balance UI
-            document.getElementById('balanceDisplay').style.display = 'none';
-            document.getElementById('depositBtn').style.display = 'none';
-            document.getElementById('withdrawBtn').style.display = 'none';
-            
+            // Clear local state
+            handleWalletDisconnected();
+            hideDisconnectDropdown();
             showToast("Wallet disconnected", "info");
+        }
+        
+        function showDisconnectDropdown() {
+            let dropdown = document.getElementById('disconnectDropdown');
+            if (!dropdown) {
+                dropdown = document.createElement('div');
+                dropdown.id = 'disconnectDropdown';
+                dropdown.style.cssText = `
+                    position: fixed;
+                    top: 65px;
+                    right: 20px;
+                    background: linear-gradient(180deg, #1a1f2e 0%, #0d1117 100%);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 12px;
+                    padding: 8px;
+                    z-index: 10001;
+                    min-width: 180px;
+                    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+                    animation: fadeIn 0.2s ease;
+                `;
+                dropdown.innerHTML = `
+                    <div style="padding: 10px 12px; color: #94a3b8; font-size: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        Connected Wallet
+                    </div>
+                    <div id="dropdownAddress" style="padding: 10px 12px; color: #00f2ff; font-size: 0.85rem; word-break: break-all;">
+                        ${userWalletAddress || ''}
+                    </div>
+                    <button onclick="copyAddress()" style="
+                        width: 100%;
+                        padding: 10px 12px;
+                        background: transparent;
+                        border: none;
+                        color: #fff;
+                        font-size: 0.85rem;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        border-radius: 8px;
+                        transition: background 0.2s;
+                    " onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        Copy Address
+                    </button>
+                    <button onclick="disconnect()" style="
+                        width: 100%;
+                        padding: 10px 12px;
+                        background: transparent;
+                        border: none;
+                        color: #ff4466;
+                        font-size: 0.85rem;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        border-radius: 8px;
+                        transition: background 0.2s;
+                    " onmouseover="this.style.background='rgba(255,68,102,0.1)'" onmouseout="this.style.background='transparent'">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        Disconnect
+                    </button>
+                `;
+                document.body.appendChild(dropdown);
+                
+                // Close on outside click
+                setTimeout(() => {
+                    document.addEventListener('click', closeDropdownOnOutsideClick);
+                }, 100);
+            } else {
+                dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+                document.getElementById('dropdownAddress').innerText = userWalletAddress || '';
+            }
+        }
+        
+        function hideDisconnectDropdown() {
+            const dropdown = document.getElementById('disconnectDropdown');
+            if (dropdown) {
+                dropdown.style.display = 'none';
+            }
+            document.removeEventListener('click', closeDropdownOnOutsideClick);
+        }
+        
+        function closeDropdownOnOutsideClick(e) {
+            const dropdown = document.getElementById('disconnectDropdown');
+            const btn = document.getElementById('connectBtn');
+            if (dropdown && !dropdown.contains(e.target) && !btn.contains(e.target)) {
+                hideDisconnectDropdown();
+            }
+        }
+        
+        function copyAddress() {
+            if (userWalletAddress) {
+                navigator.clipboard.writeText(userWalletAddress);
+                showToast("Address copied!", "success");
+            }
         }
 
         // currentPage is declared at top
@@ -3371,6 +4427,17 @@
         async function play(gameType, param) {
             if(!userWalletAddress) return showToast("Please connect wallet first!", "warning");
             
+            // DEBOUNCE: Prevent multiple simultaneous bet requests
+            if (isSubmitting) {
+                console.log("play(): Already submitting, ignoring duplicate request");
+                return;
+            }
+            isSubmitting = true;
+            
+            // CRITICAL: Force fresh balance fetch before every play to ensure sync with backend
+            console.log("play(): Syncing balance before bet...");
+            await fetchSiteBalance();
+            
             let amountInput;
             if(gameType === 'crash') {
                 const el = document.getElementById('crashBetAmount');
@@ -3393,11 +4460,16 @@
                 return showToast("Bet amount must be between 1 and 1,000,000 VERSE", "warning");
             }
 
+            // Use direct BigInt calculation for comparison to avoid precision issues
             const amountWei = ethers.utils.parseUnits(amount.toString(), 18);
+            const currentBalWei = BigInt(siteBalanceWei);
+            const betAmtWei = BigInt(amountWei.toString());
             
-            // Check site balance
-            if (BigInt(amountWei.toString()) > BigInt(siteBalanceWei)) {
-                return showToast("Insufficient site balance! Please deposit more VERSE.", "error");
+            console.log(`play check: game=${gameType}, bet=${betAmtWei.toString()}, balance=${currentBalWei.toString()}`);
+            
+            if (betAmtWei > currentBalWei) {
+                const balVerse = parseFloat(ethers.utils.formatEther(siteBalanceWei));
+                return showToast(`Insufficient site balance! You have ${balVerse.toFixed(2)} VERSE. Please deposit more or refresh.`, "error");
             }
 
             try {
@@ -3417,11 +4489,12 @@
                 }
                 
                 // INSTANT bet via API (no wallet popup!)
+                // Always use lowercase address to match database format
                 const res = await fetch('/api/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei.toString(),
                         game: gameType,
                         params
@@ -3480,6 +4553,9 @@
                 console.error("Bet Error:", e);
                 showToast("Bet failed: " + (e.message || "Unknown error"), "error");
                 throw e; 
+            } finally {
+                // DEBOUNCE: Reset submitting flag
+                isSubmitting = false;
             }
         }
 
@@ -3606,6 +4682,11 @@
                     if (userWalletAddress) {
                         updateBettorStatus(userWalletAddress, 'won');
                     }
+                    // Add to betting history
+                    if (currentBet) {
+                        const betAmount = parseFloat(ethers.utils.formatEther(currentBet.stake));
+                        addBetToHistory('crash', betAmount, true, payout, `${data.multiplier}x`);
+                    }
                 } else {
                     showToast("Cash out failed: " + (data.error || "Unknown error"), "error");
                 }
@@ -3729,6 +4810,12 @@
             potWinners.unshift(data);
             if (potWinners.length > 5) potWinners.pop();
             updatePotWinnersList();
+            
+            // Add to betting history if current user won
+            if (userWalletAddress && data.address && data.address.toLowerCase() === userWalletAddress.toLowerCase()) {
+                const winAmount = parseFloat(formatVerse(data.amount));
+                addBetToHistory('pot', 0, true, winAmount, `${data.chance}% chance`);
+            }
         }
         
         function updatePotWinnersList() {
@@ -3816,7 +4903,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         amount: amountWei
                     })
                 });
@@ -4033,7 +5120,7 @@
             if (downBtn) downBtn.disabled = !canBet;
         }
         
-        // Place price bet
+        // Place price bet - uses round-based system, result comes via Socket.IO
         async function placePriceBet(direction) {
             if (!userWalletAddress) {
                 return showToast("Connect wallet to play", "warning");
@@ -4056,12 +5143,18 @@
             
             const stakeWei = BigInt(Math.floor(stake * 1e18)).toString();
             
+            // Check balance before placing bet
+            if (BigInt(stakeWei) > BigInt(siteBalanceWei)) {
+                return showToast("Insufficient balance! Please deposit more VERSE.", "error");
+            }
+            
             try {
+                // Use the proper round-based /api/price-bet/bet endpoint
                 const response = await fetch('/api/price-bet/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         direction: direction,
                         stake: stakeWei
                     })
@@ -4069,15 +5162,23 @@
                 
                 const data = await response.json();
                 
-                if (!response.ok) {
+                if (!response.ok || !data.success) {
                     return showToast(data.error || "Failed to place bet", "error");
                 }
                 
-                userPriceBet = { direction, stake: stakeWei };
-                showToast(`Bet placed: ${direction.toUpperCase()} for ${stake} VERSE!`, "success");
-                updateBalance();
+                // Update balance from response
+                if (data.balance) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                }
                 
-                // Disable buttons
+                // Store bet - result will come via Socket.IO price_bet_result event
+                userPriceBet = { direction, stake: stakeWei, roundId: priceBetState.roundId };
+                
+                const potentialWin = data.bet?.potentialWin ? parseFloat(ethers.utils.formatEther(data.bet.potentialWin)).toFixed(2) : (stake * 1.95).toFixed(2);
+                showToast(`Bet placed! ${direction.toUpperCase()} for ${stake} VERSE. Potential win: ${potentialWin} VERSE`, "success");
+                
+                // Disable buttons until round ends
                 const upBtn = document.getElementById('priceUpBtn');
                 const downBtn = document.getElementById('priceDownBtn');
                 if (upBtn) upBtn.disabled = true;
@@ -4093,10 +5194,14 @@
         function handlePriceBetResult(result) {
             if (userPriceBet) {
                 const won = userPriceBet.direction === result.winDirection;
+                const stake = parseFloat(ethers.utils.formatEther(userPriceBet.stake));
                 if (won) {
                     showToast(`You won! BTC went ${result.winDirection.toUpperCase()}`, "success");
+                    const payout = stake * 1.95;
+                    addBetToHistory('price', stake, true, payout, `${userPriceBet.direction.toUpperCase()} won`);
                 } else {
                     showToast(`You lost. BTC went ${result.winDirection.toUpperCase()}`, "error");
+                    addBetToHistory('price', stake, false, 0, `${userPriceBet.direction.toUpperCase()} lost`);
                 }
                 userPriceBet = null;
                 updateBalance();
@@ -4149,6 +5254,7 @@
         // ========== DICE ROLL GAME ==========
         let diceTarget = 50;
         let diceIsRolling = false;
+        let diceIsSubmitting = false; // Separate debounce for dice
         
         // Calculate multiplier: (99 / target) * 0.99 (1% house edge)
         function calculateDiceMultiplier(target) {
@@ -4205,7 +5311,7 @@
                 const res = await fetch('/api/dice/seed', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ walletAddress: userWalletAddress, clientSeed })
+                    body: JSON.stringify({ walletAddress: userWalletAddress.toLowerCase(), clientSeed })
                 });
                 
                 if (res.ok) {
@@ -4226,7 +5332,7 @@
                 const res = await fetch('/api/dice/rotate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ walletAddress: userWalletAddress })
+                    body: JSON.stringify({ walletAddress: userWalletAddress.toLowerCase() })
                 });
                 
                 const data = await res.json();
@@ -4246,9 +5352,15 @@
         
         // Place dice bet
         async function placeDiceBet() {
-            if (diceIsRolling) return;
+            // DEBOUNCE: Prevent multiple API requests from rapid clicks
+            if (diceIsRolling || diceIsSubmitting) {
+                console.log("placeDiceBet(): Already submitting, ignoring duplicate request");
+                return;
+            }
+            diceIsSubmitting = true;
             
             if (!userWalletAddress) {
+                diceIsSubmitting = false;
                 return showToast("Connect wallet to play", "warning");
             }
             
@@ -4285,12 +5397,24 @@
             // Play rolling sound
             if (typeof playSound === 'function') playSound('countdown');
             
+            // Check balance before placing bet
+            if (BigInt(stakeWei) > BigInt(siteBalanceWei)) {
+                diceIsRolling = false;
+                if (rollBtn) {
+                    rollBtn.innerText = "Roll Dice";
+                    rollBtn.disabled = false;
+                }
+                if (diceWrapper) diceWrapper.classList.remove('rolling');
+                return showToast("Insufficient balance! Please deposit more VERSE.", "error");
+            }
+            
             try {
+                // Use the proper provably fair /api/dice/bet endpoint
                 const res = await fetch('/api/dice/bet', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        walletAddress: userWalletAddress,
+                        walletAddress: userWalletAddress.toLowerCase(),
                         stake: stakeWei,
                         target: diceTarget
                     })
@@ -4298,7 +5422,7 @@
                 
                 const data = await res.json();
                 
-                if (!res.ok) {
+                if (!res.ok || !data.success) {
                     diceIsRolling = false;
                     if (rollBtn) {
                         rollBtn.innerText = "Roll Dice";
@@ -4310,12 +5434,21 @@
                     return showToast(data.error || "Failed to place bet", "error");
                 }
                 
+                // Update balance from response
+                if (data.balance) {
+                    siteBalanceWei = data.balance;
+                    updateBalanceDisplay();
+                }
+                
+                // /api/dice/bet returns diceResult with full provably fair data
+                const rollResult = data.diceResult;
+                
                 // Animate result reveal
-                await animateDiceResult(data.diceResult, data.won, data.target);
+                await animateDiceResult(rollResult, data.won, diceTarget);
                 
                 // Update displays
                 if (diceWrapper) diceWrapper.classList.remove('rolling');
-                if (resultNum) resultNum.innerText = data.diceResult;
+                if (resultNum) resultNum.innerText = rollResult;
                 if (diceFace) diceFace.className = 'dice-face front ' + (data.won ? 'win' : 'lose');
                 
                 if (data.won) {
@@ -4329,7 +5462,7 @@
                 } else {
                     if (resultMsg) {
                         resultMsg.className = 'dice-result-message lose';
-                        resultMsg.innerText = 'Roll ' + data.diceResult + ' >= ' + data.target + ' - LOSE';
+                        resultMsg.innerText = 'Roll ' + rollResult + ' >= ' + diceTarget + ' - LOSE';
                     }
                     if (typeof playSound === 'function') playSound('lose');
                 }
@@ -4337,9 +5470,20 @@
                 // Show marker on slider
                 if (marker) {
                     marker.style.display = 'block';
-                    marker.style.left = data.diceResult + '%';
+                    marker.style.left = rollResult + '%';
                     marker.className = 'dice-slider-marker ' + (data.won ? 'win' : 'lose');
                 }
+                
+                // Update fairness section with revealed seed data
+                const serverSeedEl = document.getElementById('diceRevealedSeed');
+                const clientSeedEl = document.getElementById('diceUsedClientSeed');
+                const nonceEl = document.getElementById('diceUsedNonce');
+                const hashEl = document.getElementById('diceServerSeedHash');
+                
+                if (serverSeedEl) serverSeedEl.innerText = data.serverSeed || 'N/A';
+                if (clientSeedEl) clientSeedEl.innerText = data.clientSeed || 'N/A';
+                if (nonceEl) nonceEl.innerText = data.nonce !== undefined ? data.nonce : 'N/A';
+                if (hashEl) hashEl.innerText = data.serverSeedHash || 'N/A';
                 
                 // Show verification section with revealed seed
                 const fairnessSection = document.getElementById('diceFairnessSection');
@@ -4360,11 +5504,24 @@
                 // Reload history
                 loadDiceHistory();
                 
+                // Add to betting history
+                const betStake = stake;
+                if (data.won) {
+                    const payoutVerse = Math.floor(Number(BigInt(data.payout)) / 1e18);
+                    addBetToHistory('dice', betStake, true, payoutVerse, `Roll ${data.diceResult} < ${diceTarget}`);
+                } else {
+                    addBetToHistory('dice', betStake, false, 0, `Roll ${data.diceResult} >= ${diceTarget}`);
+                }
+                
             } catch (err) {
                 console.error("Dice bet error:", err);
-                showToast("Failed to place bet", "error");
+                // Only show error toast if not already shown
+                if (!diceIsSubmitting) {
+                    showToast("Failed to place bet", "error");
+                }
             } finally {
                 diceIsRolling = false;
+                diceIsSubmitting = false; // Reset debounce flag
                 if (rollBtn) {
                     rollBtn.innerText = "Roll Dice";
                     rollBtn.disabled = false;
@@ -4407,7 +5564,7 @@
                     return;
                 }
                 
-                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress));
+                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress.toLowerCase()));
                 const history = await res.json();
                 
                 if (!history || history.length === 0) {
@@ -4434,7 +5591,11 @@
         // ========== END DICE ROLL GAME ==========
         
         // Add event listener for stake input
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Check for existing wallet connection
+            console.log("Page loaded, checking wallet connection...");
+            await checkConnection();
+            
             const stakeInput = document.getElementById('priceBetAmount');
             if (stakeInput) {
                 stakeInput.addEventListener('input', updatePricePotentialWin);
@@ -4536,7 +5697,8 @@
 
         // Initialize Global Loop
         window.addEventListener('load', async () => {
-            await initWallet();
+            console.log("Window loaded, triggering connection check");
+            await checkConnection();
             initBettingUI();
             initClientSeedUI();
             startGlobalCrashLoop();

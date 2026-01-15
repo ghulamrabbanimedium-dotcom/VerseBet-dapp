@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { initModal } from "./walletConfig";
 import CrashGame from "@/pages/CrashGame";
 import NotFound from "@/pages/not-found";
-import { Rocket, Dices, TrendingUp, Coins, Wallet } from "lucide-react";
+import { Rocket, Dices, TrendingUp, Coins } from "lucide-react";
 
 const games = [
   { path: "/", name: "Crash Pro", icon: Rocket },
