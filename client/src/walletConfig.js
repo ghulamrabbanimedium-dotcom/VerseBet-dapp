@@ -1,3 +1,7 @@
+// Polyfill check at module start
+if (typeof window.global === 'undefined') window.global = window;
+if (typeof window.Buffer === 'undefined' && window.buffer) window.Buffer = window.buffer.Buffer;
+
 import { ethers } from 'ethers';
 import Web3Modal from 'web3modal';
 import WalletConnectProvider from '@walletconnect/web3-provider';
@@ -23,14 +27,25 @@ async function initWeb3Modal() {
             137: "https://polygon-rpc.com"
           },
           network: "polygon",
-          projectId: projectId, // Support for v2 relay
+          infuraId: "empty", // Web3Modal v1 expects this but we use rpc
+          projectId: projectId,
+          qrcodeModalOptions: {
+            mobileLinks: [
+              "metamask",
+              "trust",
+              "rainbow",
+              "argent",
+              "imtoken",
+              "pillar"
+            ]
+          }
         }
       }
     };
 
     web3Modal = new Web3Modal({
       network: "polygon",
-      cacheProvider: true,
+      cacheProvider: false,
       providerOptions,
       theme: "dark"
     });
@@ -57,6 +72,10 @@ async function connectWallet() {
     setupProviderListeners(instance);
     updateWalletState(address);
     
+    // Sync with index.html globals
+    window.provider = ethersProvider;
+    window.signer = signer;
+    
     return address;
   } catch (error) {
     console.error('Connection error:', error);
@@ -65,6 +84,8 @@ async function connectWallet() {
 }
 
 function setupProviderListeners(instance) {
+  if (!instance.on) return;
+
   instance.on("accountsChanged", (accounts) => {
     if (accounts.length > 0) {
       updateWalletState(accounts[0]);
@@ -97,6 +118,9 @@ function updateWalletState(address) {
 async function disconnectWallet() {
   if (web3Modal) {
     await web3Modal.clearCachedProvider();
+  }
+  if (provider && provider.disconnect) {
+    await provider.disconnect();
   }
   window.userWalletAddress = null;
   const btn = document.getElementById('connectBtn');

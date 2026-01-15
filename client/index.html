@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/buffer/6.0.3/buffer.min.js"></script>
+    <script>
+        (function() {
+            window.global = window;
+            window.process = { env: {}, browser: true };
+            // Ensure Buffer is available before any other modules load
+            if (window.buffer) {
+                window.Buffer = window.buffer.Buffer;
+            }
+        })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <script type="module" src="/src/walletConfig.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
