@@ -2822,8 +2822,28 @@
         // Betting History System
         let bettingHistory = [];
         const MAX_BET_HISTORY = 20;
+        // Betting History System
+        let bettingHistory = [];
+        const MAX_BET_HISTORY = 20;
         
-        function addBetToHistory(gameType, amount, isWin, payout, details = '') {
+        async function loadBettingHistoryFromServer() {
+            if (!userWalletAddress) return;
+            try {
+                const res = await fetch(`/api/betting-history/${userWalletAddress.toLowerCase()}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    bettingHistory = data.map(bet => ({
+                        ...bet,
+                        timestamp: new Date(bet.timestamp)
+                    }));
+                    renderBettingHistory();
+                }
+            } catch (e) {
+                console.error("Failed to load betting history:", e);
+            }
+        }
+
+        function addBetToHistory(gameType, amount, isWin, payout, details = "") {
             const bet = {
                 id: Date.now(),
                 gameType,
@@ -2837,84 +2857,47 @@
             if (bettingHistory.length > MAX_BET_HISTORY) {
                 bettingHistory.pop();
             }
-            saveBettingHistory();
             renderBettingHistory();
         }
         
-        function saveBettingHistory() {
-            try {
-                localStorage.setItem('verseBetHistory', JSON.stringify(bettingHistory));
-            } catch (e) {
-                console.error('Failed to save betting history:', e);
-            }
-        }
-        
-        function loadBettingHistory() {
-            try {
-                const saved = localStorage.getItem('verseBetHistory');
-                if (saved) {
-                    bettingHistory = JSON.parse(saved);
-                    renderBettingHistory();
-                }
-            } catch (e) {
-                console.error('Failed to load betting history:', e);
-                bettingHistory = [];
-            }
-        }
+        function saveBettingHistory() {}
+        function loadBettingHistory() {}
         
         function renderBettingHistory() {
-            const listEl = document.getElementById('betHistoryList');
-            const countEl = document.getElementById('betHistoryCount');
-            
+            const listEl = document.getElementById("betHistoryList");
+            const countEl = document.getElementById("betHistoryCount");
             if (!listEl) return;
-            
             if (countEl) countEl.textContent = `(${bettingHistory.length})`;
-            
             if (bettingHistory.length === 0) {
-                listEl.innerHTML = '<div class="bet-history-empty">No bets yet. Play a game to see your history!</div>';
+                listEl.innerHTML = "<div class=\"bet-history-empty\">No bets yet. Play a game to see your history!</div>";
                 return;
             }
-            
-            const gameIcons = {
-                'crash': '🚀',
-                'dice': '🎲',
-                'price': '📈',
-                'pot': '💎'
-            };
-            
-            const gameNames = {
-                'crash': 'Crash',
-                'dice': 'Dice',
-                'price': 'Price Bet',
-                'pot': 'Lucky Pot'
-            };
-            
+            const gameIcons = { "crash": "🚀", "dice": "🎲", "price": "📈", "pot": "💎" };
+            const gameNames = { "crash": "Crash", "dice": "Dice", "price": "Price Bet", "pot": "Lucky Pot" };
             listEl.innerHTML = bettingHistory.map(bet => {
                 const timeAgo = getTimeAgo(bet.timestamp);
-                const icon = gameIcons[bet.gameType] || '🎮';
+                const icon = gameIcons[bet.gameType] || "🎮";
                 const gameName = gameNames[bet.gameType] || bet.gameType;
-                const resultClass = bet.isWin ? 'win' : 'lose';
-                const safePayout = typeof bet.payout === 'number' ? bet.payout : 0;
-                const safeAmount = typeof bet.amount === 'number' ? bet.amount : 0;
+                const resultClass = bet.isWin ? "win" : "lose";
+                const safePayout = typeof bet.payout === "number" ? bet.payout : 0;
+                const safeAmount = typeof bet.amount === "number" ? bet.amount : 0;
                 const payoutDisplay = bet.isWin ? `+${safePayout.toFixed(2)}` : `-${safeAmount.toFixed(2)}`;
-                
                 return `
-                    <div class="bet-history-item" data-testid="bet-history-item-${bet.id}">
-                        <div class="bet-game-info">
-                            <span class="bet-game-icon">${icon}</span>
-                            <div class="bet-game-details">
-                                <span class="bet-game-type">${gameName}</span>
-                                <span class="bet-amount">${safeAmount.toFixed(2)} VERSE ${bet.details ? '• ' + bet.details : ''}</span>
+                    <div class=\"bet-history-item\" data-testid=\"bet-history-item-${bet.id}\">
+                        <div class=\"bet-game-info\">
+                            <span class=\"bet-game-icon\">${icon}</span>
+                            <div class=\"bet-game-details\">
+                                <span class=\"bet-game-type\">${gameName}</span>
+                                <span class=\"bet-amount\">${safeAmount.toFixed(2)} VERSE ${bet.details ? "• " + bet.details : ""}</span>
                             </div>
                         </div>
-                        <div class="bet-result">
-                            <span class="bet-payout ${resultClass}">${payoutDisplay} VERSE</span>
-                            <span class="bet-time">${timeAgo}</span>
-                            <span class="bet-status-badge ${resultClass}">${bet.isWin ? 'WIN' : 'LOSS'}</span>
+                        <div class=\"bet-result\">
+                            <span class=\"bet-payout ${resultClass}\">${payoutDisplay} VERSE</span>
+                            <span class=\"bet-time\">${timeAgo}</span>
+                            <span class=\"bet-status-badge ${resultClass}\">${bet.isWin ? "WIN" : "LOSS"}</span>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    </div>`;
+            }).join("");
         }
         
         function getTimeAgo(timestamp) {
@@ -2924,24 +2907,34 @@
             const diffMins = Math.floor(diffMs / 60000);
             const diffHours = Math.floor(diffMs / 3600000);
             const diffDays = Math.floor(diffMs / 86400000);
-            
-            if (diffMins < 1) return 'Just now';
+            if (diffMins < 1) return "Just now";
             if (diffMins < 60) return `${diffMins}m ago`;
             if (diffHours < 24) return `${diffHours}h ago`;
             return `${diffDays}d ago`;
         }
         
         function toggleBettingHistory() {
-            const section = document.getElementById('bettingHistorySection');
-            if (section) {
-                section.classList.toggle('open');
-            }
+            const section = document.getElementById("bettingHistorySection");
+            if (section) section.classList.toggle("open");
         }
         
         // Transaction History System
         let transactionHistory = [];
         const MAX_TX_HISTORY = 50;
         
+        async function loadTransactionHistoryFromServer() {
+            if (!userWalletAddress) return;
+            try {
+                const res = await fetch(`/api/transactions/${userWalletAddress.toLowerCase()}`);
+                if (res.ok) {
+                    transactionHistory = await res.json();
+                    renderTransactionHistory();
+                }
+            } catch (e) {
+                console.error("Failed to load transaction history:", e);
+            }
+        }
+
         function addTransactionToHistory(type, amount, txHash, status) {
             const tx = {
                 id: Date.now(),
@@ -2955,87 +2948,53 @@
             if (transactionHistory.length > MAX_TX_HISTORY) {
                 transactionHistory.pop();
             }
-            saveTransactionHistory();
             renderTransactionHistory();
         }
         
-        function saveTransactionHistory() {
-            try {
-                localStorage.setItem('verseBetTransactions', JSON.stringify(transactionHistory));
-            } catch (e) {
-                console.error('Failed to save transaction history:', e);
-            }
-        }
-        
-        function loadTransactionHistory() {
-            try {
-                const saved = localStorage.getItem('verseBetTransactions');
-                if (saved) {
-                    transactionHistory = JSON.parse(saved);
-                    renderTransactionHistory();
-                }
-            } catch (e) {
-                console.error('Failed to load transaction history:', e);
-                transactionHistory = [];
-            }
-        }
+        function saveTransactionHistory() {}
+        function loadTransactionHistory() {}
         
         function renderTransactionHistory() {
-            const listEl = document.getElementById('txHistoryList');
-            const countEl = document.getElementById('txHistoryCount');
-            
+            const listEl = document.getElementById("txHistoryList");
+            const countEl = document.getElementById("txHistoryCount");
             if (!listEl) return;
-            
             if (countEl) countEl.textContent = `(${transactionHistory.length})`;
-            
             if (transactionHistory.length === 0) {
-                listEl.innerHTML = '<div class="tx-history-empty">No transactions yet. Deposit or withdraw to see your history!</div>';
+                listEl.innerHTML = "<div class=\"tx-history-empty\">No transactions yet. Deposit or withdraw to see your history!</div>";
                 return;
             }
-            
             listEl.innerHTML = transactionHistory.map(tx => {
                 const timeAgo = getTimeAgo(tx.timestamp);
-                const isDeposit = tx.type === 'deposit';
-                const typeClass = isDeposit ? 'deposit' : 'withdraw';
-                const typeLabel = isDeposit ? 'Deposit' : 'Withdraw';
-                const typeIcon = isDeposit ? '+' : '-';
-                const amountDisplay = parseFloat(tx.amount) >= 1e18 
-                    ? (parseFloat(tx.amount) / 1e18).toFixed(2) 
-                    : parseFloat(tx.amount).toFixed(2);
-                
+                const isDeposit = tx.type === "deposit";
+                const typeClass = isDeposit ? "deposit" : "withdraw";
+                const typeLabel = isDeposit ? "Deposit" : "Withdraw";
+                const typeIcon = isDeposit ? "+" : "-";
+                const amountDisplay = (parseFloat(tx.amount) / 1e18).toFixed(2);
                 const txHashDisplay = tx.txHash 
-                    ? `<a href="https://polygonscan.com/tx/${tx.txHash}" target="_blank" rel="noopener">${tx.txHash.slice(0, 6)}...${tx.txHash.slice(-4)}</a>`
-                    : '-';
-                
+                    ? `<a href=\"https://polygonscan.com/tx/${tx.txHash}\" target=\"_blank\" rel=\"noopener\">${tx.txHash.slice(0, 6)}...${tx.txHash.slice(-4)}</a>`
+                    : "-";
                 return `
-                    <div class="tx-history-item" data-testid="tx-history-item-${tx.id}">
-                        <div class="tx-info">
-                            <div class="tx-icon ${typeClass}">${typeIcon}</div>
-                            <div class="tx-details">
-                                <span class="tx-type ${typeClass}">${typeLabel}</span>
-                                <span class="tx-amount">${amountDisplay} VERSE</span>
+                    <div class=\"tx-history-item\" data-testid=\"tx-history-item-${tx.id}\">
+                        <div class=\"tx-info\">
+                            <div class=\"tx-icon ${typeClass}\">${typeIcon}</div>
+                            <div class=\"tx-details\">
+                                <span class=\"tx-type ${typeClass}\">${typeLabel}</span>
+                                <span class=\"tx-amount\">${amountDisplay} VERSE</span>
                             </div>
                         </div>
-                        <div class="tx-meta">
-                            <span class="tx-status ${tx.status}">${tx.status.toUpperCase()}</span>
-                            <span class="tx-time">${timeAgo}</span>
-                            <span class="tx-hash">${txHashDisplay}</span>
+                        <div class=\"tx-meta\">
+                            <span class=\"tx-status ${tx.status}\">${tx.status.toUpperCase()}</span>
+                            <span class=\"tx-time\">${timeAgo}</span>
+                            <span class=\"tx-hash\">${txHashDisplay}</span>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    </div>`;
+            }).join("");
         }
         
         function toggleTransactionHistory() {
-            const section = document.getElementById('transactionHistorySection');
-            if (section) {
-                section.classList.toggle('open');
-            }
+            const section = document.getElementById("transactionHistorySection");
+            if (section) section.classList.toggle("open");
         }
-        
-        // Load betting history on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            loadBettingHistory();
             loadTransactionHistory();
         });
         
@@ -3644,6 +3603,10 @@
             // Refresh game histories when wallet is connected
             if (typeof loadDiceHistory === 'function') loadDiceHistory();
             if (typeof loadPriceBetHistory === 'function') loadPriceBetHistory();
+            
+            // Load betting and transaction history from server
+            loadBettingHistoryFromServer();
+            loadTransactionHistoryFromServer();
         }
         
         function handleWalletDisconnected() {

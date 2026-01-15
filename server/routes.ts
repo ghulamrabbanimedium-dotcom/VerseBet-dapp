@@ -346,6 +346,76 @@ export async function registerRoutes(
     socket.emit("crash_state", gameState);
   });
 
+  // Get transaction history
+  app.get("/api/transactions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      if (!isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid address" });
+      }
+      const transactions = await storage.getTransactions(walletAddress);
+      res.json(transactions);
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  // Get betting history (combined from all games)
+  app.get("/api/betting-history/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      if (!isAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid address" });
+      }
+
+      const dice = await storage.getRecentDiceBets(walletAddress, 20);
+      const price = await storage.getPriceBetsForUser(walletAddress, 20);
+      const txs = await storage.getTransactions(walletAddress);
+
+      const history: any[] = [];
+
+      dice.forEach(b => {
+        history.push({
+          gameType: 'dice',
+          amount: parseFloat(b.stake) / 1e18,
+          isWin: b.result === 'win',
+          payout: b.payout ? parseFloat(b.payout) / 1e18 : 0,
+          details: `Roll ${b.diceResult} vs ${b.target}`,
+          timestamp: b.createdAt
+        });
+      });
+
+      price.forEach(b => {
+        history.push({
+          gameType: 'price',
+          amount: parseFloat(b.stake) / 1e18,
+          isWin: b.result === 'win',
+          payout: b.payout ? parseFloat(b.payout) / 1e18 : 0,
+          details: `${b.direction.toUpperCase()} bet`,
+          timestamp: b.placedAt
+        });
+      });
+
+      txs.filter(t => (t.game === 'crash' || t.game === 'pot') && (t.type === 'win' || t.type === 'bet')).forEach(t => {
+        const amount = Math.abs(parseFloat(t.amount) / 1e18);
+        history.push({
+          gameType: t.game,
+          amount: t.type === 'bet' ? amount : 0,
+          isWin: t.type === 'win',
+          payout: t.type === 'win' ? amount : 0,
+          details: t.type === 'win' ? 'WIN' : 'BET',
+          timestamp: t.createdAt
+        });
+      });
+
+      history.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      res.json(history.slice(0, 20));
+    } catch (err) {
+      console.error("Betting history error:", err);
+      res.status(500).json({ error: "Failed to fetch betting history" });
+    }
+  });
+
   app.get(api.greetings.list.path, async (_req, res) => {
     const result = await storage.getGreetings();
     res.json(result);
