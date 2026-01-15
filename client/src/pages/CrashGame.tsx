@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useAppKitAccount } from "@reown/appkit/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -27,39 +28,8 @@ interface CrashHistoryEntry {
   gameHash?: string;
 }
 
-// Simple hook to get wallet address from window.ethereum
-function useWalletAddress() {
-  const [address, setAddress] = useState<string | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
-  
-  useEffect(() => {
-    const checkConnection = async () => {
-      if (typeof window !== 'undefined' && (window as any).ethereum) {
-        const accounts = await (window as any).ethereum.request({ method: 'eth_accounts' });
-        if (accounts.length > 0) {
-          setAddress(accounts[0]);
-          setIsConnected(true);
-        }
-        
-        (window as any).ethereum.on('accountsChanged', (accounts: string[]) => {
-          if (accounts.length > 0) {
-            setAddress(accounts[0]);
-            setIsConnected(true);
-          } else {
-            setAddress(null);
-            setIsConnected(false);
-          }
-        });
-      }
-    };
-    checkConnection();
-  }, []);
-  
-  return { address, isConnected };
-}
-
 export default function CrashGame() {
-  const { address, isConnected } = useWalletAddress();
+  const { address, isConnected } = useAppKitAccount();
   const { toast } = useToast();
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [gameState, setGameState] = useState<CrashState>({
@@ -71,17 +41,10 @@ export default function CrashGame() {
   });
   const [betAmount, setBetAmount] = useState("100");
   const [autoCashout, setAutoCashout] = useState("2.00");
-  const [myBet, setMyBet] = useState<{ amount: string; targetMultiplier: number; idempotencyKey?: string } | null>(null);
+  const [myBet, setMyBet] = useState<{ amount: string; targetMultiplier: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [fullHistory, setFullHistory] = useState<CrashHistoryEntry[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-
-  // New flags to prevent duplicate submissions
-  const [isPlacing, setIsPlacing] = useState(false);
-  const [isCashingOut, setIsCashingOut] = useState(false);
-
-  // Ref to dedupe incoming cashout socket messages (avoid duplicate toasts/actions)
-  const lastCashoutRef = useRef<string | null>(null);
 
   useEffect(() => {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -127,43 +90,18 @@ export default function CrashGame() {
           setMyBet(null);
           fetchFullHistory();
         } else if (data.type === "crash_cashout") {
-          // Deduplicate identical cashout broadcasts to avoid duplicate toasts/actions
-          const keyParts = [
-            (data.address || "").toLowerCase(),
-            String(data.multiplier),
-            String(data.payout || ""),
-            String(data.roundId || ""),
-          ];
-          const key = keyParts.join("|");
-          if (key === lastCashoutRef.current) {
-            // duplicate event, ignore
-          } else {
-            lastCashoutRef.current = key;
-            // Clear myBet if this cashout belongs to this user
-            if (data.address?.toLowerCase() === address?.toLowerCase()) {
-              setMyBet(null);
-              toast({
-                title: "Cashed out!",
-                description: `Won ${parseFloat(data.payout).toFixed(2)} VERSE at ${data.multiplier}x`,
-              });
-            }
+          if (data.address?.toLowerCase() === address?.toLowerCase()) {
+            setMyBet(null);
+            toast({
+              title: "Cashed out!",
+              description: `Won ${parseFloat(data.payout).toFixed(2)} VERSE at ${data.multiplier}x`,
+            });
           }
         } else if (data.type === "bet_placed") {
-          // Defensive dedupe: avoid adding the same bet multiple times to UI
-          setGameState((prev) => {
-            const incoming = data.bet;
-            const exists = prev.bets.some(
-              (b) =>
-                b.address?.toLowerCase() === incoming.address?.toLowerCase() &&
-                String(b.amount) === String(incoming.amount) &&
-                Number(b.targetMultiplier) === Number(incoming.targetMultiplier)
-            );
-            if (exists) return prev;
-            return {
-              ...prev,
-              bets: [...prev.bets, incoming],
-            };
-          });
+          setGameState((prev) => ({
+            ...prev,
+            bets: [...prev.bets, data.bet],
+          }));
         }
       } catch (e) {
         console.error("WS parse error:", e);
@@ -175,13 +113,7 @@ export default function CrashGame() {
 
     setSocket(ws);
 
-    return () => {
-      try {
-        ws.close();
-      } catch (e) {
-        // ignore
-      }
-    };
+    return () => ws.close();
   }, [address, toast]);
 
   const fetchFullHistory = useCallback(async () => {
@@ -201,16 +133,6 @@ export default function CrashGame() {
     fetchFullHistory();
   }, [fetchFullHistory]);
 
-  const generateIdempotencyKey = () => {
-    // Use crypto.randomUUID() if available, otherwise fallback
-    try {
-      if ((window as any).crypto && typeof (window as any).crypto.randomUUID === "function") {
-        return (window as any).crypto.randomUUID();
-      }
-    } catch (_) {}
-    return Math.random().toString(36).slice(2) + Date.now().toString(36);
-  };
-
   const placeBet = async () => {
     if (!isConnected || !address) {
       toast({ title: "Connect wallet first", variant: "destructive" });
@@ -220,21 +142,11 @@ export default function CrashGame() {
       toast({ title: "Wait for next round", variant: "destructive" });
       return;
     }
-    if (isPlacing) {
-      // Prevent duplicate submission
-      return;
-    }
-
-    setIsPlacing(true);
-    const idempotencyKey = generateIdempotencyKey();
 
     try {
       const res = await fetch("/api/crash/bet", {
         method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           walletAddress: address,
           amount: betAmount,
@@ -245,47 +157,27 @@ export default function CrashGame() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to place bet");
 
-      // Save myBet with idempotencyKey so we can reference it later (optional)
-      setMyBet({ amount: betAmount, targetMultiplier: parseFloat(autoCashout), idempotencyKey });
+      setMyBet({ amount: betAmount, targetMultiplier: parseFloat(autoCashout) });
       toast({ title: "Bet placed!", description: `${betAmount} VERSE at ${autoCashout}x auto cashout` });
     } catch (e: any) {
-      toast({ title: "Error", description: e?.message || "Failed to place bet", variant: "destructive" });
-    } finally {
-      setIsPlacing(false);
+      toast({ title: "Error", description: e.message, variant: "destructive" });
     }
   };
 
   const cashout = async () => {
     if (!address || !myBet) return;
-    if (isCashingOut) return;
-
-    setIsCashingOut(true);
-    // Use the same idempotency key if present so server can dedupe
-    const idempotencyKey = myBet.idempotencyKey || generateIdempotencyKey();
 
     try {
       const res = await fetch("/api/crash/cashout", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ walletAddress: address }),
       });
 
       const data = await res.json();
-      if (!res.ok) {
-        // Server returned failure; show toast
-        throw new Error(data.error || "Failed to cashout");
-      }
-
-      // Optimistically clear myBet — server will also broadcast crash_cashout which is deduped above
-      setMyBet(null);
-      // Optionally show a success toast if server included payout info in response
-      if (data.payout && data.multiplier) {
-        toast({ title: "Cashed out!", description: `Won ${parseFloat(data.payout).toFixed(2)} VERSE at ${data.multiplier}x` });
-      }
+      if (!res.ok) throw new Error(data.error || "Failed to cashout");
     } catch (e: any) {
-      toast({ title: "Error", description: e?.message || "Failed to cashout", variant: "destructive" });
-    } finally {
-      setIsCashingOut(false);
+      toast({ title: "Error", description: e.message, variant: "destructive" });
     }
   };
 
@@ -413,21 +305,18 @@ export default function CrashGame() {
                   className="w-full bg-green-500 hover:bg-green-600 text-white font-display font-bold text-lg h-14"
                   onClick={cashout}
                   data-testid="button-cashout"
-                  disabled={isCashingOut}
                 >
-                  {isCashingOut ? "CASHING OUT..." : `CASHOUT @ ${gameState.multiplier.toFixed(2)}x`}
+                  CASHOUT @ {gameState.multiplier.toFixed(2)}x
                 </Button>
               ) : (
                 <Button
                   className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600 text-white font-display font-bold text-lg h-14"
                   onClick={placeBet}
-                  disabled={!isConnected || gameState.status !== "waiting" || !!myBet || isPlacing}
+                  disabled={!isConnected || gameState.status !== "waiting" || !!myBet}
                   data-testid="button-place-bet"
                 >
                   {!isConnected
                     ? "CONNECT WALLET"
-                    : isPlacing
-                    ? "PLACING..."
                     : myBet
                     ? "BET PLACED"
                     : gameState.status !== "waiting"

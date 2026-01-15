@@ -1,8 +1,8 @@
-# VerseBet - Decentralized Casino on Polygon
+# VerseBet - Personal Portfolio with Guestbook
 
 ## Overview
 
-VerseBet is a premium decentralized casino platform on Polygon featuring four games (Crash Pro, Lucky Pot, Price Bet, Dice Roll) using $VERSE tokens. The platform supports MetaMask and WalletConnect v2 wallet integration, working on custom domain (versebet.live) with persistent wallet connection.
+This is a full-stack web application built as a personal portfolio site with a digital guestbook feature. The project uses a modern React frontend with a Node.js/Express backend, connected to a PostgreSQL database. The application allows visitors to view a minimalist portfolio landing page and leave messages in a guestbook.
 
 ## User Preferences
 
@@ -11,93 +11,79 @@ Preferred communication style: Simple, everyday language.
 ## System Architecture
 
 ### Frontend Architecture
-- **Framework**: Vanilla JavaScript (client/index.html single-page app)
-- **Wallet Integration**: ethers.js v5.7.2, WalletConnect v2, MetaMask
-- **Real-time**: Socket.IO for live game updates
-- **Styling**: Custom CSS with CSS variables for theming
-- **Fonts**: Orbitron (headings) and Inter (body) via Google Fonts
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight alternative to React Router)
+- **State Management**: TanStack React Query for server state
+- **Styling**: Tailwind CSS with shadcn/ui component library
+- **Animations**: Framer Motion for smooth entry animations
+- **Icons**: Lucide React
+- **Fonts**: Inter (body text) and Space Grotesk (headings) via Google Fonts
+- **Build Tool**: Vite with hot module replacement
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express
-- **Language**: TypeScript (compiled with tsx for development)
-- **Real-time**: Socket.IO for crash game, price bet, and pot game broadcasts
+- **Language**: TypeScript (compiled with tsx for development, esbuild for production)
+- **API Pattern**: RESTful endpoints defined in `shared/routes.ts` with Zod validation
 - **Database ORM**: Drizzle ORM with PostgreSQL dialect
-- **Provably Fair**: Server-side seed generation with SHA256 hashing
 
 ### Project Structure
 ```
-├── client/
-│   └── index.html    # Single-page app with all games
-├── server/
-│   ├── db.ts         # Database connection
-│   ├── routes.ts     # API + Socket.IO handlers + game loops
-│   ├── storage.ts    # Data access layer
-│   └── index.ts      # Server entry point
-├── shared/
-│   └── schema.ts     # Drizzle database schema
-└── migrations/       # Drizzle database migrations
+├── client/          # React frontend application
+│   └── src/
+│       ├── components/  # UI components (shadcn/ui + custom)
+│       ├── hooks/       # Custom React hooks
+│       ├── lib/         # Utilities and query client
+│       └── pages/       # Page components
+├── server/          # Express backend
+│   ├── db.ts        # Database connection
+│   ├── routes.ts    # API route handlers
+│   ├── storage.ts   # Data access layer
+│   └── index.ts     # Server entry point
+├── shared/          # Shared code between client/server
+│   ├── schema.ts    # Drizzle database schema
+│   └── routes.ts    # API route definitions with Zod schemas
+└── migrations/      # Drizzle database migrations
 ```
 
-### Games
-1. **Crash Pro**: Multiplayer crash game with provably fair results, server-side auto-cashout
-2. **Lucky Pot**: Lottery-style pot game with multiple players
-3. **Price Bet**: BTC price prediction game (up/down)
-4. **Dice Roll**: Provably fair dice game with configurable target
-
 ### Data Flow
-1. Users connect wallet (MetaMask/WalletConnect)
-2. Balance stored as wei strings in PostgreSQL
-3. Bets deducted server-side, wins credited automatically
-4. Real-time updates via Socket.IO
-5. All wallet addresses normalized to lowercase
+1. Frontend components use custom hooks (`use-greetings.ts`) that wrap React Query
+2. API requests are validated against Zod schemas defined in `shared/routes.ts`
+3. Backend routes parse requests and delegate to the storage layer
+4. Storage layer uses Drizzle ORM to interact with PostgreSQL
+5. Responses are validated and returned to the client
 
 ### Database Schema
-- **users**: id, walletAddress (lowercase), balance (wei string)
-- **transactions**: id, walletAddress, type, amount, game, txHash
-- **crash_results**: Provably fair game history with seeds
-- **dice_bets**: Dice game history with provably fair data
+Single table design with a `greetings` table:
+- `id`: Serial primary key
+- `name`: Text (required)
+- `message`: Text (required)
 
 ### Key Design Decisions
-- **Address Normalization**: All wallet addresses stored/queried as lowercase
-- **Wei Strings**: Balances stored as BigInt-compatible strings (18 decimals)
-- **Server-side Auto-Cashout**: Crash game checks target multipliers on server to prevent latency losses
-- **Bet Debouncing**: isSubmitting flags prevent duplicate API calls from rapid clicks
-- **Relative URLs**: All API calls use relative paths for custom domain support
-
-## Recent Changes (Jan 2026)
-
-### Sync & Debouncing Fixes
-- Added `isSubmitting` flag to play() function for crash/price/pot games
-- Added `diceIsSubmitting` flag to placeDiceBet() for dice game
-- Prevents "Success and Failed" toasts appearing simultaneously
-
-### Server-side Auto-Cashout
-- Game loop now checks activeBets for targetMultiplier
-- Auto-cashout processed on server before client can lose to latency
-- Broadcasts `autoCashout: true` flag to clients
-
-### Address Normalization
-- All wallet address queries use `.toLowerCase()`
-- Dice history endpoint normalizes address parameter
-- Balance API normalizes addresses in responses
-
-### API Sync
-- All frontend API calls use relative URLs (no hardcoded domains)
-- Works correctly on versebet.live custom domain
+- **Shared Types**: TypeScript types and Zod schemas are shared between frontend and backend via the `shared/` directory, ensuring type safety across the stack
+- **Component Library**: Uses shadcn/ui (new-york style) for consistent, accessible UI components
+- **Path Aliases**: Configured `@/` for client imports and `@shared/` for shared code
+- **Build Optimization**: Production build bundles common dependencies to reduce cold start times
 
 ## External Dependencies
 
-### Blockchain
-- **Polygon Mainnet**: Primary chain
-- **VERSE Token**: 0xc708D6F2153933DAA50B2D0758955Be0A93A8FEc
-- **VerseVaultV3**: 0x1333BEE6504C838ee9ca643a60Ff9fba0b31F64e (withdrawals)
-
 ### Database
-- **PostgreSQL**: Primary database via DATABASE_URL
-- **Drizzle ORM**: Type-safe database queries
+- **PostgreSQL**: Primary database, connection via `DATABASE_URL` environment variable
+- **Drizzle ORM**: Type-safe database queries with automatic schema inference
+- **connect-pg-simple**: PostgreSQL session store (available but not currently used)
 
-### Secrets Required
-- `DATABASE_URL`: PostgreSQL connection string
-- `SESSION_SECRET`: Express session secret
-- `VAULT_PRIVATE_KEY`: Signs withdrawal vouchers
-- `REOWN_PROJECT_ID`: WalletConnect v2 project ID
+### Frontend Libraries
+- **@tanstack/react-query**: Server state management and caching
+- **@radix-ui/***: Accessible UI primitives (used by shadcn/ui)
+- **react-hook-form**: Form handling with Zod resolver
+- **framer-motion**: Animation library
+- **wouter**: Client-side routing
+
+### Development Tools
+- **Vite**: Development server with HMR
+- **drizzle-kit**: Database migration and schema management
+- **esbuild**: Production bundling for server code
+
+### Replit-Specific
+- **@replit/vite-plugin-runtime-error-modal**: Error overlay for development
+- **@replit/vite-plugin-cartographer**: Development tooling
+- **@replit/vite-plugin-dev-banner**: Development environment indicator
