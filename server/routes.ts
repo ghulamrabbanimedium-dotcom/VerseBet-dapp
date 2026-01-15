@@ -1229,9 +1229,10 @@ export async function registerRoutes(
         const bets = await storage.getPriceBetsForRound(priceBetState.roundId);
         for (const bet of bets) {
           if (isTie) {
-            // Tie = refund stake
-            await storage.resolvePriceBet(bet.id, "push", bet.stake);
-            await storage.creditBalance(bet.walletAddress, bet.stake, "refund", undefined, "price_bet");
+            // Tie = refund 95% of stake (0.95x)
+            const refundAmount = (BigInt(bet.stake) * BigInt(95) / BigInt(100)).toString();
+            await storage.resolvePriceBet(bet.id, "push", refundAmount);
+            await storage.creditBalance(bet.walletAddress, refundAmount, "refund", undefined, "price_bet_tie");
           } else {
             const isWinner = bet.direction === winDirection;
             const payout = isWinner ? (BigInt(bet.stake) * BigInt(195) / BigInt(100)).toString() : "0";

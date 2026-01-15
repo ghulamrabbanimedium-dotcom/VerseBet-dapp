@@ -2343,9 +2343,10 @@
     <nav class="navbar">
         <div class="navbar-brand" onclick="showPage('lobby')">VERSEBET</div>
         <div class="navbar-actions">
-            <div id="balanceDisplay" class="balance-display" style="display: none; font-family: 'Orbitron'; font-size: 0.7rem;">
+            <div id="balanceDisplay" class="balance-display" style="display: none; font-family: 'Orbitron'; font-size: 0.7rem; align-items: center; gap: 4px;">
                 <span id="siteBalance" style="color: #00ff88; font-weight: bold;">0.00</span>
-                <span style="color: var(--primary);">VERSE</span>
+                <span style="color: var(--primary); margin-right: 4px;">VERSE</span>
+                <button id="refreshBalanceBtn" class="btn-connect btn-sm" style="padding: 2px 6px; font-size: 0.6rem; min-width: auto; background: rgba(255,255,255,0.05);" onclick="refreshAllData()" title="Refresh Data">🔄</button>
             </div>
             <button id="depositBtn" class="btn-connect btn-sm" style="display: none; background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88; padding: 6px 10px; font-size: 0.6rem;" onclick="showDepositModal()">+</button>
             <button id="withdrawBtn" class="btn-connect btn-sm" style="display: none; background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff3366; padding: 6px 10px; font-size: 0.6rem;" onclick="showWithdrawModal()">-</button>
@@ -3997,6 +3998,25 @@
                     showToast("WalletConnect failed: " + (e.message || "Unknown error"), "error");
                 }
             }
+        }
+
+        async function refreshAllData() {
+            const btn = document.getElementById('refreshBalanceBtn');
+            if (btn) btn.style.transform = 'rotate(360deg)';
+            
+            try {
+                await fetchSiteBalance();
+                if (typeof loadDiceHistory === 'function') loadDiceHistory();
+                if (typeof loadPriceBetHistory === 'function') loadPriceBetHistory();
+                if (typeof loadPotHistory === 'function') loadPotHistory();
+                showToast("Data refreshed", "success");
+            } catch (err) {
+                console.error("Refresh failed:", err);
+            }
+            
+            setTimeout(() => {
+                if (btn) btn.style.transform = 'none';
+            }, 500);
         }
 
         async function fetchSiteBalance() {
