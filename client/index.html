@@ -3630,6 +3630,10 @@
             
             // Fetch site balance
             await fetchSiteBalance();
+            
+            // Refresh game histories when wallet is connected
+            if (typeof loadDiceHistory === 'function') loadDiceHistory();
+            if (typeof loadPriceBetHistory === 'function') loadPriceBetHistory();
         }
         
         function handleWalletDisconnected() {
@@ -3685,6 +3689,10 @@
                             signer = provider.getSigner();
                             await handleWalletConnected(userWalletAddress);
                             console.log("Auto-reconnected MetaMask:", userWalletAddress);
+                            
+                            // Refresh histories when wallet is connected
+                            loadDiceHistory();
+                            loadPriceBetHistory();
                         } else {
                             // No accounts, clear storage
                             localStorage.removeItem('versebet_wallet');
@@ -5578,13 +5586,16 @@
                 const listEl = document.getElementById('diceHistoryList');
                 if (!listEl) return;
                 
+                // Refresh local address from various sources to be sure
+                const activeAddress = userWalletAddress || localStorage.getItem('versebet_wallet');
+                
                 // Only show history for connected wallet
-                if (!userWalletAddress) {
+                if (!activeAddress) {
                     listEl.innerHTML = '<div class="pot-no-participants">Connect wallet to see your rolls</div>';
                     return;
                 }
                 
-                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(userWalletAddress.toLowerCase()));
+                const res = await fetch('/api/dice/history?wallet=' + encodeURIComponent(activeAddress.toLowerCase()));
                 const history = await res.json();
                 
                 if (!history || history.length === 0) {
