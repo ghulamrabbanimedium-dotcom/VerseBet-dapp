@@ -5,19 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>VerseBet | Elite Crypto Casino</title>
     <meta name="description" content="Experience the future of gaming with VerseBet - the ultimate decentralized casino on Polygon.">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/buffer/6.0.3/buffer.min.js"></script>
-    <script>
-        (function() {
-            window.global = window;
-            window.process = { env: {}, browser: true };
-            // Ensure Buffer is available before any other modules load
-            if (window.buffer) {
-                window.Buffer = window.buffer.Buffer;
-            }
-        })();
-    </script>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-    <script type="module" src="/src/walletConfig.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -2593,8 +2581,7 @@
         let userWalletAddress = null;
         let siteBalanceWei = "0";
 
-        // AppKit modal is initialized in walletConfig.js
-        let appKitModal = null;
+        // Wallet connection state is managed inline
 
         // Sound System using Web Audio API
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2870,32 +2857,11 @@
         }
 
         async function initWallet() {
-            try {
-                const { initWeb3Modal } = await import('/src/walletConfig.js');
-                await initWeb3Modal();
-            } catch (e) {
-                console.error("Wallet init failed:", e);
-            }
+            console.log("Wallet ready");
         }
         
         async function handleWalletConnected(address) {
             userWalletAddress = address;
-            
-            try {
-                const { connectWallet } = await import('/src/walletConfig.js');
-                // Re-importing logic is handled in walletConfig.js
-                // We just need to make sure the global provider/signer are updated
-                // The current index.html uses global variables 'provider' and 'signer'
-                
-                // We need to re-fetch the provider/signer from the window or config
-                // but since handleWalletConnected is called AFTER connectWallet,
-                // we should ensure they are synced.
-                
-                const { initWeb3Modal } = await import('/src/walletConfig.js');
-                // This is a bit redundant but ensures the global scope in index.html is correct
-            } catch (e) {
-                console.warn("Could not sync wallet provider:", e);
-            }
             
             const btn = document.getElementById('connectBtn');
             btn.innerText = address.substring(0, 6) + "..." + address.substring(38);
@@ -2910,17 +2876,109 @@
             await fetchSiteBalance();
         }
         
+        function isMobile() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        }
+        
         async function connect() {
             try {
-                const { connectWallet } = await import('/src/walletConfig.js');
-                const address = await connectWallet();
-                if (address) {
-                    await handleWalletConnected(address);
+                // Check if we have an injected provider (MetaMask, Trust Wallet dApp browser, etc.)
+                if (typeof window.ethereum !== 'undefined') {
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    if (accounts && accounts.length > 0) {
+                        provider = new ethers.providers.Web3Provider(window.ethereum);
+                        signer = provider.getSigner();
+                        
+                        // Check network
+                        const network = await provider.getNetwork();
+                        if (network.chainId !== 137) {
+                            try {
+                                await window.ethereum.request({
+                                    method: 'wallet_switchEthereumChain',
+                                    params: [{ chainId: '0x89' }]
+                                });
+                            } catch (switchError) {
+                                if (switchError.code === 4902) {
+                                    await window.ethereum.request({
+                                        method: 'wallet_addEthereumChain',
+                                        params: [{
+                                            chainId: '0x89',
+                                            chainName: 'Polygon',
+                                            nativeCurrency: { name: 'MATIC', symbol: 'MATIC', decimals: 18 },
+                                            rpcUrls: ['https://polygon-rpc.com'],
+                                            blockExplorerUrls: ['https://polygonscan.com']
+                                        }]
+                                    });
+                                }
+                            }
+                            provider = new ethers.providers.Web3Provider(window.ethereum);
+                            signer = provider.getSigner();
+                        }
+                        
+                        // Listen for account changes
+                        window.ethereum.on('accountsChanged', function(accounts) {
+                            if (accounts.length > 0) {
+                                handleWalletConnected(accounts[0]);
+                            } else {
+                                disconnect();
+                            }
+                        });
+                        
+                        await handleWalletConnected(accounts[0]);
+                        showToast("Wallet connected successfully!", "success");
+                    }
+                } else if (isMobile()) {
+                    // On mobile without injected provider, show deep link options
+                    showWalletModal();
+                } else {
+                    // Desktop without MetaMask
+                    showToast("Please install MetaMask extension", "warning");
+                    window.open('https://metamask.io/download/', '_blank');
                 }
             } catch (e) {
                 console.error("Connection failed", e);
-                showToast("Connection failed", "error");
+                if (e.code === 4001) {
+                    showToast("Connection rejected by user", "warning");
+                } else {
+                    showToast("Connection failed", "error");
+                }
             }
+        }
+        
+        function showWalletModal() {
+            const appUrl = encodeURIComponent(window.location.href);
+            const modal = document.createElement('div');
+            modal.id = 'walletModal';
+            modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);display:flex;align-items:center;justify-content:center;z-index:10000;';
+            modal.innerHTML = `
+                <div style="background:linear-gradient(135deg,#0a0f1a,#1a1f2e);border-radius:24px;padding:30px;max-width:400px;width:90%;border:1px solid rgba(0,242,255,0.2);text-align:center;">
+                    <h2 style="font-family:'Orbitron',sans-serif;color:#00f2ff;margin-bottom:20px;">Connect Wallet</h2>
+                    <p style="color:#94a3b8;margin-bottom:25px;font-size:14px;">Choose your preferred wallet to connect</p>
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        <a href="https://metamask.app.link/dapp/${window.location.host}" style="display:flex;align-items:center;gap:12px;padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;text-decoration:none;color:white;border:1px solid rgba(255,255,255,0.1);transition:all 0.3s;" onmouseover="this.style.borderColor='#f6851b'" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)'">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" width="40" height="40" style="border-radius:8px;">
+                            <span style="font-family:'Orbitron',sans-serif;font-size:14px;">MetaMask</span>
+                        </a>
+                        <a href="https://link.trustwallet.com/open_url?coin_id=966&url=${appUrl}" style="display:flex;align-items:center;gap:12px;padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;text-decoration:none;color:white;border:1px solid rgba(255,255,255,0.1);transition:all 0.3s;" onmouseover="this.style.borderColor='#3375BB'" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)'">
+                            <img src="https://trustwallet.com/assets/images/media/assets/TWT.png" width="40" height="40" style="border-radius:8px;">
+                            <span style="font-family:'Orbitron',sans-serif;font-size:14px;">Trust Wallet</span>
+                        </a>
+                        <a href="https://go.cb-w.com/dapp?cb_url=${appUrl}" style="display:flex;align-items:center;gap:12px;padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;text-decoration:none;color:white;border:1px solid rgba(255,255,255,0.1);transition:all 0.3s;" onmouseover="this.style.borderColor='#0052FF'" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)'">
+                            <img src="https://altcoinsbox.com/wp-content/uploads/2022/12/coinbase-wallet-logo.png" width="40" height="40" style="border-radius:8px;">
+                            <span style="font-family:'Orbitron',sans-serif;font-size:14px;">Coinbase Wallet</span>
+                        </a>
+                        <a href="rainbow://wc?uri=${appUrl}" style="display:flex;align-items:center;gap:12px;padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;text-decoration:none;color:white;border:1px solid rgba(255,255,255,0.1);transition:all 0.3s;" onmouseover="this.style.borderColor='#001E59'" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)'">
+                            <img src="https://avatars.githubusercontent.com/u/48327834" width="40" height="40" style="border-radius:8px;">
+                            <span style="font-family:'Orbitron',sans-serif;font-size:14px;">Rainbow</span>
+                        </a>
+                    </div>
+                    <button onclick="document.getElementById('walletModal').remove()" style="margin-top:20px;background:transparent;border:1px solid #ff3366;color:#ff3366;padding:12px 30px;border-radius:12px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:12px;">Cancel</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.onclick = function(e) {
+                if (e.target === modal) modal.remove();
+            };
         }
 
         window.refreshBalance = fetchSiteBalance;
@@ -3119,14 +3177,23 @@
         }
 
         async function disconnect() {
-            if (appKitModal) {
-                try {
-                    await appKitModal.disconnect();
-                } catch (e) {
-                    console.warn("Disconnect error:", e);
-                }
+            userWalletAddress = null;
+            provider = null;
+            signer = null;
+            siteBalanceWei = "0";
+            
+            const btn = document.getElementById('connectBtn');
+            if (btn) {
+                btn.innerText = 'Connect';
+                btn.classList.remove('connected');
             }
-            handleWalletDisconnected();
+            
+            // Hide balance UI
+            document.getElementById('balanceDisplay').style.display = 'none';
+            document.getElementById('depositBtn').style.display = 'none';
+            document.getElementById('withdrawBtn').style.display = 'none';
+            
+            showToast("Wallet disconnected", "info");
         }
 
         // currentPage is declared at top
