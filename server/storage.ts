@@ -56,7 +56,6 @@ export interface IStorage {
   }): Promise<DiceBet>;
   getRecentDiceBets(walletAddress: string, limit: number): Promise<DiceBet[]>;
   getAllRecentDiceBets(limit: number): Promise<DiceBet[]>;
-  getPriceBetsForUser(walletAddress: string, limit: number): Promise<PriceBet[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -392,14 +391,6 @@ export class DatabaseStorage implements IStorage {
   async getAllRecentDiceBets(limit: number): Promise<DiceBet[]> {
     return await db.select().from(diceBets)
       .orderBy(desc(diceBets.createdAt))
-      .limit(limit);
-  }
-
-  async getPriceBetsForUser(walletAddress: string, limit: number): Promise<PriceBet[]> {
-    const addr = walletAddress.toLowerCase();
-    return await db.select().from(priceBets)
-      .where(eq(priceBets.walletAddress, addr))
-      .orderBy(desc(priceBets.placedAt))
       .limit(limit);
   }
 }
